@@ -43,6 +43,7 @@ jobs:
         run: |
           node --test tests/*.cjs
           node ../miniapp/tests/parity.cjs
+          node ../crm/tests/account-panel.cjs
           python3 ../miniapp/sync_curriculum.py --check
 
       - name: Build PWA
