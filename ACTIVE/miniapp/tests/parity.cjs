@@ -1,3 +1,5 @@
+// Pin the date-boundary fixture independently of the runner's time zone.
+process.env.TZ = 'Europe/Moscow';
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),ts=require('../../mobile/node_modules/typescript');
 const html=fs.readFileSync(__dirname+'/../../miniapp.html','utf8');
 const script=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const PROGRAM_CONTENT ='));
