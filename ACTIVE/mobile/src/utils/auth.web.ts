@@ -178,3 +178,25 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
     void checkOnce()
   })
 }
+
+// Safari may navigate away or restore the login page from its back/forward cache.
+let pendingRecovery: Promise<boolean> | null = null
+export function resumePendingTelegramLogin(): Promise<boolean> {
+  if (pendingRecovery) return pendingRecovery
+  const session = window.localStorage.getItem(PENDING_SESSION_KEY)
+  if (!session) return Promise.resolve(false)
+  pendingRecovery = (async () => {
+    try {
+      const result = await withTimeout(api.tgCheck(session), TELEGRAM_AUTH_TIMEOUT_MS)
+      if (window.localStorage.getItem(PENDING_SESSION_KEY) !== session) return false
+      if (result.status !== 'ok' || !result.access_token) return false
+      await setToken(result.access_token)
+      window.localStorage.removeItem(PENDING_SESSION_KEY)
+      return true
+    } catch (error) {
+      if (error instanceof ApiError && [403,404,410].includes(error.status) && window.localStorage.getItem(PENDING_SESSION_KEY) === session) window.localStorage.removeItem(PENDING_SESSION_KEY)
+      return false
+    } finally { pendingRecovery = null }
+  })()
+  return pendingRecovery
+}

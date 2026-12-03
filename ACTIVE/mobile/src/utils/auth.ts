@@ -135,3 +135,5 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
     checkOnce()
   })
 }
+
+export async function resumePendingTelegramLogin(): Promise<boolean> { return false }
