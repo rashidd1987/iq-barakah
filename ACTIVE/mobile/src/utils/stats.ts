@@ -26,7 +26,7 @@ export function computeStreak(records: TrackerRecord[]): number {
   for (let i = 0; i < 365; i++) {
     const d = new Date(today)
     d.setDate(today.getDate() - i)
-    const key = d.toISOString().slice(0, 10)
+    const key = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
     const record = byDate.get(key)
     if (hasAnyHabit(record)) {
       streak++

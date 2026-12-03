@@ -35,3 +35,10 @@ IQ_Barakah_Landing.html
 iq\ baraka/
 .gstack/
 RashidShater.conf
+
+# CRM runtime state and generated credentials
+ACTIVE/crm/data/
+ACTIVE/crm/backups/
+ACTIVE/mobile/node_modules/
+ACTIVE/mobile/dist-pwa/
+ACTIVE/mobile/node_modules

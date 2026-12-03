@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import { useTheme } from '../context/ThemeContext'
 import { TOTAL_STEPS } from '../data/weeks'
@@ -33,6 +33,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
   const [finishing, setFinishing] = useState(false)
+  const [finishError, setFinishError] = useState<string | null>(null)
   const [autoStartDone, setAutoStartDone] = useState(false)
 
   const load = useCallback(() => {
@@ -51,8 +52,13 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
 
   const finishStep = useCallback(async () => {
     setFinishing(true)
+    setFinishError(null)
     try {
       const result = await api.weekAck(level, week)
+      if (Platform.OS === 'web') {
+        navigation.navigate('LessonsList')
+        return
+      }
       const shareStep = () => Share.share({ message: `Я прошёл Шаг ${globalWeek} программы IQ Barakah. Альхамдулиллях.` }).catch(() => {})
       if (result.graduated) {
         Alert.alert(
@@ -60,7 +66,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
           'Все шаги этого уровня пройдены. Следующий сезон откроется после активации куратором в боте.',
           [
             { text: 'Поделиться', onPress: shareStep },
-            { text: 'К карте пути', onPress: () => navigation.goBack() },
+            { text: 'К карте пути', onPress: () => navigation.navigate('LessonsList') },
           ],
         )
       } else {
@@ -69,12 +75,13 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
           `Шаг ${globalWeek} сохранён в вашем прогрессе. Продолжайте путь в своём темпе.`,
           [
             { text: 'Поделиться', onPress: shareStep },
-            { text: 'К карте пути', onPress: () => navigation.goBack() },
+            { text: 'К карте пути', onPress: () => navigation.navigate('LessonsList') },
           ],
         )
       }
     } catch {
-      Alert.alert('Не удалось сохранить', 'Проверьте интернет-соединение и попробуйте снова.')
+      setFinishError('Не удалось сохранить шаг. Попробуйте ещё раз.')
+      if (Platform.OS !== 'web') Alert.alert('Не удалось сохранить', 'Проверьте интернет-соединение и попробуйте снова.')
     } finally {
       setFinishing(false)
     }
@@ -172,6 +179,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
           })}
         </View>
 
+        {finishError && <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>}
         {answered && (
           <View style={[styles.feedbackCard, answerCorrect ? styles.feedbackCorrect : styles.feedbackWrong]}>
             <Text style={[styles.feedbackTitle, !answerCorrect && styles.feedbackTitleWrong]}>{answerCorrect ? 'Верно' : 'Стоит повторить'}</Text>
@@ -203,12 +211,13 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
         <Text style={styles.lessonEyebrow}>ШАГ {globalWeek} ИЗ {TOTAL_STEPS}</Text>
         <Text style={styles.title}>{content.title}</Text>
         <View style={styles.heroProgressMeta}>
-          <Text style={styles.heroProgressText}>Общий путь</Text>
+          <Text style={styles.heroProgressText}>Позиция шага в программе</Text>
           <Text style={styles.heroProgressValue}>{progressPct}%</Text>
         </View>
         <View style={styles.heroProgressTrack}><View style={[styles.heroProgressFill, { width: `${progressPct}%` }]} /></View>
       </View>
 
+      {finishError && <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>}
       <View style={styles.skillCard}>
         <Text style={styles.sectionEyebrow}>ВАШ УРОВЕНЬ</Text>
         <View style={styles.skillRow}>

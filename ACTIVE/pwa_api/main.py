@@ -705,6 +705,8 @@ async def analytics(batch: AnalyticsBatch):
 
 LEVEL_WEEKS = {'А': 6, 'Б': 8, 'В': 8, 'Г': 8}
 
+from iqb_shared.tracker import project_tracker
+
 CONTENT_DIR = Path(__file__).parent / 'content'
 _content_cache: Dict[str, dict] = {}
 
@@ -802,22 +804,23 @@ async def mobile_tg_check(session_id: str):
 
     return {'status': 'ok', 'access_token': make_mobile_token(row['tg_id']), 'token_type': 'bearer'}
 
+async def _current_program(conn, user_id: int, *, lock: bool = False):
+    query = '''SELECT id, level, week, vakt_level, is_active, activated_at, graduated_at
+               FROM participants WHERE user_id=$1
+               ORDER BY is_active DESC, id DESC LIMIT 1'''
+    if lock:
+        query += ' FOR UPDATE'
+    return await conn.fetchrow(query, user_id)
+
 @app.get('/mobile/participant')
 async def mobile_participant(tg_id: int = Depends(verify_mobile_token)):
     if not db_pool:
         raise HTTPException(500, 'База данных не подключена')
     async with db_pool.acquire() as conn:
-        p = await conn.fetchrow(
-            '''SELECT level, week, vakt_level, is_active
-               FROM participants
-               WHERE user_id=$1
-               ORDER BY is_active DESC, id DESC
-               LIMIT 1''',
-            tg_id
-        )
+        p = await _current_program(conn, tg_id)
     if not p:
         raise HTTPException(404, 'Участник не найден')
-    return dict(p)
+    return {key: p[key] for key in ('level', 'week', 'vakt_level', 'is_active')}
 
 def _diagnostic_levels(scores: List[int]) -> dict:
     cleaned = [max(0, min(3, int(score))) for score in scores]
@@ -1116,9 +1119,7 @@ async def mobile_payment_status(
         )
         if not row:
             raise HTTPException(404, 'Платёж не найден')
-        participant = await conn.fetchrow(
-            'SELECT level, is_active FROM participants WHERE user_id=$1', tg_id
-        )
+        participant = await _current_program(conn, tg_id)
     provider_status = None
     if row['status'] == 'pending':
         try:
@@ -1173,11 +1174,8 @@ async def mobile_profile(tg_id: int = Depends(verify_mobile_token)):
                     referral_code, tg_id,
                 )
 
-            current = await conn.fetchrow(
-                '''SELECT level, week, vakt_level, is_active, activated_at, graduated_at
-                   FROM participants WHERE user_id=$1''',
-                tg_id,
-            )
+            current = await _current_program(conn, tg_id)
+            acknowledged_steps = await conn.fetch('SELECT level, week FROM week_acks WHERE user_id=$1 ORDER BY level, week', tg_id)
             progress = await conn.fetchrow(
                 '''SELECT
                      (SELECT COUNT(*) FROM week_acks WHERE user_id=$1) AS weeks_completed,
@@ -1254,7 +1252,8 @@ async def mobile_profile(tg_id: int = Depends(verify_mobile_token)):
             'is_active': bool(current['is_active']) if current else False,
             'activated_at': current['activated_at'].isoformat() if current and current['activated_at'] else None,
             'graduated_at': current['graduated_at'].isoformat() if current and current['graduated_at'] else None,
-            'weeks_completed': int(progress['weeks_completed'] or 0),
+            'weeks_completed': min(30, int(progress['weeks_completed'] or 0)),
+            'acknowledged_steps': [dict(row) for row in acknowledged_steps],
             'tasks_completed': int(progress['tasks_completed'] or 0),
             'tracker_days': int(progress['tracker_days'] or 0),
             'muhasaba_count': int(progress['muhasaba_count'] or 0),
@@ -1423,10 +1422,8 @@ async def mobile_cohort_count(tg_id: int = Depends(verify_mobile_token)):
     if not db_pool:
         raise HTTPException(500, 'База данных не подключена')
     async with db_pool.acquire() as conn:
-        me = await conn.fetchrow(
-            'SELECT level, week FROM participants WHERE user_id=$1 AND is_active=TRUE', tg_id
-        )
-        if not me:
+        me = await _current_program(conn, tg_id)
+        if not me or not me['is_active']:
             raise HTTPException(404, 'Участник не найден')
         row = await conn.fetchrow(
             '''SELECT COUNT(*) AS cnt FROM participants
@@ -1494,47 +1491,74 @@ async def mobile_week_ack(req: WeekAckReq, tg_id: int = Depends(verify_mobile_to
     уровень — мобильное приложение НЕ продвигает участника между уровнями само."""
     if not db_pool:
         raise HTTPException(500, 'База данных не подключена')
+    if req.level not in LEVEL_WEEKS or not 1 <= req.week <= LEVEL_WEEKS[req.level]:
+        raise HTTPException(400, 'Некорректный шаг программы')
     graduated = False
     async with db_pool.acquire() as conn:
         async with conn.transaction():
-            await conn.execute(
+            # Lock before checking or inserting the acknowledgement. Repeated
+            # requests must not advance the position twice or affect another row.
+            p = await _current_program(conn, tg_id, lock=True)
+            if not p:
+                raise HTTPException(404, 'Участник не найден')
+            acknowledged = await conn.fetchval(
+                'SELECT EXISTS(SELECT 1 FROM week_acks WHERE user_id=$1 AND level=$2 AND week=$3)',
+                tg_id, req.level, req.week,
+            )
+            if acknowledged:
+                return {'ok': True, 'graduated': bool(
+                    p['level'] == req.level and p['week'] == req.week and p['graduated_at']
+                )}
+            if not p['is_active']:
+                raise HTTPException(403, 'Программа не активна')
+            if p['level'] != req.level or p['week'] != req.week:
+                raise HTTPException(409, 'Можно завершить только текущий шаг программы')
+            inserted = await conn.fetchval(
                 '''INSERT INTO week_acks (user_id, level, week, acked_at)
                    VALUES ($1,$2,$3,$4)
-                   ON CONFLICT ON CONSTRAINT uq_week_ack DO NOTHING''',
-                tg_id, req.level, req.week, datetime.utcnow()
+                   ON CONFLICT ON CONSTRAINT uq_week_ack DO NOTHING RETURNING id''',
+                tg_id, req.level, req.week, datetime.utcnow(),
             )
-            p = await conn.fetchrow(
-                'SELECT week FROM participants WHERE user_id=$1 AND is_active=TRUE', tg_id
-            )
-            if p and p['week'] == req.week:
-                max_week = LEVEL_WEEKS.get(req.level, 8)
-                if req.week < max_week:
+            if inserted is not None:
+                if req.week < LEVEL_WEEKS[req.level]:
                     await conn.execute(
-                        'UPDATE participants SET week=week+1 WHERE user_id=$1 AND is_active=TRUE', tg_id
+                        'UPDATE participants SET week=week+1 WHERE id=$1 AND user_id=$2',
+                        p['id'], tg_id,
                     )
                 else:
                     await conn.execute(
-                        '''UPDATE participants SET is_active=FALSE, graduated_at=$2
-                           WHERE user_id=$1 AND is_active=TRUE''',
-                        tg_id, datetime.utcnow()
+                        '''UPDATE participants SET is_active=FALSE, graduated_at=$3
+                           WHERE id=$1 AND user_id=$2''',
+                        p['id'], tg_id, datetime.utcnow(),
                     )
                     graduated = True
     return {'ok': True, 'graduated': graduated}
 
 @app.get('/mobile/tracker')
-async def mobile_tracker(days: int = 30, tg_id: int = Depends(verify_mobile_token)):
+async def mobile_tracker(days: int = 30, day: Optional[str] = None, tg_id: int = Depends(verify_mobile_token)):
     if not db_pool:
         raise HTTPException(500, 'База данных не подключена')
+    if not 1 <= days <= 366:
+        raise HTTPException(400, 'days должен быть от 1 до 366')
+    if day:
+        try:
+            if datetime.strptime(day, '%Y-%m-%d').strftime('%Y-%m-%d') != day:
+                raise ValueError()
+        except ValueError:
+            raise HTTPException(400, 'Некорректная дата')
     async with db_pool.acquire() as conn:
         rows = await conn.fetch(
-            'SELECT date, habits FROM tracker_records WHERE user_id=$1 ORDER BY date DESC LIMIT $2',
-            tg_id, days
+            'SELECT date, habits FROM tracker_records WHERE user_id=$1 ORDER BY date ASC', tg_id
         )
-    return [{'date': r['date'].isoformat(), 'habits': r['habits']} for r in rows]
+    projected = project_tracker([{'date': r['date'].isoformat(), 'habits': r['habits']} for r in rows], day)
+    latest = list(reversed(projected))[:days]
+    if day and not any(r['date'] == day for r in latest):
+        latest.append(next(r for r in projected if r['date'] == day))
+    return latest
 
 class MobileTrackerReq(BaseModel):
     date: str
-    habits: dict
+    habits: dict[str, dict[str, bool]]
 
 @app.post('/mobile/tracker')
 async def mobile_save_tracker(req: MobileTrackerReq, tg_id: int = Depends(verify_mobile_token)):
@@ -1544,14 +1568,28 @@ async def mobile_save_tracker(req: MobileTrackerReq, tg_id: int = Depends(verify
         record_date = datetime.strptime(req.date, '%Y-%m-%d').date()
     except ValueError:
         raise HTTPException(400, 'Некорректная дата, ожидается YYYY-MM-DD')
+    allowed = {'namaz', 'daily', 'weekly', 'onetime', 'tasks'}
+    if set(req.habits) - allowed or any(
+        len(items) > 200 or any(len(key) > 120 for key in items)
+        for items in req.habits.values()
+    ):
+        raise HTTPException(400, 'Некорректные отметки трекера')
+    # One SQL upsert: merge individual keys under the row lock, including false
+    # tombstones. Concurrent edits to different habits cannot erase each other.
+    merges = ', '.join(
+        "'%s', COALESCE(tracker_records.habits->'%s', '{}'::jsonb) || COALESCE(EXCLUDED.habits->'%s', '{}'::jsonb)"
+        % (bucket, bucket, bucket) for bucket in sorted(allowed)
+    )
     async with db_pool.acquire() as conn:
-        await conn.execute(
-            '''INSERT INTO tracker_records (user_id, date, habits, updated_at)
+        habits = await conn.fetchval(
+            f'''INSERT INTO tracker_records (user_id, date, habits, updated_at)
                VALUES ($1,$2,$3,$4)
-               ON CONFLICT ON CONSTRAINT uq_tracker_day DO UPDATE SET habits=$3, updated_at=$4''',
+               ON CONFLICT ON CONSTRAINT uq_tracker_day DO UPDATE
+               SET habits=tracker_records.habits || jsonb_build_object({merges}), updated_at=$4
+               RETURNING habits''',
             tg_id, record_date, req.habits, datetime.utcnow()
         )
-    return {'ok': True}
+    return {'ok': True, 'habits': habits}
 
 class MobileWheelReq(BaseModel):
     scores: dict
@@ -1763,14 +1801,7 @@ async def miniapp_participant(req: MiniappParticipantReq):
     if not db_pool:
         raise HTTPException(500, 'База данных не подключена')
     async with db_pool.acquire() as conn:
-        p = await conn.fetchrow(
-            '''SELECT level, week, vakt_level, is_active
-               FROM participants
-               WHERE user_id=$1
-               ORDER BY is_active DESC, id DESC
-               LIMIT 1''',
-            tg_id
-        )
+        p = await _current_program(conn, tg_id)
     if not p:
         return {'found': False, 'active': False}
     return {

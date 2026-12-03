@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons'
 import * as Application from 'expo-application'
 import React, { useEffect, useMemo, useState } from 'react'
-import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import ScreenHeader from '../components/ScreenHeader'
 import PaymentPanel from '../components/PaymentPanel'
 import { useAuth } from '../context/AuthContext'
+import ErrorState from '../components/ErrorState'
+import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
-import { globalWeekIndex, TOTAL_STEPS } from '../data/weeks'
+import { TOTAL_STEPS } from '../data/weeks'
 import { makeShadow, radius, ThemeColors, ThemeMode, ThemePalette } from '../theme/colors'
 import { api, MobileProfile, setToken } from '../utils/api'
 import { registerForPushNotifications } from '../utils/push'
@@ -36,17 +38,17 @@ export default function ProfileScreen() {
   const { logout, resetOnboarding } = useAuth()
   const { colors, palette, mode, setPalette, setMode } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
-  const [level, setLevel] = useState<string | null>(null)
-  const [week, setWeek] = useState<number | null>(null)
+  const program = useProgramProgress()
+  const level = program.snapshot?.participant.level ?? null
+  const week = program.snapshot?.participant.week ?? null
+  const completedSteps = program.snapshot?.completedSteps ?? 0
   const [pushEnabled, setPushEnabled] = useState(false)
   const [togglingPush, setTogglingPush] = useState(false)
   const [muhasabaStreak, setMuhasabaStreak] = useState(0)
-  const [completedSteps, setCompletedSteps] = useState(0)
   const [wheelDone, setWheelDone] = useState(false)
   const [pwaInstallStatus, setPwaInstallStatus] = useState<PwaInstallStatus>(getPwaInstallStatus())
   const [showInstallHelp, setShowInstallHelp] = useState(false)
   const [profile, setProfile] = useState<MobileProfile | null>(null)
-  const [profileError, setProfileError] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [showDeleteAccount, setShowDeleteAccount] = useState(false)
@@ -62,21 +64,16 @@ export default function ProfileScreen() {
   const [emailLoginEnabled, setEmailLoginEnabled] = useState(false)
 
   useEffect(() => {
-    api.profile().then((data) => {
-      setProfile(data)
-      setName(data.personal.name)
-      setEmail(data.personal.email ?? '')
-      setEmailLoginEnabled(data.personal.email_login_enabled)
-      setPhone(data.personal.phone ?? '')
-      setLevel(data.program.level)
-      setWeek(data.program.week)
-      setCompletedSteps(data.program.weeks_completed)
-    }).catch(() => setProfileError(true))
-    api.participant().then((p) => {
-      setLevel(p.level)
-      setWeek(p.week)
-      setCompletedSteps(Math.max(0, globalWeekIndex(p.level, p.week) - 1))
-    }).catch(() => {})
+    if (!program.snapshot) return
+    const data = program.snapshot.profile
+    setProfile(data)
+    setName(data.personal.name)
+    setEmail(data.personal.email ?? '')
+    setEmailLoginEnabled(data.personal.email_login_enabled)
+    setPhone(data.personal.phone ?? '')
+  }, [program.snapshot])
+
+  useEffect(() => {
     api.muhasabaStreak().then((r) => setMuhasabaStreak(r.streak)).catch(() => {})
     api.getWheel().then((r) => setWheelDone(!!r.created_at)).catch(() => {})
 
@@ -104,7 +101,7 @@ export default function ProfileScreen() {
     { icon: 'analytics', label: 'Колесо заполнено', unlocked: wheelDone },
   ]
   const unlockedCount = achievements.filter((item) => item.unlocked).length
-  const progress = Math.min(100, Math.round((completedSteps / TOTAL_STEPS) * 100))
+  const progress = program.snapshot?.progressPct ?? 0
   const installGuide = useMemo(() => getPwaInstallGuide(pwaInstallStatus), [pwaInstallStatus])
 
   const handlePushToggle = async (value: boolean) => {
@@ -237,6 +234,9 @@ export default function ProfileScreen() {
     }
   }
 
+  if (program.error) return <ErrorState onRetry={program.refresh} />
+  if (!program.snapshot || !profile) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка профиля" color={colors.gold} /></View>
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <ScreenHeader badge="Профиль" title="Твой путь" />
@@ -271,7 +271,6 @@ export default function ProfileScreen() {
               <Text style={styles.smallActionText}>{editing ? 'Отмена' : 'Изменить'}</Text>
             </Pressable>
           </View>
-          {profileError && <Text style={styles.inlineError}>Не удалось загрузить данные. Потяните экран для повторной попытки.</Text>}
           <ProfileField label="ФИО" value={name} editing={editing} onChangeText={setName} colors={colors} />
           <ProfileField label="Email" value={email} editing={editing} onChangeText={setEmail} keyboardType="email-address" colors={colors} placeholder="Добавить email" />
           {!editing && email.trim() && !emailLoginEnabled ? (
@@ -340,7 +339,7 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Результаты за всё время</Text>
         <View style={[styles.card, styles.journeyCard]}>
           <View style={styles.metricGrid}>
-            <Metric icon="checkmark-done" value={profile?.program.weeks_completed ?? completedSteps} label="шагов пройдено" colors={colors} />
+            <Metric icon="checkmark-done" value={completedSteps} label="шагов пройдено" colors={colors} />
             <Metric icon="list" value={profile?.program.tasks_completed ?? 0} label="заданий выполнено" colors={colors} />
             <Metric icon="calendar" value={profile?.program.tracker_days ?? 0} label="дней трекера" colors={colors} />
             <Metric icon="moon" value={profile?.program.muhasaba_count ?? 0} label="мухасаба" colors={colors} />

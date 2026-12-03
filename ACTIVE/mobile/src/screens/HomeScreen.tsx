@@ -1,10 +1,11 @@
 import { useFocusEffect } from '@react-navigation/native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import * as WebBrowser from 'expo-web-browser'
-import React, { useCallback, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import ScreenHeader from '../components/ScreenHeader'
+import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
 import { reminderForDate } from '../data/reminders'
 import { LEVEL_ICONS, LEVEL_LABELS, TOTAL_STEPS, WEEKS, globalWeekIndex } from '../data/weeks'
@@ -64,24 +65,30 @@ export default function HomeScreen({ navigation }: Props) {
   const styles = useMemo(() => createStyles(colors), [colors])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [position, setPosition] = useState<ParticipantPosition | null>(null)
+  const program = useProgramProgress()
+  const snapshot = program.snapshot
+  const position: ParticipantPosition | null = snapshot ? {
+    level: snapshot.participant.level,
+    week: snapshot.participant.week,
+    globalWeek: snapshot.globalWeek,
+    skill: (['I', 'II', 'III'].includes(snapshot.participant.vakt_level ?? '') ? snapshot.participant.vakt_level : 'I') as 'I' | 'II' | 'III',
+  } : null
   const [todayHabits, setTodayHabits] = useState<HabitBuckets>({})
   const [lessonTitle, setLessonTitle] = useState<string | null>(null)
   const [lessonTasksDone, setLessonTasksDone] = useState(false)
   const [stats, setStats] = useState({ streak: 0, deeds: 0, xp: 0 })
   const [cohortCount, setCohortCount] = useState<number | null>(null)
 
+  const loadGeneration = useRef(0)
   const load = useCallback(async () => {
+    const request = ++loadGeneration.current
     setLoading(true)
     try {
-      const [participant, records] = await Promise.all([api.participant(), api.tracker(30)])
-      const globalWeek = globalWeekIndex(participant.level, participant.week)
-      const skill = (['I', 'II', 'III'].includes(participant.vakt_level ?? '') ? participant.vakt_level : 'I') as
-        | 'I'
-        | 'II'
-        | 'III'
-      const nextPosition = { level: participant.level, week: participant.week, globalWeek, skill }
-      setPosition(nextPosition)
+      if (!snapshot) return
+      const { participant, completedSteps } = snapshot
+      const skill = (['I', 'II', 'III'].includes(participant.vakt_level ?? '') ? participant.vakt_level : 'I') as 'I' | 'II' | 'III'
+      const records = await api.tracker(30)
+      if (request !== loadGeneration.current) return
 
       const todayRecord = records.find((record) => record.date === localDateKey())
       const habits = (todayRecord?.habits ?? {}) as HabitBuckets
@@ -89,44 +96,49 @@ export default function HomeScreen({ navigation }: Props) {
 
       const streak = computeStreak(records)
       const deeds = computeDeeds(records)
-      setStats({ streak, deeds, xp: computeXP(streak, Math.max(0, globalWeek - 1), deeds) })
+      setStats({ streak, deeds, xp: computeXP(streak, completedSteps, deeds) })
       setError(false)
 
       api
         .content(participant.level, participant.week)
         .then((content) => {
+          if (request !== loadGeneration.current) return
           setLessonTitle(content.title)
           const tasks = content.tasks[skill] ?? []
           const taskState = habits.tasks ?? {}
-          setLessonTasksDone(tasks.length > 0 && tasks.every((_, index) => taskState[String(index)]))
+          setLessonTasksDone(tasks.length > 0 && tasks.every((_, index) => taskState[`${snapshot.participant.level}:${snapshot.participant.week}:${snapshot.participant.vakt_level || 'I'}:${index}`]))
         })
         .catch(() => {
+          if (request !== loadGeneration.current) return
           setLessonTitle(null)
           setLessonTasksDone(false)
         })
 
-      api.cohortCount().then((result) => setCohortCount(result.count)).catch(() => setCohortCount(null))
+      api.cohortCount().then((result) => { if (request === loadGeneration.current) setCohortCount(result.count) }).catch(() => { if (request === loadGeneration.current) setCohortCount(null) })
     } catch {
-      setError(true)
+      if (request === loadGeneration.current) setError(true)
     } finally {
-      setLoading(false)
+      if (request === loadGeneration.current) setLoading(false)
     }
-  }, [])
+  }, [snapshot])
 
   useFocusEffect(
     useCallback(() => {
-      load()
+      void load()
+      return () => { loadGeneration.current++ }
     }, [load]),
   )
 
-  if (error && position === null) return <ErrorState onRetry={load} />
+  if (program.error) return <ErrorState onRetry={program.refresh} />
+  if (!snapshot) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка прогресса" color={colors.gold} /></View>
+  if (error) return <ErrorState onRetry={load} />
 
   const now = new Date()
   const currentWeek = position?.globalWeek ?? 1
   const weekData = WEEKS[currentWeek - 1]
   const previousWeek = currentWeek > 1 ? WEEKS[currentWeek - 2] : null
   const nextWeek = currentWeek < TOTAL_STEPS ? WEEKS[currentWeek] : null
-  const progressPct = Math.min(100, Math.round((currentWeek / TOTAL_STEPS) * 100))
+  const progressPct = snapshot.progressPct
   const reminder = reminderForDate(now)
 
   const trackerItems: TrackerPreviewItem[] = [
@@ -161,7 +173,7 @@ export default function HomeScreen({ navigation }: Props) {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.gold} />}
+      refreshControl={<RefreshControl refreshing={loading || program.loading} onRefresh={() => { void program.refresh(); void load() }} tintColor={colors.gold} />}
     >
       <ScreenHeader badge="Главная" title="Ассаляму алейкум" subtitle={greeting(now.getHours())}>
         <View style={styles.headerStats}>
@@ -191,7 +203,7 @@ export default function HomeScreen({ navigation }: Props) {
           <Text style={styles.lessonTitle}>Шаг {currentWeek} · {lessonTitle || weekData?.title || 'Текущий урок'}</Text>
           <Text style={styles.lessonSubtitle}>{weekData?.sub || 'Продолжите свой путь'}</Text>
           <View style={styles.lessonProgressMeta}>
-            <Text style={styles.lessonProgressValue}>{currentWeek} из {TOTAL_STEPS}</Text>
+            <Text style={styles.lessonProgressValue}>{snapshot.completedSteps} из {TOTAL_STEPS} завершено</Text>
             <Text style={styles.lessonProgressPercent}>{progressPct}%</Text>
           </View>
           <View style={styles.progressTrack}>
@@ -233,11 +245,11 @@ export default function HomeScreen({ navigation }: Props) {
           </Pressable>
         </View>
         <View style={styles.pathCard}>
-          <PathNode icon={previousWeek ? '✓' : '•'} title={previousWeek?.title || 'Начало'} sub={previousWeek ? 'Урок завершён' : 'Путь начат'} state="done" />
+          <PathNode icon={previousWeek ? '✓' : '•'} title={previousWeek?.title || 'Начало'} sub={previousWeek ? 'Предыдущий шаг' : 'Путь начат'} state="done" />
           <View style={styles.pathLine} />
           <PathNode icon={String(currentWeek)} title={weekData?.title || 'Текущий шаг'} sub="Текущий урок" state="current" />
           <View style={styles.pathLine} />
-          <PathNode icon="⌑" title={nextWeek?.title || 'Завершение'} sub={nextWeek ? 'Откроется позже' : 'Путь завершён'} state="locked" />
+          <PathNode icon="⌑" title={nextWeek?.title || 'Завершение'} sub={nextWeek ? 'Откроется позже' : 'Последний шаг'} state="locked" />
         </View>
 
         {cohortCount !== null && cohortCount > 0 && (

@@ -108,9 +108,9 @@ export const api = {
   weekAck: (level: string, week: number) =>
     api.post<{ ok: boolean; graduated: boolean }>('/mobile/week-ack', { level, week }),
 
-  tracker: (days = 30) =>
+  tracker: (days = 30, day?: string) =>
     api.get<{ date: string; habits: Record<string, Record<string, boolean>> }[]>(
-      `/mobile/tracker?days=${days}`,
+      `/mobile/tracker?days=${days}${day ? `&day=${encodeURIComponent(day)}` : ''}`,
     ),
   saveTracker: (date: string, habits: Record<string, unknown>) =>
     api.post('/mobile/tracker', { date, habits }),
@@ -167,6 +167,7 @@ export interface MobileProfile {
     is_active: boolean
     activated_at: string | null
     graduated_at: string | null
+    acknowledged_steps?: { level: string; week: number }[]
     weeks_completed: number
     tasks_completed: number
     tracker_days: number

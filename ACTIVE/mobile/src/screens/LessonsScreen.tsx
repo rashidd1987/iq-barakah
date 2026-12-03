@@ -1,9 +1,10 @@
 import { useFocusEffect } from '@react-navigation/native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import ScreenHeader from '../components/ScreenHeader'
+import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
 import { GlobalWeek, PHASE_LABELS, TOTAL_STEPS, WEEKS, globalWeekIndex, weekToLevelIndex } from '../data/weeks'
 import { LessonsStackParamList } from '../navigation/types'
@@ -32,22 +33,13 @@ function compactPhaseLabel(phase: GlobalWeek['phase']): string {
 export default function LessonsScreen({ navigation }: Props) {
   const { colors } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
-  const [currentGlobalWeek, setCurrentGlobalWeek] = useState<number | null>(null)
-  const [error, setError] = useState(false)
+  const program = useProgramProgress()
   const [filter, setFilter] = useState<PhaseFilter>('all')
-
-  const load = useCallback(() => {
-    setError(false)
-    api.participant()
-      .then((participant) => setCurrentGlobalWeek(globalWeekIndex(participant.level, participant.week)))
-      .catch(() => setError(true))
-  }, [])
-
-  useFocusEffect(useCallback(() => { load() }, [load]))
-  if (error && currentGlobalWeek === null) return <ErrorState onRetry={load} />
-
-  const completed = currentGlobalWeek ? Math.max(0, currentGlobalWeek - 1) : 0
-  const progressPct = Math.round((completed / TOTAL_STEPS) * 100)
+  if (program.error) return <ErrorState onRetry={program.refresh} />
+  if (!program.snapshot) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка прогресса" color={colors.gold} /></View>
+  const currentGlobalWeek = program.snapshot.globalWeek
+  const completed = program.snapshot.completedSteps
+  const progressPct = program.snapshot.progressPct
   const visiblePhases = filter === 'all' ? PHASE_ORDER : [filter]
 
   return (
@@ -80,20 +72,21 @@ export default function LessonsScreen({ navigation }: Props) {
 
         {visiblePhases.map((phase) => {
           const phaseWeeks = WEEKS.map((week, index) => ({ week, globalIndex: index + 1 })).filter(({ week }) => week.phase === phase)
-          const phaseDone = phaseWeeks.filter(({ globalIndex }) => currentGlobalWeek !== null && globalIndex < currentGlobalWeek).length
+          const phaseDone = phaseWeeks.filter(({ globalIndex }) => program.snapshot!.confirmedGlobalSteps.includes(globalIndex)).length
           return (
             <View key={phase} style={styles.phaseSection}>
               <View style={styles.phaseHeader}>
                 <View style={styles.phaseNumber}><Text style={styles.phaseNumberText}>{PHASE_ORDER.indexOf(phase) + 1}</Text></View>
                 <View style={styles.phaseInfo}>
                   <Text style={styles.phaseTitle}>{compactPhaseLabel(phase)}</Text>
-                  <Text style={styles.phaseSub}>{phaseDone} из {phaseWeeks.length} шагов завершено</Text>
+                  <Text style={styles.phaseSub}>Подтверждено: {phaseDone} из {phaseWeeks.length}</Text>
                 </View>
               </View>
 
               <View style={styles.pathList}>
                 {phaseWeeks.map(({ week, globalIndex }, index) => {
                   const done = currentGlobalWeek !== null && globalIndex < currentGlobalWeek
+                  const acknowledged = program.snapshot!.confirmedGlobalSteps.includes(globalIndex)
                   const current = currentGlobalWeek !== null && globalIndex === currentGlobalWeek
                   const locked = currentGlobalWeek === null || globalIndex > currentGlobalWeek
                   return (
@@ -102,7 +95,7 @@ export default function LessonsScreen({ navigation }: Props) {
                         {index > 0 && <View style={[styles.railLineTop, (done || current) && styles.railLineActive]} />}
                         <View style={[styles.node, done && styles.nodeDone, current && styles.nodeCurrent]}>
                           <Text style={[styles.nodeText, done && styles.nodeTextDone, current && styles.nodeTextCurrent]}>
-                            {done ? '✓' : current ? String(globalIndex) : '⌑'}
+                            {acknowledged ? '✓' : done ? '○' : current ? String(globalIndex) : '⌑'}
                           </Text>
                         </View>
                         {index < phaseWeeks.length - 1 && <View style={[styles.railLineBottom, done && styles.railLineActive]} />}
@@ -120,7 +113,7 @@ export default function LessonsScreen({ navigation }: Props) {
                       >
                         <View style={styles.lessonTopRow}>
                           <Text style={[styles.lessonNumber, current && styles.lessonNumberCurrent]}>{week.num}</Text>
-                          {done && <Text style={styles.doneBadge}>Завершён</Text>}
+                          {(done || acknowledged) && <Text style={styles.doneBadge}>{acknowledged ? 'Завершён' : 'Доступен'}</Text>}
                           {current && <Text style={styles.currentBadge}>Текущий шаг</Text>}
                           {locked && <Text style={styles.lockedBadge}>Закрыт</Text>}
                         </View>

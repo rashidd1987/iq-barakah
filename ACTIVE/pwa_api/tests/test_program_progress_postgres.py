@@ -1,0 +1,179 @@
+"""Run against a disposable PostgreSQL cluster, never a production database."""
+import asyncio
+import importlib.util
+import os
+from pathlib import Path
+import sys
+import types
+import unittest
+import uuid
+
+import asyncpg
+import httpx
+
+stub = types.ModuleType('bot_v2.services.jarwas')
+stub.setup_jarwas = lambda *_: None
+async def reflection(*_, **__): return ''
+stub.ask_jarwas_muhasaba = reflection
+sys.modules['bot_v2.services.jarwas'] = stub
+spec = importlib.util.spec_from_file_location('pwa_progress_test', Path(__file__).parents[1] / 'main.py')
+api = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(api)
+
+SCHEMA = '''
+CREATE TABLE users(id BIGINT PRIMARY KEY, name TEXT, username TEXT, email TEXT, phone TEXT,
+ referral_code TEXT, barakah_balance INT DEFAULT 0, referred_by BIGINT, created_at TIMESTAMPTZ DEFAULT NOW());
+CREATE TABLE pwa_users(id SERIAL PRIMARY KEY, tg_id BIGINT, email TEXT);
+CREATE TABLE participants(id SERIAL PRIMARY KEY, user_id BIGINT REFERENCES users(id), level TEXT, week INT,
+ vakt_level TEXT, is_active BOOLEAN, activated_at TIMESTAMPTZ DEFAULT NOW(), graduated_at TIMESTAMPTZ);
+CREATE TABLE week_acks(id SERIAL PRIMARY KEY,user_id BIGINT REFERENCES users(id),level TEXT,week INT,
+ acked_at TIMESTAMPTZ,CONSTRAINT uq_week_ack UNIQUE(user_id,level,week));
+CREATE TABLE task_completions(id SERIAL,user_id BIGINT);
+CREATE TABLE tracker_records(id SERIAL,user_id BIGINT,date DATE,habits JSONB DEFAULT '{}'::jsonb,updated_at TIMESTAMP,CONSTRAINT uq_tracker_day UNIQUE(user_id,date));
+CREATE TABLE muhasaba_logs(id SERIAL,user_id BIGINT);
+CREATE TABLE diag_results(id SERIAL,user_id BIGINT);
+CREATE TABLE bot_payments(id SERIAL,user_id BIGINT,status TEXT,amount INT,tariff_id TEXT,yoo_payment_id TEXT);
+'''
+
+@unittest.skipUnless(os.getenv('IQB_TEST_PG_DSN'), 'Disposable PostgreSQL DSN required')
+class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
+ async def asyncSetUp(self):
+  self.schema='iqb_progress_'+uuid.uuid4().hex
+  self.dsn=os.environ['IQB_TEST_PG_DSN']
+  admin=await asyncpg.connect(self.dsn)
+  await admin.execute('CREATE SCHEMA '+self.schema)
+  await admin.close()
+  self.pool=await asyncpg.create_pool(self.dsn,min_size=1,max_size=12,
+    server_settings={'search_path':self.schema},init=api._init_connection)
+  self.original_pool=api.db_pool;api.db_pool=self.pool
+  await self.pool.execute(SCHEMA)
+  self.uid=90000000001
+  await self.pool.execute("INSERT INTO users(id,name,referral_code) VALUES($1,'QA Student','fixture')",self.uid)
+  self.client=httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app),base_url='http://test',
+    headers={'Authorization':'Bearer '+api.make_mobile_token(self.uid)})
+  api._rate_store.clear()
+ async def asyncTearDown(self):
+  await self.client.aclose();api.db_pool=self.original_pool;await self.pool.close()
+  admin=await asyncpg.connect(self.dsn);await admin.execute('DROP SCHEMA '+self.schema+' CASCADE');await admin.close()
+ async def participant(self,level='Б',week=2,active=True):
+  return await self.pool.fetchval('INSERT INTO participants(user_id,level,week,vakt_level,is_active) VALUES($1,$2,$3,\'III\',$4) RETURNING id',self.uid,level,week,active)
+ async def ack(self,level='Б',week=2):
+  return await self.client.post('/mobile/week-ack',json={'level':level,'week':week})
+ async def test_profile_and_participant_choose_same_active_then_latest(self):
+  await self.participant('А',6,False);chosen=await self.participant();await self.participant('В',1,False)
+  for _ in range(2):
+   p=(await self.client.get('/mobile/participant')).json();profile=(await self.client.get('/mobile/profile')).json()['program']
+   self.assertEqual((p['level'],p['week']),('Б',2));self.assertEqual((profile['level'],profile['week']),('Б',2))
+ async def test_multiple_active_records_update_only_selected_id(self):
+  older=await self.participant('А',2,True)
+  chosen=await self.participant('Б',2,True)
+  self.assertEqual((await self.ack()).status_code,200)
+  self.assertEqual(await self.pool.fetchval('SELECT week FROM participants WHERE id=$1',older),2)
+  self.assertEqual(await self.pool.fetchval('SELECT week FROM participants WHERE id=$1',chosen),3)
+  current=(await self.client.get('/mobile/profile')).json()['program']
+  self.assertEqual((current['level'],current['week']),('Б',3))
+ async def test_no_active_program_chooses_latest(self):
+  await self.participant('А',6,False);await self.participant('Б',8,False)
+  self.assertEqual((await self.client.get('/mobile/profile')).json()['program']['level'],'Б')
+ async def test_ack_persists_and_next_step_survives_new_connection(self):
+  chosen=await self.participant();await self.participant('В',1,False)
+  self.assertEqual((await self.ack()).status_code,200)
+  async with self.pool.acquire() as connection:
+   self.assertEqual(await connection.fetchval('SELECT COUNT(*) FROM week_acks WHERE user_id=$1',self.uid),1)
+   self.assertEqual(await connection.fetchval('SELECT week FROM participants WHERE id=$1',chosen),3)
+  self.assertEqual((await self.client.get('/mobile/participant')).json()['week'],3)
+  self.assertEqual((await self.client.get('/mobile/profile')).json()['program']['weeks_completed'],1)
+ async def test_duplicate_concurrent_ack_advances_once(self):
+  await self.participant();other=await self.participant('В',2,False)
+  responses=await asyncio.gather(*[self.ack() for _ in range(10)])
+  self.assertTrue(all(r.status_code==200 for r in responses))
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),1)
+  self.assertEqual((await self.client.get('/mobile/participant')).json()['week'],3)
+  self.assertEqual(await self.pool.fetchval('SELECT week FROM participants WHERE id=$1',other),2)
+ async def test_wrong_level_future_invalid_and_inactive_do_not_write(self):
+  chosen=await self.participant()
+  for level,week,expected in [('В',2,409),('Б',3,409),('Б',1,409),('X',1,400),('А',7,400),('Б',0,400)]:
+   self.assertEqual((await self.ack(level,week)).status_code,expected)
+  await self.pool.execute('UPDATE participants SET is_active=FALSE WHERE id=$1',chosen)
+  self.assertEqual((await self.ack()).status_code,403)
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),0)
+ async def test_graduation_is_idempotent_and_does_not_open_next_season(self):
+  await self.participant('А',6)
+  for _ in range(2):
+   r=await self.ack('А',6);self.assertEqual(r.status_code,200);self.assertTrue(r.json()['graduated'])
+  current=(await self.client.get('/mobile/participant')).json()
+  self.assertEqual(current['level'],'А');self.assertEqual(current['week'],6);self.assertFalse(current['is_active'])
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),1)
+ async def test_update_failure_rolls_back_ack(self):
+  await self.participant()
+  await self.pool.execute("CREATE FUNCTION fail_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RAISE EXCEPTION 'test write failure'; END$$; CREATE TRIGGER fail_update BEFORE UPDATE ON participants FOR EACH ROW EXECUTE FUNCTION fail_update()")
+  with self.assertRaises(Exception): await self.ack()
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),0)
+  self.assertEqual((await self.client.get('/mobile/participant')).json()['week'],2)
+ async def test_anonymous_and_wrong_scope_cannot_write(self):
+  await self.participant()
+  for headers in [{},{'Authorization':'Bearer '+api.jwt.encode({'scope':'other','tg_id':self.uid},api.SECRET,algorithm=api.ALGORITHM)}]:
+   async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app),base_url='http://test') as client:
+    r=await client.post('/mobile/week-ack',headers=headers,json={'level':'Б','week':2});self.assertIn(r.status_code,[401,403])
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),0)
+
+
+ async def test_tracker_concurrent_independent_marks_and_uncheck(self):
+  async def mark(bucket, key, value=True):
+   response=await self.client.post('/mobile/tracker',json={'date':'2026-12-01','habits':{bucket:{key:value}}})
+   self.assertEqual(response.status_code,200,response.text)
+  await asyncio.gather(*(mark('daily',str(i)) for i in range(40)))
+  await mark('namaz','fajr');await mark('daily','0',False)
+  records=(await self.client.get('/mobile/tracker')).json()
+  self.assertEqual(len(records),1)
+  self.assertEqual(len(records[0]['habits']['daily']),40)
+  self.assertFalse(records[0]['habits']['daily']['0'])
+  self.assertTrue(records[0]['habits']['namaz']['fajr'])
+  other=await self.client.get('/mobile/tracker',headers={'Authorization':'Bearer '+api.make_mobile_token(self.uid+1)})
+  self.assertEqual(other.json(),[])
+ async def test_tracker_rejects_bad_date_bucket_and_limit(self):
+  for data in [{'date':'bad','habits':{}},{'date':'2026-12-01','habits':{'unknown':{'x':True}}}]:
+   self.assertEqual((await self.client.post('/mobile/tracker',json=data)).status_code,400)
+  self.assertEqual((await self.client.get('/mobile/tracker?days=-1')).status_code,400)
+ async def test_signed_telegram_and_pwa_share_tracker_identity(self):
+  import json,hmac,hashlib,time
+  from urllib.parse import urlencode
+  await self.participant()
+  token_before=api.BOT_TOKEN;api.BOT_TOKEN='synthetic-test-bot-secret'
+  try:
+   data={'auth_date':str(int(time.time())),'user':json.dumps({'id':self.uid})}
+   check='\n'.join(f'{k}={v}' for k,v in sorted(data.items()))
+   key=hmac.new(b'WebAppData',api.BOT_TOKEN.encode(),hashlib.sha256).digest()
+   data['hash']=hmac.new(key,check.encode(),hashlib.sha256).hexdigest()
+   auth=await self.client.post('/mobile/auth/telegram-webapp',json={'init_data':urlencode(data)})
+   self.assertEqual(auth.status_code,200,auth.text)
+   headers={'Authorization':'Bearer '+auth.json()['access_token']}
+   await self.client.post('/mobile/tracker',json={'date':'2026-12-01','habits':{'namaz':{'fajr':True}}})
+   telegram=(await self.client.get('/mobile/tracker',headers=headers)).json()
+   self.assertTrue(telegram[0]['habits']['namaz']['fajr'])
+   await self.client.post('/mobile/tracker',headers=headers,json={'date':'2026-12-01','habits':{'namaz':{'fajr':False},'daily':{'quran':True}}})
+   pwa=(await self.client.get('/mobile/tracker')).json()
+   self.assertFalse(pwa[0]['habits']['namaz']['fajr']);self.assertTrue(pwa[0]['habits']['daily']['quran'])
+   denied=await self.client.post('/mobile/auth/telegram-webapp',json={'init_data':urlencode({**data,'user':json.dumps({'id':self.uid+1})})})
+   self.assertEqual(denied.status_code,401)
+  finally: api.BOT_TOKEN=token_before
+ async def test_profile_exposes_sparse_confirmed_step_identities(self):
+  await self.participant()
+  await self.pool.execute("INSERT INTO week_acks(user_id,level,week,acked_at) VALUES($1,'А',1,NOW()),($1,'А',3,NOW()),($1,'Б',1,NOW())",self.uid)
+  program=(await self.client.get('/mobile/profile')).json()['program']
+  self.assertEqual(program['weeks_completed'],3)
+  self.assertEqual(program['acknowledged_steps'],[{'level':'А','week':1},{'level':'А','week':3},{'level':'Б','week':1}])
+ async def test_tracker_scopes_carry_uncheck_and_week_reset_without_phantom_days(self):
+  async def save(day,habits):
+   response=await self.client.post('/mobile/tracker',json={'date':day,'habits':habits})
+   self.assertEqual(response.status_code,200,response.text)
+  await save('2026-11-30',{'weekly':{'lesson':True},'onetime':{'letter':True}})
+  async def read(day):
+   return next(r for r in (await self.client.get('/mobile/tracker',params={'days':1,'day':day})).json() if r['date']==day)['habits']
+  day=await read('2026-12-01');self.assertTrue(day['weekly']['lesson']);self.assertTrue(day['onetime']['letter'])
+  self.assertEqual(day['daily'],{})
+  await save('2026-12-02',{'weekly':{'lesson':False},'onetime':{'letter':False}})
+  day=await read('2026-12-03');self.assertFalse(day['weekly']['lesson']);self.assertFalse(day['onetime']['letter'])
+  day=await read('2026-12-07');self.assertEqual(day['weekly'],{});self.assertFalse(day['onetime']['letter'])
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM tracker_records'),2)
+  self.assertEqual((await self.client.get('/mobile/tracker?day=bad')).status_code,400)
