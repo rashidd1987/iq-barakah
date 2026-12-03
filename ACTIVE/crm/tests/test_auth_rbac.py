@@ -2350,7 +2350,7 @@ class AuthRBACTest(unittest.TestCase):
         self.assertTrue(assets["allVersionedAssetsMatchCanonical"])
         self.assertIn("index.html", assets["index"])
         asset_names = {asset["name"] for asset in assets["assets"]}
-        self.assertIn("app.steps-tracker-20261203b.js", asset_names)
+        self.assertIn("app.tracker-history-20261203c.js", asset_names)
         self.assertIn("styles.account-parity-20261203a.css", asset_names)
         for asset in assets["assets"]:
             self.assertNotIn("token", json.dumps(asset).lower())

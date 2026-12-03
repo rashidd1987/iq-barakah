@@ -8,6 +8,7 @@ import { DAILY, HabitDef, NAMAZ, ONETIME, WEEKLY } from '../data/habits'
 import { globalWeekIndex } from '../data/weeks'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
+import taskNames from '../data/trackerTaskNames.json'
 
 type Habits = {
   namaz: Record<string, boolean>
@@ -44,6 +45,16 @@ function countDone(bucket: Record<string, boolean>, ids: string[]): number {
   return ids.filter((id) => !!bucket[id]).length
 }
 
+const TRACKER_TASK_NAMES: Record<string, string> = taskNames
+function trackerHistoryName(bucket: string, key: string) {
+  const names: Record<string, string> = {"fajr": "Фаджр", "zuhr": "Зухр", "asr": "Аср", "maghrib": "Магриб", "isha": "Иша", "azkar_m": "Утреннее поминание", "dhuhr": "Обеденный намаз", "azkar_e": "Вечернее поминание", "quran": "Коран", "deed": "Доброе дело", "muhasaba": "Самоотчёт", "lesson": "Урок недели", "call": "Живой созвон", "guest": "Пятничный гость", "mirror": "Зеркало прогресса", "letter": "Письмо себе", "anchor": "Брат/сестра по пути"};
+  if (bucket === 'tasks') {
+    if (/^\d+$/.test(key)) return `Задание ${Number(key) + 1} · архив: урок не сохранён`;
+    return TRACKER_TASK_NAMES[key] || 'Архивное задание · название недоступно';
+  }
+  return names[key] || key;
+}
+
 export default function TrackerScreen() {
   const navigation = useNavigation<any>()
   const { colors } = useTheme()
@@ -52,6 +63,8 @@ export default function TrackerScreen() {
   const todayKey = toDateKey(new Date())
   const [selectedDate, setSelectedDate] = useState(todayKey)
   const [habits, setHabits] = useState<Habits>(EMPTY_HABITS)
+  const [history, setHistory] = useState<{date: string; habits: Record<string, Record<string, boolean>>}[]>([])
+  const [showHistory, setShowHistory] = useState(false)
   const [stepTasks, setStepTasks] = useState<string[]>([])
   const [step, setStep] = useState<{ level: string; week: number; globalWeek: number; skill: string } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -82,6 +95,7 @@ export default function TrackerScreen() {
       if (request !== generation.current) return
       habitsRef.current = { ...EMPTY_HABITS, ...(record?.habits ?? {}) }
       setHabits(habitsRef.current)
+      setHistory(records)
       setStepTasks(content.tasks[skill] ?? [])
       setStep({
         skill,
@@ -162,6 +176,11 @@ export default function TrackerScreen() {
         subtitle="Небольшие действия складываются в путь"
       />
       <View style={styles.body}>
+        <Pressable accessibilityRole="button" onPress={() => setShowHistory(!showHistory)}><Text style={{color: colors.gold}}>Сохранённая история · {history.length} дней</Text></Pressable>
+        {showHistory && <View accessibilityLabel="Сохранённая история трекера">{history.map(record => <View key={record.date}>
+          <Text style={{color: colors.gold}}>{record.date}</Text>
+          {Object.entries(record.habits).flatMap(([bucket, items]) => Object.entries(items).filter(([, value]) => typeof value === 'boolean').map(([key, value]) => <Text key={bucket + key} style={{color: colors.text}}>{value ? '✓ Выполнено' : '○ Снято'} · {trackerHistoryName(bucket, key)} ({bucket}:{key})</Text>))}
+        </View>)}</View>}
         <View style={styles.weekCard}>
           {weekDates.map((date) => {
             const key = toDateKey(date)
