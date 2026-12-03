@@ -1,0 +1,96 @@
+"""Shared account projections: reversible unchecks, aliases and private summaries."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from ACTIVE.crm.tests.test_auth_rbac import load_server_module
+
+
+class AccountSyncTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.server = load_server_module()
+        self.server.DATA_DIR = Path(self.temp.name)
+        self.server.DB_PATH = Path(self.temp.name) / 'crm.sqlite3'
+        self.server.DATABASE_URL = ''
+        self.server.initialize_database()
+        self.db = self.server.connect()
+        self.addCleanup(self.db.connection.close)
+        self.db.connection.executescript('''
+          CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,username TEXT,language_code TEXT,
+            created_at TEXT,referral_code TEXT,referred_by INTEGER);
+          CREATE TABLE tracker_records(user_id INTEGER,date TEXT,habits TEXT);
+          CREATE TABLE wheel_records(id INTEGER PRIMARY KEY,user_id INTEGER,scores TEXT,created_at TEXT);
+          CREATE TABLE muhasaba_logs(id INTEGER PRIMARY KEY,user_id INTEGER,answers TEXT,created_at TEXT);
+        ''')
+        for uid, code, parent in [(900001,'SHARED-PARENT',None),(900002,'SHARED-CHILD',900001),(900003,None,900003)]:
+            self.db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,?)',
+                            (uid,'Synthetic','qa','ru','2026-01-01',code,parent))
+
+    def clients(self):
+        return {str(c['id']): c for c in self.server.read_collection(self.db,'clients')}
+
+    def test_canonical_referrals_legacy_links_and_removed_parent(self):
+        s=self.server
+        s.upsert_record(self.db,'clients',{'id':900001,'referralCode':'LEGACY-CUSTOM'})
+        s.upsert_record(self.db,'clients',{'id':'site-qa','referredBy':'LEGACY-CUSTOM','paid':0})
+        s.sync_bot_records(self.db)
+        c=self.clients()
+        self.assertEqual(c['900001']['referralCode'],'SHARED-PARENT')
+        self.assertEqual(c['900002']['referredBy'],'SHARED-PARENT')
+        self.assertEqual(c['900003']['referredBy'],'')
+        card=s.referral_card_from_state(c['900001'],list(c.values()),[])
+        self.assertEqual(card['stats']['invited'],2)
+        s.sync_bot_records(self.db)
+        self.assertEqual(self.clients()['900001']['referralAliases'],c['900001']['referralAliases'])
+        self.db.execute('UPDATE users SET referred_by=NULL WHERE id=900002')
+        s.sync_bot_records(self.db)
+        self.assertEqual(self.clients()['900002']['referredBy'],'')
+        self.assertEqual(s.referral_card_from_state(self.clients()['900001'],list(self.clients().values()),[])['stats']['invited'],1)
+
+    def test_deeds_use_all_history_and_decrease_on_uncheck(self):
+        for day in range(1,32):
+            self.db.execute('INSERT INTO tracker_records VALUES(?,?,?)',
+                            (900001,f'2026-01-{day:02}',json.dumps({'daily':{'deed':day==1}})))
+        self.server.sync_bot_records(self.db)
+        c=self.clients()['900001']
+        self.assertEqual(len(c['trackerRecords']),30)
+        self.assertEqual(c['trackerDays'],31)
+        self.assertEqual(c['deeds'],1)
+        self.db.execute('UPDATE tracker_records SET habits=? WHERE date=?',
+                        (json.dumps({'daily':{'deed':False}}),'2026-01-01'))
+        self.server.sync_bot_records(self.db)
+        self.assertEqual(self.clients()['900001']['deeds'],0)
+        p=next(p for p in self.server.read_collection(self.db,'learning_progress') if p['clientId']==900001)
+        self.assertEqual(p['goodDeeds'],0)
+
+    def test_activity_summaries_latest_record_and_privacy(self):
+        for row in [(1,900001,{'Вера (Иман)':4},'2026-12-01'),(2,900001,{'Вера (Иман)':8},'2026-12-02')]:
+            self.db.execute('INSERT INTO wheel_records VALUES(?,?,?,?)',(row[0],row[1],json.dumps(row[2]),row[3]))
+        for uid in [900001,900001,900002]:
+            self.db.execute('INSERT INTO muhasaba_logs(user_id,answers,created_at) VALUES(?,?,?)',
+                            (uid,'PRIVATE-REFLECTION-DO-NOT-PROJECT','2026-12-02'))
+        self.server.sync_bot_records(self.db)
+        c=self.clients()
+        self.assertEqual(c['900001']['wheelScores'],{'Вера (Иман)':8})
+        self.assertEqual(c['900001']['muhasabaCount'],2)
+        self.assertEqual(c['900002']['muhasabaCount'],1)
+        self.assertIsNone(c['900002']['wheelScores'])
+        self.assertTrue(c['900003']['muhasabaAvailable'])
+        self.assertEqual(c['900003']['muhasabaCount'],0)
+        self.assertNotIn('PRIVATE-REFLECTION',json.dumps(c))
+        self.db.execute('DELETE FROM wheel_records WHERE user_id=900001')
+        self.db.execute('DELETE FROM muhasaba_logs WHERE user_id=900001')
+        self.server.sync_bot_records(self.db)
+        self.assertIsNone(self.clients()['900001']['wheelScores'])
+        self.assertEqual(self.clients()['900001']['muhasabaCount'],0)
+
+    def test_missing_activity_sources_are_explicit(self):
+        self.db.execute('DROP TABLE wheel_records')
+        self.db.execute('DROP TABLE muhasaba_logs')
+        self.server.sync_bot_records(self.db)
+        c=self.clients()['900001']
+        self.assertFalse(c['wheelAvailable'])
+        self.assertFalse(c['muhasabaAvailable'])
+        self.assertIsNone(c['muhasabaCount'])

@@ -1463,3 +1463,10 @@ metrics, notifications, and AI-assisted actions.
 - API and CRM share tracker projection: weekly state resets Monday; one-time state persists until explicitly unchecked. False values remain false.
 - Isolated PostgreSQL verification: 34 API tests and 102 CRM tests passed. Browser PWA ↔ miniapp mark/uncheck, lesson acknowledgement (3 to 4 of 30), wheel and muhasaba passed; CRM read the same 13%, program, next step, false mark and five task marks.
 - Synthetic test data only. These changes are not deployed to production; physical-device and owner-account production acceptance remains open.
+
+## 2026-12-03 — Shared referral and account summaries
+
+- Telegram referral_code/referred_by now populate CRM links. Existing CRM codes remain aliases, so older site referrals stay connected; self-referrals are excluded. No bot attribution is rewritten.
+- Deeds are recomputed from explicit daily.deed=true across all tracker history and decrease after an uncheck. trackerDays counts the full history independently of the 30 visible snapshots.
+- Client 360 now shows shared deed/tracker counts, muhasaba count/latest date and latest saved wheel scores. Missing source, no saved record and zero are distinct. Private reflection answers are never queried or projected.
+- Verified locally: 106 CRM tests passed (optional PostgreSQL test skipped in that run), plus the separate isolated PostgreSQL projection test passed. Client-panel Node regressions and desktop/390px browser preview passed without horizontal overflow. Production acceptance is pending this change's deployment.

@@ -5120,7 +5120,8 @@ function botTokenSpend(scenario = "normal") {
 }
 
 function referralStats(client) {
-  const referred = state.clients.filter(item => item.referredBy === client.referralCode);
+  const codes = new Set([client.referralCode, ...(Array.isArray(client.referralAliases) ? client.referralAliases : [])].filter(Boolean));
+  const referred = state.clients.filter(item => String(item.id) !== String(client.id) && codes.has(item.referredBy));
   const paidCount = referred.filter(item => item.paid > 0).length;
   const revenue = totalPaid(referred);
   const payout = Math.round(revenue * .10);
@@ -13982,6 +13983,7 @@ function openClient(id) {
       <article><span>Шаг</span><strong>${clientLearningStep(client)}</strong></article>
     </section>
     ${panel("Карточка 360", "Источник, путь, оплата и обучение", client360(client, lead, paymentRows, progress, taskRows))}
+    ${clientAccountPanel(client, progress)}
     ${clientHandoffPanel(handoff)}
     ${paymentActionPanel(client, paymentRows)}
     ${panel("Рефералка и вклад", "Кто пришёл через клиента и какой баракат получился", referralMiniPanel(client))}
@@ -13994,11 +13996,31 @@ function openClient(id) {
   bindDrawerEvents();
 }
 
+function clientAccountPanel(client, progress) {
+  const data = progress || client;
+  if (!client.telegramId) return "";
+  const sectors = ["Вера (Иман)", "Намаз", "Семья", "Здоровье", "Финансы", "Знание", "Ахляк (нрав)", "Умма"];
+  const scores = data.wheelScores;
+  const savedWheel = scores && typeof scores === "object";
+  const wheelText = !data.wheelAvailable ? "Данные пока недоступны" : !savedWheel ? "Оценка ещё не сохранена" :
+    sectors.map(label => `${escapeAttribute(label)}: ${Number.isFinite(scores[label]) ? scores[label] : "—"}`).join(" · ");
+  const dateText = value => value ? escapeAttribute(String(value).slice(0, 10)) : "—";
+  return panel("Аккаунт ученика", "Общие данные Telegram и приложения", `
+    <div class="timeline-grid">
+      <article><span>Благие дела</span><strong>${short.format(data.deeds || 0)}</strong><small>дни с выполненной отметкой</small></article>
+      <article><span>Дни трекера</span><strong>${data.trackerDays ?? (data.trackerRecords || []).length}</strong><small>последняя запись: ${dateText(data.trackerLastDate)}</small></article>
+      <article><span>Мухасаба</span><strong>${data.muhasabaAvailable ? short.format(data.muhasabaCount || 0) : "Нет данных"}</strong><small>последняя: ${dateText(data.muhasabaLastAt)}</small></article>
+    </div>
+    <p><strong>Колесо баланса</strong> · ${wheelText}</p>
+    ${savedWheel ? `<p>Сохранено: ${dateText(data.wheelUpdatedAt)}</p>` : ""}
+  `);
+}
+
 function referralMiniPanel(client) {
   const stats = referralStats(client);
   return `
     <div class="timeline-grid">
-      <article><span>Код</span><strong>${client.referralCode}</strong><small>для сайта, бота и mini app</small></article>
+      <article><span>Код</span><strong>${escapeAttribute(client.referralCode)}</strong><small>для сайта, бота и mini app</small></article>
       <article><span>Пришло</span><strong>${stats.count} человек</strong><small>${stats.paidCount} оплатили</small></article>
       <article><span>Оплаты</span><strong>${money.format(stats.revenue)}</strong><small>по рефералке</small></article>
       <article><span>Выплата</span><strong>${money.format(stats.payout)}</strong><small>10% партнёрская часть</small></article>
@@ -14199,7 +14221,7 @@ function client360(client, lead, payments, progress, tasks) {
       <article><span>Страница</span><strong>${lead?.page || "/iq-barakah.html"}</strong><small>${lead?.utmMedium || "organic"}</small></article>
       <article><span>Оплаты</span><strong>${payments.length}</strong><small>${payments.map(payment => `${money.format(payment.amount)} ${payment.status}`).join(" · ")}</small></article>
       <article><span>Обучение</span><strong>${progress?.lessonsDone || 0} уроков</strong><small>${progress?.tasksDone || 0} заданий · ${progress?.quranPages || 0} стр. Корана · ${progress?.deeds || 0} дел</small></article>
-      <article><span>Реферал</span><strong>${client.referralCode}</strong><small>${client.referredBy ? `пришёл от ${client.referredBy}` : "можно выдать ссылку"}</small></article>
+      <article><span>Реферал</span><strong>${escapeAttribute(client.referralCode)}</strong><small>${client.referredBy ? `пришёл от ${client.referredBy}` : "можно выдать ссылку"}</small></article>
       <article><span>Задачи</span><strong>${tasks.length}</strong><small>${tasks.map(task => task.title).join(" · ") || "нет открытых задач"}</small></article>
       <article><span>Первый вход в бот</span><strong>${client.botUtmSource || "нет"}</strong><small>не перезаписывается</small></article>
       <article><span>Последний вход в бот</span><strong>${client.botLastUtmSource || "нет"}</strong><small>последний start-код</small></article>

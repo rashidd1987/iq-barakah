@@ -932,3 +932,7 @@ The smoke creates a safe pending AI sales notification, claims it from
 `notification_outbox`, and marks it `sent` or `failed` through the existing
 status endpoint. It does not call Telegram, read bot tokens, print cookies,
 or expose private delivery payloads.
+
+## Shared account projection
+
+Telegram users supply canonical referral_code and referred_by; previous CRM codes remain referralAliases. Client 360 reads shared tracker deed/day totals, latest wheel scores and muhasaba count/latest date, without reading reflection answers. PostgreSQL source tables remain authoritative; CRM does not write to them. Without optional source tables the card displays unavailable data rather than a saved default score.

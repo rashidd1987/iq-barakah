@@ -3266,8 +3266,46 @@ def bot_tracker_rows(database: Database) -> dict[str, dict]:
             'trackerRecords': snapshots,
             'trackerMarks': sum(v is True for r in snapshots for items in r['habits'].values() for v in items.values()),
             'trackerLastDate': snapshots[0]['date'] if snapshots else '',
+            'trackerDays': len(records),
+            'trackerDeeds': sum(isinstance(r['habits'].get('daily'), dict) and r['habits']['daily'].get('deed') is True for r in records),
         }
     return result
+
+
+
+def bot_account_activity(database: Database) -> dict[str, dict]:
+    """Read shared activity summaries only; never load private reflection answers."""
+    result: dict[str, dict] = {}
+    if bot_table_ready(database, "muhasaba_logs", {"user_id", "created_at"}):
+        for row in database.execute(
+            "select user_id, count(*) as total, max(created_at) as latest from muhasaba_logs group by user_id"
+        ).fetchall():
+            result.setdefault(str(row["user_id"]), {}).update({
+                "muhasabaCount": int(row["total"]), "muhasabaLastAt": str(row["latest"] or ""),
+            })
+    if bot_table_ready(database, "wheel_records", {"user_id", "scores", "created_at"}):
+        tie_breaker = ", id desc" if "id" in table_columns(database, "wheel_records") else ""
+        rows = database.execute(
+            "select user_id, scores, created_at from (select user_id, scores, created_at, "
+            "row_number() over (partition by user_id order by created_at desc" + tie_breaker +
+            ") as position from wheel_records) ranked where position=1"
+        ).fetchall()
+        for row in rows:
+            try:
+                raw = json.loads(row["scores"]) if isinstance(row["scores"], str) else row["scores"]
+                scores = {str(k): v for k, v in raw.items()
+                          if type(v) in (int, float) and 1 <= v <= 10} if isinstance(raw, dict) else {}
+            except (ValueError, TypeError):
+                scores = {}
+            result.setdefault(str(row["user_id"]), {}).update({
+                "wheelScores": scores or None, "wheelUpdatedAt": str(row["created_at"] or ""),
+            })
+    return result
+
+
+def referral_codes(client: dict) -> set[str]:
+    aliases = client.get("referralAliases")
+    return {str(code) for code in [client.get("referralCode"), *(aliases if isinstance(aliases, list) else [])] if code}
 
 
 def sync_bot_records(database: Database) -> dict:
@@ -3288,6 +3326,10 @@ def sync_bot_records(database: Database) -> dict:
     )
     user_columns = table_columns(database, "users")
     participant_columns = table_columns(database, "participants") if has_participants else set()
+    referral_select = ", ".join(
+        f"u.{column} as bot_{column}" if column in user_columns else f"NULL as bot_{column}"
+        for column in ("referral_code", "referred_by")
+    )
     utm_select = []
     if "utm_source" in user_columns:
         utm_select.append("u.utm_source as bot_utm_source")
@@ -3330,7 +3372,7 @@ def sync_bot_records(database: Database) -> dict:
           u.username as username,
           u.language_code as language_code,
           u.created_at as created_at,
-          {', '.join(utm_select)}
+          {', '.join(utm_select)}, {referral_select}
           {participant_select}
         from users u
         {participant_join}
@@ -3344,6 +3386,10 @@ def sync_bot_records(database: Database) -> dict:
         else {}
     )
     tracker_by_user = bot_tracker_rows(database)
+    tracker_available = bot_table_ready(database, "tracker_records", {"user_id", "date", "habits"})
+    activity_by_user = bot_account_activity(database)
+    wheel_available = bot_table_ready(database, "wheel_records", {"user_id", "scores", "created_at"})
+    muhasaba_available = bot_table_ready(database, "muhasaba_logs", {"user_id", "created_at"})
     all_acks: dict[str, int] = {}
     all_tasks: dict[str, int] = {}
     for (uid, _), item in week_acks.items():
@@ -3356,6 +3402,10 @@ def sync_bot_records(database: Database) -> dict:
         if client.get("id") is not None
     }
     stored_progress = stored_progress_by_client(database)
+    referral_by_user = {
+        str(row["telegram_id"]): str(row["bot_referral_code"] or stored_clients.get(str(row["telegram_id"]), {}).get("referralCode") or f"IQB-{row['telegram_id']}")
+        for row in user_rows
+    }
     payment_rows = []
     if has_payments:
         payment_rows = database.execute(
@@ -3417,6 +3467,19 @@ def sync_bot_records(database: Database) -> dict:
             previous_client.get("lastActivity"),
             previous_progress.get("lastActivity"),
         )
+        if tracker_available:
+            deeds = tracker.get("trackerDeeds", 0)
+        activity = {
+            "wheelAvailable": wheel_available, "wheelScores": None, "wheelUpdatedAt": "",
+            "muhasabaAvailable": muhasaba_available, "muhasabaCount": 0 if muhasaba_available else None,
+            "muhasabaLastAt": "", **activity_by_user.get(telegram_id, {}),
+        }
+        referral_code = referral_by_user[telegram_id]
+        aliases = sorted(referral_codes(previous_client) | {f"IQB-{telegram_id}", referral_code})
+        parent_id = str(row["bot_referred_by"] or "")
+        referred_by = referral_by_user.get(parent_id, "") if parent_id != telegram_id else ""
+        if not referred_by and not previous_client.get("botReferredBy"):
+            referred_by = str(previous_client.get("referredBy") or "")
         paid = paid_by_user.get(telegram_id, 0)
         bot_utm_source = str(row["bot_utm_source"] or "").strip()
         bot_last_utm_source = str(row["bot_last_utm_source"] or "").strip()
@@ -3433,8 +3496,10 @@ def sync_bot_records(database: Database) -> dict:
             "utmMedium": "bot",
             "botUtmSource": bot_utm_source,
             "botLastUtmSource": bot_last_utm_source,
-            "referredBy": "",
-            "referralCode": f"IQB-{telegram_id}",
+            "referredBy": referred_by,
+            "botReferredBy": parent_id if parent_id != telegram_id else "",
+            "referralCode": referral_code,
+            "referralAliases": aliases,
             "program": {"А": "IQ Barakah Старт", "Б": "IQ Barakah Сезон 1", "В": "IQ Barakah Сезон 2", "Г": "IQ Barakah Сезон 3"}.get(level, "IQ Barakah"),
             "level": level,
             "step": week,
@@ -3446,6 +3511,7 @@ def sync_bot_records(database: Database) -> dict:
             "progress": progress_score,
             "tasksDone": tasks_done,
             **tracker,
+            **activity,
             "quranPages": quran_pages,
             "deeds": deeds,
             "createdAt": str(row["created_at"] or utc_now()),
@@ -3485,6 +3551,7 @@ def sync_bot_records(database: Database) -> dict:
                 "seasonProgress": round(season_lessons / total_weeks * 100),
                 "tasksDone": tasks_done,
                 **tracker,
+                **activity,
                 "quranPages": quran_pages,
                 "deeds": deeds,
                 "goodDeeds": deeds,
@@ -4224,7 +4291,8 @@ def referral_card_from_state(client: dict, clients: list[dict], payments: list[d
     invited = [
         invited_client
         for invited_client in clients
-        if str(invited_client.get("referredBy") or "") == referral_code
+        if str(invited_client.get("referredBy") or "") in referral_codes(client)
+        and str(invited_client.get("id")) != str(client.get("id"))
     ]
     invited_rows = []
     for invited_client in invited:
