@@ -2409,7 +2409,7 @@ function clientFunnelRows(clients = filteredClients()) {
   const groups = new Map();
   clients.forEach(client => {
     const level = String(client.level || "без уровня").trim() || "без уровня";
-    const step = clientLearningStep(client);
+    const step = clientGlobalStep(client);
     const program = cleanProgramName(client.program);
     const key = `${program}|${level}|${step}`;
     const row = groups.get(key) || {
@@ -2454,7 +2454,7 @@ function clientLearningDashboardStats(clients = filteredClients()) {
   const maxCount = Math.max(...rows.map(row => row.count), 1);
   const stepRows = Array.from({ length: 30 }, (_, index) => {
     const step = index + 1;
-    const stepClients = clients.filter(client => clientLearningStep(client) === step);
+    const stepClients = clients.filter(client => clientGlobalStep(client) === step);
     return { step, count: stepClients.length };
   });
   const maxStepCount = Math.max(...stepRows.map(row => row.count), 1);
@@ -2530,7 +2530,7 @@ function clientFunnelDashboard() {
       <section class="client-learning-card">
         <div class="client-learning-card-head"><div><h3>Кому нужна поддержка сегодня</h3><p>Приоритет для follow-up</p></div><strong>${learning.support.length}</strong></div>
         <div class="client-support-list">
-          ${learning.support.slice(0, 5).map(client => `<button class="client-support-person" data-client="${escapeAttribute(client.id)}" type="button"><span><strong>${escapeAttribute(client.name || "Без имени")}</strong><small>${escapeAttribute(`${client.level || "Без уровня"} · шаг ${clientLearningStep(client)} · ${clientProgress(client)}%`)}</small></span><em>${escapeAttribute(clientFunnelRiskReason(client))}</em></button>`).join("") || `<span class="client-funnel-clear">Сейчас все идут в обычном темпе</span>`}
+          ${learning.support.slice(0, 5).map(client => `<button class="client-support-person" data-client="${escapeAttribute(client.id)}" type="button"><span><strong>${escapeAttribute(client.name || "Без имени")}</strong><small>${escapeAttribute(`${client.level || "Без уровня"} · шаг ${clientGlobalStep(client)} · ${clientProgress(client)}%`)}</small></span><em>${escapeAttribute(clientFunnelRiskReason(client))}</em></button>`).join("") || `<span class="client-funnel-clear">Сейчас все идут в обычном темпе</span>`}
           ${learning.support.length > 5 ? `<small class="client-funnel-more">Ещё ${learning.support.length - 5} · откройте карту ниже</small>` : ""}
         </div>
       </section>
@@ -2616,7 +2616,7 @@ function clientRow(client) {
       <td><strong>${client.name}</strong><br><span>${clientTelegramContactLine(client)}</span></td>
       <td><strong>${leadEntered.date}</strong><br><span>${leadEntered.time}</span></td>
       <td>${cleanProgramName(client.program)}</td>
-      <td>${client.level} · шаг ${clientLearningStep(client)}</td>
+      <td>${client.level} · шаг ${clientGlobalStep(client)}</td>
       <td>${money.format(client.paid)}</td>
       <td>${client.source}</td>
       <td><button class="button button-secondary referral-open" data-referral="${client.id}" type="button">${referralStats(client).count} чел.</button></td>
@@ -13071,7 +13071,7 @@ function pwaUsersPanel() {
       ${visibleRows.map(row => `
         <button class="activity-row action-row" data-client="${escapeAttribute(row.client.id)}" type="button">
           <strong>${escapeAttribute(row.client.name || "Без имени")}</strong>
-          <span>${escapeAttribute(`${row.client.level || "Без уровня"} · шаг ${clientLearningStep(row.client)} · ${row.progress}%`)}</span>
+          <span>${escapeAttribute(`${row.client.level || "Без уровня"} · шаг ${clientGlobalStep(row.client)} · ${row.progress}%`)}</span>
           <small>${escapeAttribute(`${pwaActivityLabel(row)} · ${row.client.status || "статус не указан"}`)}</small>
         </button>
       `).join("") || `<div class="empty-state"><strong>Пользователи ещё не синхронизированы</strong><span>Запустите обновление данных из Telegram-бота.</span></div>`}
@@ -13971,7 +13971,7 @@ function openClient(id) {
   const progress = state.progress.find(item => item.clientId === client.id);
   const taskRows = state.tasks.filter(item => item.clientId === client.id);
   const handoff = clientHandoffRow(client, lead, paymentRows, progress, taskRows);
-  qs("#drawerKicker").textContent = `${cleanProgramName(client.program)} · уровень ${client.level} · шаг ${clientLearningStep(client)}`;
+  qs("#drawerKicker").textContent = `${cleanProgramName(client.program)} · уровень ${client.level} · шаг ${clientGlobalStep(client)}`;
   qs("#drawerTitle").textContent = client.name;
   qs("#drawerBody").innerHTML = `
     <section class="detail-grid">
@@ -13980,7 +13980,7 @@ function openClient(id) {
       <article><span>Статус</span><strong>${client.status}</strong></article>
       <article><span>Источник</span><strong>${client.source}</strong></article>
       <article><span>Куратор</span><strong>${client.curator}</strong></article>
-      <article><span>Шаг</span><strong>${clientLearningStep(client)}</strong></article>
+      <article><span>Шаг</span><strong>${clientGlobalStep(client)}</strong></article>
     </section>
     ${panel("Карточка 360", "Источник, путь, оплата и обучение", client360(client, lead, paymentRows, progress, taskRows))}
     ${clientAccountPanel(client, progress)}
@@ -13994,6 +13994,14 @@ function openClient(id) {
   `;
   if (!qs("#recordDrawer").open) qs("#recordDrawer").showModal();
   bindDrawerEvents();
+}
+
+function clientTrackerDetails(data = {}) {
+  const records = data.trackerRecords || [];
+  const labels = {namaz:"Намаз",daily:"Ежедневные",weekly:"На неделю",onetime:"Один раз",tasks:"Задания"};
+  const names = {fajr:"Фаджр",zuhr:"Зухр",asr:"Аср",maghrib:"Магриб",isha:"Иша",azkar_m:"Утреннее поминание",dhuhr:"Обеденный намаз",azkar_e:"Вечернее поминание",morning:"Утреннее поминание",afternoon:"Обеденный намаз",evening:"Вечернее поминание",quran:"Коран",deed:"Доброе дело",muhasaba:"Самоотчёт"};
+  if (!records.length) return "<p>Записей трекера нет.</p>";
+  return `<details><summary>Все отметки трекера · ${records.length} дней</summary><p>✓ — выполнено; ○ — сохранено снятие. Отсутствующий пункт не является сохранённым снятием.</p>${records.map(record => `<details><summary>${escapeAttribute(record.date)}</summary>${Object.entries(record.habits || {}).map(([bucket,items]) => `<h4>${escapeAttribute(labels[bucket] || bucket)}</h4><ul>${Object.entries(items || {}).filter(([,v])=>typeof v === "boolean").map(([key,value])=>`<li>${value ? "✓ Выполнено" : "○ Снято"} · ${escapeAttribute(names[key] || key)}${names[key] ? ` (${escapeAttribute(key)})` : ""}</li>`).join("")}</ul>`).join("")}</details>`).join("")}</details>`;
 }
 
 function clientAccountPanel(client, progress) {
@@ -14011,6 +14019,7 @@ function clientAccountPanel(client, progress) {
       <article><span>Дни трекера</span><strong>${data.trackerDays ?? (data.trackerRecords || []).length}</strong><small>последняя запись: ${dateText(data.trackerLastDate)}</small></article>
       <article><span>Мухасаба</span><strong>${data.muhasabaAvailable ? short.format(data.muhasabaCount || 0) : "Нет данных"}</strong><small>последняя: ${dateText(data.muhasabaLastAt)}</small></article>
     </div>
+    ${clientTrackerDetails(data)}
     <p><strong>Колесо баланса</strong> · ${wheelText}</p>
     ${savedWheel ? `<p>Сохранено: ${dateText(data.wheelUpdatedAt)}</p>` : ""}
   `);
@@ -14273,6 +14282,11 @@ function clientProgress(client = {}) {
   const value = Number(client.progress);
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function clientGlobalStep(client = {}) {
+  const offsets = {"А": 0, "Б": 6, "В": 14, "Г": 22};
+  return Math.min(30, (offsets[client.level] || 0) + clientLearningStep(client));
 }
 
 function clientLearningStep(client = {}) {

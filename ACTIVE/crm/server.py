@@ -3261,7 +3261,7 @@ def bot_tracker_rows(database: Database) -> dict[str, dict]:
             continue
     result = {}
     for user_id, records in grouped.items():
-        snapshots = list(reversed(project_tracker(records)))[:30]
+        snapshots = list(reversed(project_tracker(records)))
         result[user_id] = {
             'trackerRecords': snapshots,
             'trackerMarks': sum(v is True for r in snapshots for items in r['habits'].values() for v in items.values()),

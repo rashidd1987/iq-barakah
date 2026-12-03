@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import ErrorState from '../components/ErrorState'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
-import { TOTAL_STEPS } from '../data/weeks'
+import { TOTAL_STEPS, globalWeekIndex } from '../data/weeks'
 import { makeShadow, radius, ThemeColors, ThemeMode, ThemePalette } from '../theme/colors'
 import { api, MobileProfile, setToken } from '../utils/api'
 import { registerForPushNotifications } from '../utils/push'
@@ -246,7 +246,7 @@ export default function ProfileScreen() {
           <View style={styles.heroCopy}>
             <Text style={styles.heroEyebrow}>IQ BARAKAH</Text>
             <Text style={styles.heroTitle}>Путь к постоянству</Text>
-            <Text style={styles.heroMeta}>Уровень {level ?? '—'} · шаг {week ?? '—'}</Text>
+            <Text style={styles.heroMeta}>Шаг {level && week ? globalWeekIndex(level, week) : '—'} из {TOTAL_STEPS}</Text>
           </View>
           <View style={styles.percentPill}><Text style={styles.percentText}>{progress}%</Text></View>
           <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
@@ -382,7 +382,7 @@ export default function ProfileScreen() {
                   <View style={styles.personCopy}>
                     <Text style={styles.personName}>{person.first_name}</Text>
                     <Text style={styles.personMeta}>
-                      {person.graduated ? 'Завершил программу' : person.level ? `Уровень ${person.level} · шаг ${person.week}` : 'Зарегистрирован'}
+                      {person.graduated ? 'Завершил программу' : person.level ? `Шаг ${globalWeekIndex(person.level, person.week ?? 1)} из ${TOTAL_STEPS}` : 'Зарегистрирован'}
                     </Text>
                   </View>
                   <Text style={styles.personSteps}>{person.completed_steps} шаг.</Text>

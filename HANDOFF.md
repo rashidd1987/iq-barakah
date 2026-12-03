@@ -16,3 +16,6 @@ Next: commit PR, wait CI, merge; publish scoped API and Telegram bot mirrors, th
 
 ## 2026-12-03 signed launch follow-up
 Branch codex/miniapp-signed-launch in /tmp/iqb-miniapp-auth-fix. Reply cabinet button now requests an inline WebApp launch via msg_cabinet; /cabinet and /start cabinet supported. Old unsigned launches show account-connect notice and deep link. Added two executed callback/keyboard tests to CI; existing six bot gate tests (PG skipped), miniapp parity/curriculum, syntax/diff passed. Production publication and browser acceptance pending. Preserve production-only bot changes when deploying; GitHub source differs from Amvera. Physical two-device check remains open.
+
+## Global numbering + tracker details, pending release
+Branch codex/global-step-and-crm-marks: CRM all retained trackerRecords, explicit true/false expandable UI; global display/charts; client storage/edit keys unchanged. PWA profile/referrals and all WEEKS map numbers/subtitles, miniapp tracker labels use global1–30. New version app.steps-tracker-20261203b.js.107 CRM tests passed (optional PG skipped),Node/TS/build/parity/curriculum passed; synthetic browser sees checked/unchecked. Production authenticated Chrome currently unavailable; user asked to reopen while publishing. No personal mutations.

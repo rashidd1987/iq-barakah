@@ -1470,3 +1470,6 @@ metrics, notifications, and AI-assisted actions.
 - Deeds are recomputed from explicit daily.deed=true across all tracker history and decrease after an uncheck. trackerDays counts the full history independently of the 30 visible snapshots.
 - Client 360 now shows shared deed/tracker counts, muhasaba count/latest date and latest saved wheel scores. Missing source, no saved record and zero are distinct. Private reflection answers are never queried or projected.
 - Verified locally: 106 CRM tests passed (optional PostgreSQL test skipped in that run), plus the separate isolated PostgreSQL projection test passed. Client-panel Node regressions and desktop/390px browser preview passed without horizontal overflow. Production acceptance is pending this change's deployment.
+
+## 2026-12-03 — Unified global step and explicit tracker states
+Client displays and learning charts use global steps1–30; local season steps stay unchanged in storage/editing. Account panel exposes every retained tracker snapshot, distinguishing explicit true/false from absent fields. No personal reflection answers are included. Production acceptance pending.
