@@ -27,7 +27,7 @@ BTN_HELP = "🙋 Нужна помощь"
 
 def _miniapp_url_with_params(base_url: str, lang: str, participant=None) -> str:
     """Build miniapp URL with level/week/skill params if participant is active."""
-    params: dict = {"lang": normalize_lang(lang)}
+    params: dict = {"lang": normalize_lang(lang), "release": "20261203b"}
     if participant and participant.is_active and participant.level:
         from bot_v2.services.program import LEVEL_WEEKS
         level = participant.level
