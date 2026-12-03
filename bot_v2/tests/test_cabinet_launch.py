@@ -34,5 +34,5 @@ class CabinetLaunchTest(IsolatedAsyncioTestCase):
   c=dict(normalize_lang=lambda x:x,urlencode=urlencode)
   exec(function('bot_v2/keyboards/inline.py','_miniapp_url_with_params'),c)
   url=c['_miniapp_url_with_params']('https://example.com/miniapp.html?v=old','ru')
-  self.assertEqual(parse_qs(urlparse(url).query)['release'],['20261203b'])
+  self.assertEqual(parse_qs(urlparse(url).query)['release'],['20261203c'])
   self.assertEqual(parse_qs(urlparse(url).query)['v'],['old'])
