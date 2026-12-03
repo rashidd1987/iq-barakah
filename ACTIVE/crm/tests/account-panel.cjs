@@ -7,7 +7,8 @@ const ast = ts.createSourceFile('app.js', source, ts.ScriptTarget.Latest, true, 
 const context = {short:new Intl.NumberFormat('ru'),panel:(title,subtitle,body)=>title+' '+subtitle+' '+body,
   escapeAttribute:s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),
   state:{clients:[]}, totalPaid:rows=>rows.reduce((n,x)=>n+x.paid,0)};
-for (const node of ast.statements) if (ts.isFunctionDeclaration(node) && ['clientAccountPanel','clientTrackerDetails','clientGlobalStep','clientLearningStep','referralStats'].includes(node.name.text)) vm.runInNewContext(node.getText(ast),context);
+vm.runInNewContext(source.match(/const TRACKER_TASK_NAMES = .*;/)[0], context);
+for (const node of ast.statements) if (ts.isFunctionDeclaration(node) && ['trackerHistoryName','clientAccountPanel','clientTrackerDetails','clientGlobalStep','clientLearningStep','referralStats'].includes(node.name.text)) vm.runInNewContext(node.getText(ast),context);
 const parent={id:1,telegramId:'1',referralCode:'CURRENT',referralAliases:['OLD']};
 context.state.clients=[parent,{id:2,referredBy:'CURRENT',paid:100,deeds:2},{id:3,referredBy:'OLD',paid:0,deeds:0},{...parent,referredBy:'CURRENT'}];
 assert.equal(context.referralStats(parent).count,2);
@@ -25,3 +26,7 @@ assert.equal(context.clientGlobalStep({level:"Б",week:2}),8);
 assert.equal(context.clientGlobalStep({level:"Г",week:8}),30);
 const marks=context.clientTrackerDetails({trackerRecords:[{date:"2026-12-03",habits:{daily:{evening:true,quran:false,"<img>":false}}}]});
 assert.match(marks,/✓ Выполнено/);assert.match(marks,/○ Снято/);assert.doesNotMatch(marks,/<img>/);
+
+assert.match(context.trackerHistoryName('tasks','0'), /Задание 1.*урок не сохранён/);
+assert.match(context.trackerHistoryName('tasks','Б:2:III:0'), /фитр/);
+assert.equal(context.trackerHistoryName('weekly','mirror'),'Зеркало прогресса');

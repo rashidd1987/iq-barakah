@@ -6127,3 +6127,6 @@ additional source material becomes available.
 
 ## 2026-12-03 — Global numbering and complete tracker inspection
 Added read-only expandable daily tracker states including explicit unchecks. Removed30-day projection truncation so all history can be audited. Global step display matches miniapp/PWA. Local data contracts preserved; checks recorded in next event after completion.
+
+## 2026-12-03 — Read-only tracker history and task names
+PWA/miniapp expose retained projected history including explicit false and original bucket/key identity. CRM resolves scoped task names from the curriculum. Legacy numeric keys have no saved lesson/skill: display a numbered archival assignment with explicit missing-context notice; never infer a historical title from current enrollment. Original records remain unchanged. Current verification and publication status are recorded in events.

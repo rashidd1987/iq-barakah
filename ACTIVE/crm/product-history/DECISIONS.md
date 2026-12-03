@@ -2594,3 +2594,6 @@ session/open event. That event contract belongs in a later integration slice.
 
 ## 2026-12-03 — Display global step without migrating local course keys
 Keep internal course week and task identifiers unchanged; render global1–30 for client-facing steps and CRM charts. Explicit false is a saved uncheck; absence is not evidence of an uncheck. Expose complete retained history for owner inspection.
+
+## 2026-12-03 — Read-only tracker history and task names
+PWA/miniapp expose retained projected history including explicit false and original bucket/key identity. CRM resolves scoped task names from the curriculum. Legacy numeric keys have no saved lesson/skill: display a numbered archival assignment with explicit missing-context notice; never infer a historical title from current enrollment. Original records remain unchanged. Current verification and publication status are recorded in events.
