@@ -1,0 +1,9 @@
+<div id="iq-startup" style="position:fixed;inset:0;z-index:99999;background:#f7f5ef;color:#173d2a;display:flex;align-items:center;justify-content:center;text-align:center;font:18px system-ui;padding:24px"><div><strong>IQ Barakah</strong><p id="iq-startup-message">Загружаем приложение…</p><p id="iq-startup-code" style="font-size:13px"></p><button id="iq-startup-retry" hidden onclick="location.reload()" style="padding:12px 20px">Повторить</button></div></div>
+<script>
+(function(){
+ var box=document.getElementById('iq-startup'),root=document.getElementById('root'),failed=false;
+ function show(code){failed=true;box.style.display='flex';document.getElementById('iq-startup-message').textContent='Не удалось запустить приложение';document.getElementById('iq-startup-code').textContent='Код проверки: '+code;document.getElementById('iq-startup-retry').hidden=false;}
+ window.addEventListener('error',function(e){var src=e.target&&e.target.src;if(src&&src.indexOf('/_expo/')!==-1)show('LOAD');else if(e.filename&&e.filename.indexOf('/_expo/')!==-1)show('JS-'+((e.error&&e.error.name)||'Error'));},true);
+ var count=0,timer=setInterval(function(){count++;if(root&&root.children.length&&!failed){box.style.display='none';clearInterval(timer);}else if(count>=100){clearInterval(timer);if(!failed)show('WAIT');}},200);
+})();
+</script>
