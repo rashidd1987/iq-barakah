@@ -16,7 +16,7 @@ SMOKE_COPY_BUTTONS_JS = (ROOT / "scripts" / "smoke-copy-buttons.js").read_text(e
 SMOKE_AI_SALES_TELEGRAM_JS = (ROOT / "scripts" / "smoke-ai-sales-telegram.js").read_text(encoding="utf-8")
 SMOKE_TELEGRAM_BRIDGE_WORKER_PY = (ROOT / "scripts" / "smoke-telegram-bridge-worker.py").read_text(encoding="utf-8")
 CLIENTS_IMPORT_TEMPLATE = (ROOT / "clients-import-template.csv").read_text(encoding="utf-8")
-VERSIONED_APP_JS = ROOT / "app.account-parity-20261203a.js"
+VERSIONED_APP_JS = ROOT / "app.steps-tracker-20261203b.js"
 VERSIONED_STYLES_CSS = ROOT / "styles.account-parity-20261203a.css"
 
 
@@ -35,8 +35,8 @@ class FrontendBindingTest(unittest.TestCase):
                 self.assertIn(snippet, APP_JS)
 
     def test_index_asset_versions_are_current_for_owner_qa(self):
-        self.assertIn("./app.account-parity-20261203a.js?v=account-parity-20261203a", INDEX_HTML)
-        self.assertIn("./styles.account-parity-20261203a.css?v=account-parity-20261203a", INDEX_HTML)
+        self.assertIn("./app.steps-tracker-20261203b.js?v=steps-tracker-20261203b", INDEX_HTML)
+        self.assertIn("./styles.account-parity-20261203a.css?v=steps-tracker-20261203b", INDEX_HTML)
         self.assertNotIn("auth-stable-20260626", INDEX_HTML)
         self.assertNotIn("./app.js?v=", INDEX_HTML)
         self.assertNotIn("./styles.css?v=", INDEX_HTML)
@@ -49,8 +49,8 @@ class FrontendBindingTest(unittest.TestCase):
         for snippet in (
             "function clientLearningStep",
             'clientSortHeader("level", "Уровень · шаг")',
-            '${client.level} · шаг ${clientLearningStep(client)}',
-            '<article><span>Шаг</span><strong>${clientLearningStep(client)}</strong></article>',
+            '${client.level} · шаг ${clientGlobalStep(client)}',
+            '<article><span>Шаг</span><strong>${clientGlobalStep(client)}</strong></article>',
             'clientFormField("Шаг", "week", clientLearningStep(client)',
             "values.step = values.week",
             '"шаг": "week", "step": "week"',
@@ -1333,8 +1333,8 @@ class FrontendBindingTest(unittest.TestCase):
                 self.assertIn(snippet, APP_JS)
 
         self.assertIn("[hidden] { display: none !important; }", STYLES_CSS)
-        self.assertIn("app.account-parity-20261203a.js?v=account-parity-20261203a", INDEX_HTML)
-        self.assertIn("styles.account-parity-20261203a.css?v=account-parity-20261203a", INDEX_HTML)
+        self.assertIn("app.steps-tracker-20261203b.js?v=steps-tracker-20261203b", INDEX_HTML)
+        self.assertIn("styles.account-parity-20261203a.css?v=steps-tracker-20261203b", INDEX_HTML)
         self.assertNotIn("qa-20260624-2", INDEX_HTML)
 
     def test_owner_navigation_is_calm_and_primary(self):

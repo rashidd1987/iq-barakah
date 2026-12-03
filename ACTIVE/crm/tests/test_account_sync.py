@@ -55,7 +55,7 @@ class AccountSyncTest(unittest.TestCase):
                             (900001,f'2026-01-{day:02}',json.dumps({'daily':{'deed':day==1}})))
         self.server.sync_bot_records(self.db)
         c=self.clients()['900001']
-        self.assertEqual(len(c['trackerRecords']),30)
+        self.assertEqual(len(c['trackerRecords']),31)
         self.assertEqual(c['trackerDays'],31)
         self.assertEqual(c['deeds'],1)
         self.db.execute('UPDATE tracker_records SET habits=? WHERE date=?',

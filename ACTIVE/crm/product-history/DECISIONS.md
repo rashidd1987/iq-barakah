@@ -2591,3 +2591,6 @@ session/open event. That event contract belongs in a later integration slice.
 - Deeds are recomputed from explicit daily.deed=true across all tracker history and decrease after an uncheck. trackerDays counts the full history independently of the 30 visible snapshots.
 - Client 360 now shows shared deed/tracker counts, muhasaba count/latest date and latest saved wheel scores. Missing source, no saved record and zero are distinct. Private reflection answers are never queried or projected.
 - Verified locally: 106 CRM tests passed (optional PostgreSQL test skipped in that run), plus the separate isolated PostgreSQL projection test passed. Client-panel Node regressions and desktop/390px browser preview passed without horizontal overflow. Production acceptance is pending this change's deployment.
+
+## 2026-12-03 — Display global step without migrating local course keys
+Keep internal course week and task identifiers unchanged; render global1–30 for client-facing steps and CRM charts. Explicit false is a saved uncheck; absence is not evidence of an uncheck. Expose complete retained history for owner inspection.
