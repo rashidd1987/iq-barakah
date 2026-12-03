@@ -31,7 +31,7 @@ from bot_v2.keyboards import (
     kb_tariffs,
 )
 from bot_v2.config import Config
-from bot_v2.services.i18n import normalize_lang, t
+from bot_v2.services.i18n import normalize_lang, t, SUPPORTED_LANGS
 from bot_v2.services.program import TARIFFS
 
 router = Router(name="start")
@@ -58,6 +58,18 @@ class OnboardingStates(StatesGroup):
     source = State()
 
 
+@router.message(Command("cabinet"))
+@router.message(StateFilter("*"), F.text.in_({t(lang, "bottom.miniapp") for lang in SUPPORTED_LANGS} | {"📱 Личный кабинет (в Telegram)"}))
+async def msg_cabinet(message: Message, session: AsyncSession, config: Config):
+    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+    from bot_v2.keyboards.inline import _miniapp_url_with_params
+    lang = await _message_lang(session, message)
+    await message.answer("Откройте личный кабинет — данные синхронизируются с вашим аккаунтом.",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text=t(lang, "bottom.miniapp"),
+                web_app=WebAppInfo(url=_miniapp_url_with_params(config.miniapp_url, lang)))]]))
+
+
 @router.message(CommandStart())
 async def cmd_start(message: Message, session: AsyncSession, config: Config, state: FSMContext):
     await state.clear()
@@ -78,6 +90,10 @@ async def cmd_start(message: Message, session: AsyncSession, config: Config, sta
     parts = message.text.split() if message.text else []
     if len(parts) > 1:
         payload = parts[1]
+
+    if payload == "cabinet":
+        await msg_cabinet(message, session, config)
+        return
 
     # PWA Telegram Login: /start pwa_<session_id>
     if payload.startswith("pwa_"):
