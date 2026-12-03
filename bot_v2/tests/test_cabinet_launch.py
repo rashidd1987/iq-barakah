@@ -28,3 +28,11 @@ class CabinetLaunchTest(IsolatedAsyncioTestCase):
   message.answer.assert_awaited_once()
   markup=message.answer.await_args.kwargs['reply_markup']
   self.assertEqual(markup.inline_keyboard[0][0].web_app.url,'https://example.com/app?lang=ru')
+
+ async def test_launch_url_has_release_cache_key(self):
+  from urllib.parse import urlencode,parse_qs,urlparse
+  c=dict(normalize_lang=lambda x:x,urlencode=urlencode)
+  exec(function('bot_v2/keyboards/inline.py','_miniapp_url_with_params'),c)
+  url=c['_miniapp_url_with_params']('https://example.com/miniapp.html?v=old','ru')
+  self.assertEqual(parse_qs(urlparse(url).query)['release'],['20261203b'])
+  self.assertEqual(parse_qs(urlparse(url).query)['v'],['old'])
