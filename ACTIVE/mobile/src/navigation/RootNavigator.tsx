@@ -47,7 +47,7 @@ function LessonsNavigator() {
       <LessonsStack.Screen
         name="LessonDetail"
         component={LessonDetailScreen}
-        options={({ route }) => ({ title: `Шаг ${route.params.week}` })}
+        options={({ route }) => ({ title: `Шаг ${route.params.globalWeek}` })}
       />
     </LessonsStack.Navigator>
   )

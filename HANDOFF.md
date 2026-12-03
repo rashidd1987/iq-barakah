@@ -1,13 +1,15 @@
 # IQ Barakah — handoff, 2026-12-03
 
-PR #64 merged as 0c1d3077 and published to API/CRM/PWA/miniapp. API Amvera f6b70ec, CRM f5c887a; client release workflows 47047090543 and 47047152053 passed, public HTML/JS hashes matched. Owner-authenticated acceptance confirmed program, confirmed progress and explicit tracker unchecks. Full parity was not closed: referrals/deeds and CRM account summaries needed another slice.
+PR64 (0c1d3077) and PR65 (7a37fa2) merged and published before this slice. API f6b70ec, CRM c439d0e, bot 7fb6ddf. Owner-authenticated comparison: MRashidd Б2 / III / global8; 3 confirmed acknowledgements, XP170, streak0; CRM tracker explicit false preserved. Referrals/deeds/account summaries matched after PR65. These are historical checks; personal records were not changed.
 
-## Current slice — PR #65
+## Current slice: student quiz gate (publication pending)
 
-Branch codex/crm-account-parity. Canonical Telegram referral identities now populate CRM with legacy-code aliases; self-referrals excluded. Deeds follow all tracker history and decrease on uncheck; full trackerDays separate from 30 displayed snapshots. Client 360 shows saved wheel and muhasaba count/date only, never reflection answers. Empty records and unavailable tables have distinct states. Source student tables are read-only.
+Repeated audit reproduced actual bypasses: answerless API acknowledgements advanced 2→4; API served future lessons; PWA and Telegram completed failed/empty quizzes; bot weekly timer advanced unpassed steps and graduated the last step. Prior assurance of secure quiz gating was incorrect.
 
-Files: ACTIVE/crm/server.py, app.js and app.account-parity-20261203a.js, versioned CSS/index, account tests and product-history; CI runs the new Node panel regression.
+Now shared iqb_shared/quiz.py requires every answer and ≥2/3 correct. API validates assigned skill and current active program inside row lock; future lesson/quiz reads rejected. PWA/miniapp submit answers, reject failed/empty quiz. Telegram validates ordered current attempt/skill, locks participant row, honors insert conflict; timer only resends current lesson. Health header identifies bot gate release. Owner/manual access is preserved; no fabricated acknowledgements.
 
-Current checks: 106 CRM tests passed; optional PostgreSQL test skipped in that standard run, then passed separately on disposable PostgreSQL. Node panel regressions and browser preview desktop/390px passed without horizontal overflow. Graphify update completed (7009 nodes). No production acceptance of PR65 yet.
+Main card uses clearly labelled current position (8/30,27%), confirmed completion remains 3/30,10%. Local title prefixes removed and navigation uses global step. Client map titles synchronized with canonical API content, checked in curriculum CI.
 
-Next: wait for PR65 CI, merge; publish only scoped CRM mirror /private/tmp/iqb-crm-amvera-repo with canonical/versioned assets and tests/docs. Verify ready and public asset hashes; then compare owner-authenticated production account in CRM with PWA and real Telegram miniapp. Do not modify personal lessons/marks to manufacture progress. Main original workspace has unrelated dirty files and must not be swept into commits.
+Current executed checks: API36 PostgreSQL tests; bot6 including 10 concurrent last callbacks and weekly reminder nonadvancement; 7 PWA Node suites; miniapp parity/syntax and curriculum; CRM panel regression; TypeScript and production PWA build. Browser synthetic account: 0/3 retakes, 2/3 advances exactly Б2→Б3, acks3→4, survives reload; miniapp same global9 and title. No production account writes. Graphify updated.
+
+Next: commit PR, wait CI, merge; publish scoped API and Telegram bot mirrors, then PWA/miniapp workflows. Verify live build markers/hashes and owner read-only profile. Native installed builds need updated answer contract. Two physical-device fresh write/uncheck acceptance remains open; do not claim entire product audit closed. Original workspace contains unrelated dirty files; never sweep into commit.

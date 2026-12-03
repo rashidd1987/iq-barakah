@@ -5,12 +5,15 @@ from urllib.parse import urlencode
 
 from aiogram import Router, F
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from sqlalchemy import select
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot_v2.config import Config
-from bot_v2.db.models import WeekAck
+from bot_v2.db.models import WeekAck, Participant
+from iqb_shared.quiz import quiz_passed
 from bot_v2.db.repositories import ParticipantRepo, UserRepo
 from bot_v2.keyboards import kb_week_ack
 from bot_v2.services.i18n import t
@@ -43,7 +46,7 @@ async def cmd_progress(message: Message, session: AsyncSession):
 
 
 @router.callback_query(F.data == "week_ack")
-async def cb_week_ack(call: CallbackQuery, session: AsyncSession, config: Config = None):
+async def cb_week_ack(call: CallbackQuery, session: AsyncSession, state: FSMContext, config: Config = None):
     """Пользователь нажал 'Шаг выполнен' → запускаем тест-рефлексию."""
     await call.answer()
     uid = call.from_user.id
@@ -59,9 +62,10 @@ async def cb_week_ack(call: CallbackQuery, session: AsyncSession, config: Config
     questions = get_test(p.level, step, skill_level)
 
     if not questions:
-        # Нет теста для этого шага — засчитываем сразу и открываем следующий
-        await _complete_step(call, session, p, lang, config)
+        await call.message.answer("Тест шага пока недоступен. Следующий шаг закрыт.")
         return
+
+    await state.update_data(step_test={"level": p.level, "week": step, "skill": skill_level, "answers": []})
 
     # Есть тест — отправляем первый вопрос
     q = questions[0]
@@ -85,27 +89,38 @@ async def cb_week_ack(call: CallbackQuery, session: AsyncSession, config: Config
 
 
 @router.callback_query(F.data.startswith("test_ans:"))
-async def cb_test_answer(call: CallbackQuery, session: AsyncSession, config: Config = None):
+async def cb_test_answer(call: CallbackQuery, session: AsyncSession, state: FSMContext, config: Config = None):
     """Обработка ответа на вопрос теста. data = test_ans:{step}:{q_idx}:{ans_idx}:{total}"""
     await call.answer()
     uid = call.from_user.id
     lang = await _user_lang(session, uid)
-    _, step_s, q_idx_s, ans_idx_s, total_s = call.data.split(":")
-    step = int(step_s)
-    q_idx = int(q_idx_s)
-    ans_idx = int(ans_idx_s)
-    total = int(total_s)
+    try:
+        _, step_s, q_idx_s, ans_idx_s, total_s = call.data.split(":")
+        step, q_idx, ans_idx, total = map(int, (step_s, q_idx_s, ans_idx_s, total_s))
+    except (ValueError, AttributeError):
+        return
 
     repo = ParticipantRepo(session)
     p = await repo.get(uid)
     if not p:
         return
 
+    # Serialize against PWA/API completions and stale/double callbacks.
+    locked = await session.execute(select(Participant).where(Participant.id == p.id).with_for_update().execution_options(populate_existing=True))
+    p = locked.scalar_one_or_none()
+    if not p or not p.is_active or p.week != step:
+        return
+    attempt = (await state.get_data()).get("step_test") or {}
+    answers = attempt.get("answers", [])
     skill_level = p.vakt_level or "I"
     questions = get_test(p.level, step, skill_level)
-    if not questions or q_idx >= len(questions):
+    if (not questions or attempt.get("level") != p.level or attempt.get("week") != step or attempt.get("skill") != skill_level
+            or not isinstance(answers, list) or q_idx != len(answers)
+            or not 0 <= q_idx < len(questions) or total != len(questions)
+            or not 0 <= ans_idx < len(questions[q_idx]["opts"])):
         return
-
+    answers = [*answers, ans_idx]
+    await state.update_data(step_test={"level": p.level, "week": step, "skill": skill_level, "answers": answers})
     q = questions[q_idx]
     correct = q["correct"]
     is_correct = ans_idx == correct
@@ -138,7 +153,10 @@ async def cb_test_answer(call: CallbackQuery, session: AsyncSession, config: Con
         await call.message.answer(text, parse_mode="Markdown",
                                    reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons))
     else:
-        # Тест пройден — засчитываем шаг и открываем следующий
+        await state.update_data(step_test=None)
+        if not quiz_passed(questions, answers):
+            await call.message.answer("Нужно не менее двух третей верных ответов. Повторите урок и запустите тест заново.")
+            return
         await _complete_step(call, session, p, lang, config)
 
 
@@ -153,11 +171,15 @@ async def _complete_step(call: CallbackQuery, session: AsyncSession, p, lang: st
 
     # Записываем факт завершения шага
     stmt = insert(WeekAck).values(user_id=uid, level=level, week=current_step)
-    stmt = stmt.on_conflict_do_nothing(constraint="uq_week_ack")
-    await session.execute(stmt)
+    stmt = stmt.on_conflict_do_nothing(constraint="uq_week_ack").returning(WeekAck.id)
+    if (await session.execute(stmt)).scalar_one_or_none() is None:
+        return
 
     if current_step >= max_steps:
         # Последний шаг — выпускаем
+        p.is_active = False
+        from datetime import datetime, timezone
+        p.graduated_at = datetime.now(timezone.utc)
         await call.message.answer(
             t(lang, "week.graduated", level=level),
             parse_mode="Markdown"
