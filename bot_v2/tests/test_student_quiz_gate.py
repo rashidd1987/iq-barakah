@@ -102,7 +102,8 @@ class WeeklyReminderTest(unittest.IsolatedAsyncioTestCase):
   @asynccontextmanager
   async def connection():yield session
   send=AsyncMock()
-  c=dict(Bot=object,Participant=SimpleNamespace(user_id=1,is_active=True),User=SimpleNamespace(id=1),select=lambda *a:query,get_session_factory=lambda:connection,send_weekly_lesson=send,logger=logging.getLogger('test'))
+  repo=SimpleNamespace(get=AsyncMock(side_effect=lambda uid: next(p for p in participants if p.user_id==uid)))
+  c=dict(Bot=object,ParticipantRepo=lambda _:repo,Participant=SimpleNamespace(user_id=1,is_active=True),User=SimpleNamespace(id=1),select=lambda *a:query,get_session_factory=lambda:connection,send_weekly_lesson=send,logger=logging.getLogger('test'))
   exec(compile(ast.fix_missing_locations(ast.Module(body=[node],type_ignores=[])),str(source),'exec'),c)
   await c['_job_weekly_lesson'](object(),object())
   self.assertEqual([p.week for p in participants],[2,8])

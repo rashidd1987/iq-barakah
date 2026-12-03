@@ -172,25 +172,28 @@ async def _job_weekly_lesson(bot: Bot, config):
     """Weekly reminder of the current step; only a passed quiz advances it."""
     from bot_v2.db.engine import get_session_factory
     from bot_v2.db.models import Participant, User
+    from bot_v2.db.repositories.participant import ParticipantRepo
     from bot_v2.handlers.program import send_weekly_lesson
     from sqlalchemy import select
 
+    # Release the bulk read connection before contacting Telegram.
     async with get_session_factory()() as session:
-        async with session.begin():
-            result = await session.execute(
-                select(Participant, User)
-                .join(User, User.id == Participant.user_id)
-                .where(Participant.is_active == True)
-            )
-            rows = result.all()
-            count = 0
-            for participant, _user in rows:
-                try:
-                    uid = participant.user_id
-                    await send_weekly_lesson(bot, uid, participant, session, config)
-                    count += 1
-                except Exception as e:
-                    logger.warning("weekly_lesson → %s: %s", participant.user_id, e)
+        result = await session.execute(
+            select(Participant, User).join(User, User.id == Participant.user_id)
+            .where(Participant.is_active == True)
+        )
+        user_ids = [p.user_id for p, _user in result.all()]
+    count = 0
+    for uid in user_ids:
+        try:
+            async with get_session_factory()() as session:
+                async with session.begin():
+                    participant = await ParticipantRepo(session).get(uid)
+                    if participant:
+                        await send_weekly_lesson(bot, uid, participant, session, config)
+                        count += 1
+        except Exception as e:
+            logger.warning("weekly_lesson → %s: %s", uid, e)
     logger.info("Weekly lesson sent: %d чел.", count)
 
 
