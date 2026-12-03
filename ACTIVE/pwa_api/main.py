@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, StrictInt
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any, Literal, Tuple
 from collections import defaultdict
@@ -706,6 +706,7 @@ async def analytics(batch: AnalyticsBatch):
 LEVEL_WEEKS = {'А': 6, 'Б': 8, 'В': 8, 'Г': 8}
 
 from iqb_shared.tracker import project_tracker
+from iqb_shared.quiz import quiz_passed
 
 CONTENT_DIR = Path(__file__).parent / 'content'
 _content_cache: Dict[str, dict] = {}
@@ -1462,8 +1463,19 @@ async def mobile_activity_feed(limit: int = 20, tg_id: int = Depends(verify_mobi
         for r in rows
     ]
 
+async def _require_lesson_access(level: str, week: int, tg_id: int):
+    if level not in LEVEL_OFFSET or not 1 <= week <= LEVEL_WEEKS[level]:
+        raise HTTPException(404, 'Шаг не найден')
+    if not db_pool:
+        raise HTTPException(500, 'База данных не подключена')
+    async with db_pool.acquire() as conn:
+        p = await _current_program(conn, tg_id)
+    if not p or p['level'] not in LEVEL_OFFSET or LEVEL_OFFSET[level] + week > LEVEL_OFFSET[p['level']] + p['week']:
+        raise HTTPException(403, 'Этот шаг ещё не открыт')
+
 @app.get('/mobile/content/{level}/{week}')
 async def mobile_content(level: str, week: int, tg_id: int = Depends(verify_mobile_token)):
+    await _require_lesson_access(level, week, tg_id)
     lesson = _load_lesson_content(level, week)
     if not lesson:
         raise HTTPException(404, 'Урок не найден')
@@ -1473,6 +1485,7 @@ async def mobile_content(level: str, week: int, tg_id: int = Depends(verify_mobi
 async def mobile_quiz(level: str, week: int, tg_id: int = Depends(verify_mobile_token)):
     """Вопросы для проверки понимания шага — те же, что задаёт бот
     (bot_v2/services/step_tests.get_test), экспортированы в JSON заранее."""
+    await _require_lesson_access(level, week, tg_id)
     quiz = _load_quiz(level, week)
     if quiz is None:
         raise HTTPException(404, 'Тест не найден')
@@ -1481,6 +1494,7 @@ async def mobile_quiz(level: str, week: int, tg_id: int = Depends(verify_mobile_
 class WeekAckReq(BaseModel):
     level: str
     week: int
+    answers: Optional[List[StrictInt]] = None
 
 @app.post('/mobile/week-ack')
 async def mobile_week_ack(req: WeekAckReq, tg_id: int = Depends(verify_mobile_token)):
@@ -1513,6 +1527,11 @@ async def mobile_week_ack(req: WeekAckReq, tg_id: int = Depends(verify_mobile_to
                 raise HTTPException(403, 'Программа не активна')
             if p['level'] != req.level or p['week'] != req.week:
                 raise HTTPException(409, 'Можно завершить только текущий шаг программы')
+            questions = (_load_quiz(req.level, req.week) or {}).get(p['vakt_level'] or 'I', [])
+            if not questions:
+                raise HTTPException(409, 'Тест шага пока недоступен')
+            if not quiz_passed(questions, req.answers):
+                raise HTTPException(403, 'Для перехода нужно пройти тест: не менее двух третей верных ответов')
             inserted = await conn.fetchval(
                 '''INSERT INTO week_acks (user_id, level, week, acked_at)
                    VALUES ($1,$2,$3,$4)

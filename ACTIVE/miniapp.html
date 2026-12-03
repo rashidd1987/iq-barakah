@@ -1185,7 +1185,7 @@ textarea:focus { border-color: var(--g2); }
         </svg>
         <div class="ring-label">
           <span class="pct" id="rpct">0%</span>
-          <span class="rs" data-i18n="completed">пройдено</span>
+          <span class="rs">позиция в программе</span>
         </div>
       </div>
       <!-- 7-day streak dots -->
@@ -1712,36 +1712,36 @@ function checkBadges(U) {
 
 // --- data/weeks.js ---
 const WEEKS = [
-  {id:'v1', phase:'vakt', num:'В1', title:'Намерение',       sub:'Вернуть ният и понять, куда уходит день', icon:'🌱'},
-  {id:'v2', phase:'vakt', num:'В2', title:'Утро',            sub:'Сделать утро главным якорем ритма', icon:'🌅'},
-  {id:'v3', phase:'vakt', num:'В3', title:'Ритм',            sub:'Планировать день вокруг ритма, а не хаоса', icon:'🏠'},
-  {id:'v4', phase:'vakt', num:'В4', title:'Внимание',        sub:'Ослабить власть телефона и рассеивания', icon:'⏱'},
-  {id:'v5', phase:'vakt', num:'В5', title:'Вечерний отчёт',  sub:'Благодарность, пробоина, следующий шаг', icon:'🌙'},
-  {id:'v6', phase:'vakt', num:'В6', title:'Постоянство',     sub:'Закрепить систему и выбрать следующий уровень', icon:'🏆'},
-  {id:'s1_1',phase:'s1', num:'С1.1',title:'Тайный разговор',                   sub:'Сезон 1 · Шаг 1',icon:'🌱'},
-  {id:'s1_2',phase:'s1', num:'С1.2',title:'Возвращение домой',                 sub:'Сезон 1 · Шаг 2',icon:'🏠'},
-  {id:'s1_3',phase:'s1', num:'С1.3',title:'Священное пространство',            sub:'Сезон 1 · Шаг 3',icon:'✨'},
-  {id:'s1_4',phase:'s1', num:'С1.4',title:'Время как свидетель',               sub:'Сезон 1 · Шаг 4',icon:'⏱'},
-  {id:'s1_5',phase:'s1', num:'С1.5',title:'Кто твой Господь?',                 sub:'Сезон 1 · Шаг 5',icon:'📱'},
-  {id:'s1_6',phase:'s1', num:'С1.6',title:'Нулевой километр',                  sub:'Сезон 1 · Шаг 6',icon:'🧹'},
-  {id:'s1_7',phase:'s1', num:'С1.7',title:'Ты — не мозг в банке',              sub:'Сезон 1 · Шаг 7',icon:'💪'},
-  {id:'s1_8',phase:'s1', num:'С1.8',title:'Генеральная уборка души',           sub:'Сезон 1 · Шаг 8',icon:'🌿'},
-  {id:'s2_1',phase:'s2', num:'С2.1',title:'Как шайтан взламывает мозг',        sub:'Сезон 2 · Шаг 1',icon:'🧠'},
-  {id:'s2_2',phase:'s2', num:'С2.2',title:'Строительство крепости',            sub:'Сезон 2 · Шаг 2',icon:'🏗'},
-  {id:'s2_3',phase:'s2', num:'С2.3',title:'Сжигание кораблей',                 sub:'Сезон 2 · Шаг 3',icon:'🔥'},
-  {id:'s2_4',phase:'s2', num:'С2.4',title:'Что тяжелее всего на весах?',       sub:'Сезон 2 · Шаг 4',icon:'⚖️'},
-  {id:'s2_5',phase:'s2', num:'С2.5',title:'Дай плату, пока не высох пот',      sub:'Сезон 2 · Шаг 5',icon:'💼'},
-  {id:'s2_6',phase:'s2', num:'С2.6',title:'Самый длинный аят',                 sub:'Сезон 2 · Шаг 6',icon:'📜'},
-  {id:'s2_7',phase:'s2', num:'С2.7',title:'Партнёрство с Аллахом',             sub:'Сезон 2 · Шаг 7',icon:'🤝'},
-  {id:'s2_8',phase:'s2', num:'С2.8',title:'Синдром Атланта',                   sub:'Сезон 2 · Шаг 8',icon:'🌍'},
-  {id:'s3_1',phase:'s3', num:'С3.1',title:'У подножия их ног',                 sub:'Сезон 3 · Шаг 1',icon:'👣'},
-  {id:'s3_2',phase:'s3', num:'С3.2',title:'Оставь войну за порогом',           sub:'Сезон 3 · Шаг 2',icon:'🏠'},
-  {id:'s3_3',phase:'s3', num:'С3.3',title:'Зеркальные нейроны',                sub:'Сезон 3 · Шаг 3',icon:'👶'},
-  {id:'s3_4',phase:'s3', num:'С3.4',title:'Кузнец и парфюмер',                 sub:'Сезон 3 · Шаг 4',icon:'🌹'},
-  {id:'s3_5',phase:'s3', num:'С3.5',title:'Король без короны',                 sub:'Сезон 3 · Шаг 5',icon:'👑'},
-  {id:'s3_6',phase:'s3', num:'С3.6',title:'Река и болото',                     sub:'Сезон 3 · Шаг 6',icon:'🌊'},
-  {id:'s3_7',phase:'s3', num:'С3.7',title:'Открытый счёт',                     sub:'Сезон 3 · Шаг 7',icon:'📊'},
-  {id:'s3_8',phase:'s3', num:'С3.8',title:'Точка невозврата',                  sub:'Сезон 3 · Шаг 8',icon:'🏛️'},
+  {id:'v1', phase:'vakt', num:'В1', title: "Намерение (Ният)",       sub:'Вернуть ният и понять, куда уходит день', icon:'🌱'},
+  {id:'v2', phase:'vakt', num:'В2', title: "Утро",            sub:'Сделать утро главным якорем ритма', icon:'🌅'},
+  {id:'v3', phase:'vakt', num:'В3', title: "Ритм — планировать день вокруг ритма, а не хаоса",            sub:'Планировать день вокруг ритма, а не хаоса', icon:'🏠'},
+  {id:'v4', phase:'vakt', num:'В4', title: "Внимание — ослабить власть телефона и рассеивания",        sub:'Ослабить власть телефона и рассеивания', icon:'⏱'},
+  {id:'v5', phase:'vakt', num:'В5', title: "Вечерний отчёт — благодарность, пробоина, следующий шаг",  sub:'Благодарность, пробоина, следующий шаг', icon:'🌙'},
+  {id:'v6', phase:'vakt', num:'В6', title: "Постоянство — закрепить систему и выбрать следующий уровень",     sub:'Закрепить систему и выбрать следующий уровень', icon:'🏆'},
+  {id:'s1_1',phase:'s1', num:'С1.1',title: "Тайный разговор (Ният — продолжение)",                   sub:'Сезон 1 · Шаг 1',icon:'🌱'},
+  {id:'s1_2',phase:'s1', num:'С1.2',title: "Возвращение домой (Фитра)",                 sub:'Сезон 1 · Шаг 2',icon:'🏠'},
+  {id:'s1_3',phase:'s1', num:'С1.3',title: "Среда формирует",            sub:'Сезон 1 · Шаг 3',icon:'✨'},
+  {id:'s1_4',phase:'s1', num:'С1.4',title: "Фокус (Ихсан)",               sub:'Сезон 1 · Шаг 4',icon:'⏱'},
+  {id:'s1_5',phase:'s1', num:'С1.5',title: "Детокс (Таваккуль)",                 sub:'Сезон 1 · Шаг 5',icon:'📱'},
+  {id:'s1_6',phase:'s1', num:'С1.6',title: "Порядок (Тахара)",                  sub:'Сезон 1 · Шаг 6',icon:'🧹'},
+  {id:'s1_7',phase:'s1', num:'С1.7',title: "Тело (Аманат)",              sub:'Сезон 1 · Шаг 7',icon:'💪'},
+  {id:'s1_8',phase:'s1', num:'С1.8',title: "Тауба (Генеральная уборка души)",           sub:'Сезон 1 · Шаг 8',icon:'🌿'},
+  {id:'s2_1',phase:'s2', num:'С2.1',title: "Петля привычки (Триггер → Действие)",        sub:'Сезон 2 · Шаг 1',icon:'🧠'},
+  {id:'s2_2',phase:'s2', num:'С2.2',title: "Наслоение (Постоянство малого)",            sub:'Сезон 2 · Шаг 2',icon:'🏗'},
+  {id:'s2_3',phase:'s2', num:'С2.3',title: "Нафс и корни (Джихад с источником)",                 sub:'Сезон 2 · Шаг 3',icon:'🔥'},
+  {id:'s2_4',phase:'s2', num:'С2.4',title: "Характер (Ахляк)",       sub:'Сезон 2 · Шаг 4',icon:'⚖️'},
+  {id:'s2_5',phase:'s2', num:'С2.5',title: "Команда (Справедливость)",      sub:'Сезон 2 · Шаг 5',icon:'💼'},
+  {id:'s2_6',phase:'s2', num:'С2.6',title: "Договор (Самый длинный аят)",                 sub:'Сезон 2 · Шаг 6',icon:'📜'},
+  {id:'s2_7',phase:'s2', num:'С2.7',title: "Закят (Партнёрство с Аллахом)",             sub:'Сезон 2 · Шаг 7',icon:'🤝'},
+  {id:'s2_8',phase:'s2', num:'С2.8',title: "Делегирование (Синдром Атланта)",                   sub:'Сезон 2 · Шаг 8',icon:'🌍'},
+  {id:'s3_1',phase:'s3', num:'С3.1',title: "Целостность (Ключи от Рая)",                 sub:'Сезон 3 · Шаг 1',icon:'👣'},
+  {id:'s3_2',phase:'s3', num:'С3.2',title: "Супруга (Сакина)",           sub:'Сезон 3 · Шаг 2',icon:'🏠'},
+  {id:'s3_3',phase:'s3', num:'С3.3',title: "Дети (Тарбия примером)",                sub:'Сезон 3 · Шаг 3',icon:'👶'},
+  {id:'s3_4',phase:'s3', num:'С3.4',title: "Род (Узы родства)",                 sub:'Сезон 3 · Шаг 4',icon:'🌹'},
+  {id:'s3_5',phase:'s3', num:'С3.5',title: "Зрелость (Король без короны)",                 sub:'Сезон 3 · Шаг 5',icon:'👑'},
+  {id:'s3_6',phase:'s3', num:'С3.6',title: "Служение (Река и болото)",                     sub:'Сезон 3 · Шаг 6',icon:'🌊'},
+  {id:'s3_7',phase:'s3', num:'С3.7',title: "Миссия (Открытый счёт)",                     sub:'Сезон 3 · Шаг 7',icon:'📊'},
+  {id:'s3_8',phase:'s3', num:'С3.8',title: "Истикама (Договор с будущим)",                  sub:'Сезон 3 · Шаг 8',icon:'🏛️'},
 ]
 
 const PHASE_LABELS = {
@@ -6870,7 +6870,7 @@ function initHome() {
   _renderStepProgress()
 
   // Ring progress
-  const pct = U.currentWeek > 0 ? Math.round(confirmedCompletedSteps() / 30 * 100) : 0
+  const pct = U.currentWeek > 0 ? Math.round(U.currentWeek / 30 * 100) : 0
   document.getElementById('rpct').textContent = pct + '%'
   const circ = 2 * Math.PI * 62
   document.getElementById('ring')?.setAttribute('stroke-dashoffset', (circ * (1 - pct / 100)).toFixed(1))
@@ -6880,9 +6880,9 @@ function initHome() {
     const cw = WEEKS[U.currentWeek - 1]
     if (cw) {
       document.getElementById('cw-icon').textContent  = cw.icon
-      document.getElementById('cw-title').textContent = cw.num + ' · ' + cw.title
-      document.getElementById('cw-sub').textContent   = cw.sub + ' · ' + (U.serverHydrated && !U.isActive ? 'Неактивна / завершена' : t('active'))
-      document.getElementById('act-cur-week').textContent = cw.num + ' · ' + cw.title
+      document.getElementById('cw-title').textContent = 'Шаг ' + U.currentWeek + ' · ' + cw.title
+      document.getElementById('cw-sub').textContent   = cw.sub.replace(/\s*·\s*Шаг\s+\d+/gi, '') + ' · ' + (U.serverHydrated && !U.isActive ? 'Неактивна / завершена' : t('active'))
+      document.getElementById('act-cur-week').textContent = 'Шаг ' + U.currentWeek + ' · ' + cw.title
     }
   } else {
     document.getElementById('cw-title').textContent = t('programNotStarted')
@@ -6942,7 +6942,7 @@ function _renderStepProgress() {
   const container = document.getElementById('step-progress-slot')
   if (!container || !U.currentWeek) return
   const total = 30
-  const done = confirmedCompletedSteps()
+  const done = U.currentWeek
   const pct = Math.round(done / total * 100)
   container.innerHTML = `
     <div class="step-progress-bar">
@@ -6950,7 +6950,7 @@ function _renderStepProgress() {
       <div class="sp-info">
         <div class="sp-title">Шаг ${U.currentWeek} из ${total}</div>
         <div class="sp-track"><div class="sp-fill" style="width:${pct}%"></div></div>
-        <div class="sp-label">${done} шагов пройдено · ${total - done} осталось</div>
+        <div class="sp-label">Текущий шаг: ${done} из ${total}</div>
       </div>
       <div class="sp-pct">${pct}%</div>
     </div>`
@@ -7670,6 +7670,7 @@ function _renderStepQ(globalWeekIndex) {
         b.disabled = true
       })
 
+      _stAns[_stCur] = chosen
       if (isCorrect) _stScore++
 
       setTimeout(() => {
@@ -7686,7 +7687,7 @@ function _renderStepQ(globalWeekIndex) {
 
 async function _showStepResult(globalWeekIndex) {
   document.getElementById('st-quiz').style.display = 'none'
-  const passed = _stScore >= Math.ceil(_stQs.length * 2 / 3)
+  const passed = _stQs.length > 0 && _stScore >= Math.ceil(_stQs.length * 2 / 3)
   const result = document.getElementById('st-result')
   result.style.display = ''
   const title = document.getElementById('st-res-title')
@@ -7720,7 +7721,7 @@ async function _showStepResult(globalWeekIndex) {
 async function _unlockNextStep(globalWeekIndex) {
   if (!tg?.initData) throw new Error('Для сохранения результата откройте приложение через Telegram.')
   const { level, levelWeekIndex } = weekToLevelIndex(globalWeekIndex)
-  await trackerRequest('/mobile/week-ack', { level, week: levelWeekIndex })
+  await trackerRequest('/mobile/week-ack', { level, week: levelWeekIndex, answers: _stAns })
   await syncRealProgress()
   renderLessons()
 }

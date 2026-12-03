@@ -32,6 +32,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
   const [quizIndex, setQuizIndex] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
+  const [answers, setAnswers] = useState<number[]>([])
   const [finishing, setFinishing] = useState(false)
   const [finishError, setFinishError] = useState<string | null>(null)
   const [autoStartDone, setAutoStartDone] = useState(false)
@@ -50,11 +51,11 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
 
   useEffect(() => { load() }, [load])
 
-  const finishStep = useCallback(async () => {
+  const finishStep = useCallback(async (answers: number[]) => {
     setFinishing(true)
     setFinishError(null)
     try {
-      const result = await api.weekAck(level, week)
+      const result = await api.weekAck(level, week, answers)
       if (Platform.OS === 'web') {
         navigation.navigate('LessonsList')
         return
@@ -94,13 +95,14 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
       const quiz = await api.quiz(level, week)
       const availableQuestions = quiz[skill] ?? []
       if (availableQuestions.length === 0) {
-        await finishStep()
+        setFinishError('Тест шага пока недоступен. Переход закрыт.')
         return
       }
       setQuestions(availableQuestions)
       setQuizIndex(0)
       setSelectedAnswer(null)
       setCorrectCount(0)
+      setAnswers([])
       setQuizStarted(true)
     } catch {
       Alert.alert('Не удалось загрузить тест', 'Проверьте интернет-соединение и попробуйте снова.')
@@ -119,15 +121,18 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
   const answerQuestion = (optionIndex: number) => {
     if (selectedAnswer !== null) return
     setSelectedAnswer(optionIndex)
+    setAnswers((previous) => [...previous, optionIndex])
     if (optionIndex === questions[quizIndex]?.correct) setCorrectCount((value) => value + 1)
   }
 
   const nextQuestion = () => {
+    if (selectedAnswer === null) return
     if (quizIndex + 1 < questions.length) {
       setQuizIndex((value) => value + 1)
       setSelectedAnswer(null)
     } else {
-      void finishStep()
+      if (correctCount * 3 >= questions.length * 2) void finishStep(answers)
+      else void startQuiz()
     }
   }
 
@@ -193,7 +198,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
         {answered && (
           <Pressable style={styles.primaryButton} onPress={nextQuestion} disabled={finishing}>
             {finishing ? <ActivityIndicator color={colors.onPrimary} /> : (
-              <Text style={styles.primaryButtonText}>{quizIndex + 1 < questions.length ? 'Следующий вопрос' : 'Завершить шаг'}</Text>
+              <Text style={styles.primaryButtonText}>{quizIndex + 1 < questions.length ? 'Следующий вопрос' : correctCount * 3 >= questions.length * 2 ? 'Завершить шаг' : 'Повторить тест'}</Text>
             )}
           </Pressable>
         )}
@@ -209,7 +214,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.lessonHero}>
         <Text style={styles.lessonEyebrow}>ШАГ {globalWeek} ИЗ {TOTAL_STEPS}</Text>
-        <Text style={styles.title}>{content.title}</Text>
+        <Text style={styles.title}>{content.title.replace(/^Шаг\s+\d+\s*[—–:.-]?\s*/i, '')}</Text>
         <View style={styles.heroProgressMeta}>
           <Text style={styles.heroProgressText}>Позиция шага в программе</Text>
           <Text style={styles.heroProgressValue}>{progressPct}%</Text>

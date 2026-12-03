@@ -71,6 +71,7 @@ jobs:
 
       - name: Compile active services
         run: |
+          python -m unittest bot_v2.tests.test_student_quiz_gate -q
           python -m compileall -q bot_v2
           python -m compileall -q report_bot
           if [ -f ACTIVE/pwa_api/main.py ]; then

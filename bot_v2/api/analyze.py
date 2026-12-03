@@ -200,7 +200,7 @@ async def handle_analyze(request):
 
 
 async def handle_health(request):
-    return web.Response(text="ok")
+    return web.Response(text="ok", headers={"X-IQB-Quiz-Gate": "20261203"})
 
 
 CONTACTS_FILE = "/data/contacts.log"

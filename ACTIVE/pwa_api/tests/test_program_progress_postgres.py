@@ -58,7 +58,7 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
  async def participant(self,level='Б',week=2,active=True):
   return await self.pool.fetchval('INSERT INTO participants(user_id,level,week,vakt_level,is_active) VALUES($1,$2,$3,\'III\',$4) RETURNING id',self.uid,level,week,active)
  async def ack(self,level='Б',week=2):
-  return await self.client.post('/mobile/week-ack',json={'level':level,'week':week})
+  return await self.client.post('/mobile/week-ack',json={'level':level,'week':week,'answers':[q['correct'] for q in (api._load_quiz(level,week) or {}).get('III',[])]})
  async def test_profile_and_participant_choose_same_active_then_latest(self):
   await self.participant('А',6,False);chosen=await self.participant();await self.participant('В',1,False)
   for _ in range(2):
@@ -177,3 +177,26 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   day=await read('2026-12-07');self.assertEqual(day['weekly'],{});self.assertFalse(day['onetime']['letter'])
   self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM tracker_records'),2)
   self.assertEqual((await self.client.get('/mobile/tracker?day=bad')).status_code,400)
+
+ async def test_missing_failed_partial_and_wrong_skill_quiz_never_advance(self):
+  await self.participant()
+  questions=api._load_quiz('Б',2)['III']
+  wrong=[(q['correct']+1)%len(q['opts']) for q in questions]
+  for answers in [None, [], wrong, [questions[0]['correct']], [True]*len(questions)]:
+   payload={'level':'Б','week':2}
+   if answers is not None:payload['answers']=answers
+   response=await self.client.post('/mobile/week-ack',json=payload)
+   self.assertIn(response.status_code,[403,422])
+  self.assertEqual((await self.client.get('/mobile/participant')).json()['week'],2)
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),0)
+  answers=[q['correct'] for q in questions];answers[0]=(answers[0]+1)%len(questions[0]['opts'])
+  response=await self.client.post('/mobile/week-ack',json={'level':'Б','week':2,'answers':answers})
+  self.assertEqual(response.status_code,200)
+  self.assertEqual((await self.client.get('/mobile/participant')).json()['week'],3)
+
+ async def test_future_lesson_and_quiz_are_locked_on_server(self):
+  await self.participant()
+  for route in ['content','quiz']:
+   self.assertEqual((await self.client.get(f'/mobile/{route}/В/8')).status_code,403)
+   self.assertEqual((await self.client.get(f'/mobile/{route}/Б/2')).status_code,200)
+   self.assertEqual((await self.client.get(f'/mobile/{route}/А/1')).status_code,200)

@@ -169,61 +169,31 @@ async def main():
 
 
 async def _job_weekly_lesson(bot: Bot, config):
-    """Понедельник 06:00 UTC = 09:00 МСК — резервное авто-продвижение.
-
-    Запускается только если участник НЕ завершил шаг сам (не нажал «Шаг выполнен»).
-    Основная логика продвижения — по действию (нажатие кнопки + тест).
-    Таймер — только страховка чтобы никто не завис.
-    """
+    """Weekly reminder of the current step; only a passed quiz advances it."""
     from bot_v2.db.engine import get_session_factory
     from bot_v2.db.models import Participant, User
     from bot_v2.db.repositories.participant import ParticipantRepo
     from bot_v2.handlers.program import send_weekly_lesson
-    from bot_v2.services.program import LEVEL_WEEKS
     from sqlalchemy import select
 
+    # Release the bulk read connection before contacting Telegram.
     async with get_session_factory()() as session:
-        async with session.begin():
-            result = await session.execute(
-                select(Participant, User)
-                .join(User, User.id == Participant.user_id)
-                .where(Participant.is_active == True)
-            )
-            rows = result.all()
-            count = 0
-            for participant, _user in rows:
-                try:
-                    uid = participant.user_id
-                    max_weeks = LEVEL_WEEKS.get(participant.level, 8)
-
-                    if participant.week >= max_weeks:
-                        repo = ParticipantRepo(session)
-                        await repo.graduate(uid)
-                        logger.info("Graduated %s (%s step%s)", uid, participant.level, participant.week)
-                        continue
-
-                    # Проверяем: участник уже завершил шаг сам (week_ack есть)?
-                    from bot_v2.db.models import WeekAck
-                    from sqlalchemy import select as sa_select
-                    ack_exists = await session.scalar(
-                        sa_select(WeekAck.id).where(
-                            WeekAck.user_id == uid,
-                            WeekAck.level == participant.level,
-                            WeekAck.week == participant.week,
-                        )
-                    )
-                    if ack_exists:
-                        # Уже завершил сам — таймер не вмешивается
-                        continue
-
-                    # Резервное авто-продвижение (шаг не завершён за неделю)
-                    participant.week += 1
-                    await session.flush()
-
-                    await send_weekly_lesson(bot, uid, participant, session, config)
-                    count += 1
-                except Exception as e:
-                    logger.warning("weekly_lesson → %s: %s", participant.user_id, e)
+        result = await session.execute(
+            select(Participant, User).join(User, User.id == Participant.user_id)
+            .where(Participant.is_active == True)
+        )
+        user_ids = [p.user_id for p, _user in result.all()]
+    count = 0
+    for uid in user_ids:
+        try:
+            async with get_session_factory()() as session:
+                async with session.begin():
+                    participant = await ParticipantRepo(session).get(uid)
+                    if participant:
+                        await send_weekly_lesson(bot, uid, participant, session, config)
+                        count += 1
+        except Exception as e:
+            logger.warning("weekly_lesson → %s: %s", uid, e)
     logger.info("Weekly lesson sent: %d чел.", count)
 
 

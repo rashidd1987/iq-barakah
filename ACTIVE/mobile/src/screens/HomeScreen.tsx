@@ -138,7 +138,7 @@ export default function HomeScreen({ navigation }: Props) {
   const weekData = WEEKS[currentWeek - 1]
   const previousWeek = currentWeek > 1 ? WEEKS[currentWeek - 2] : null
   const nextWeek = currentWeek < TOTAL_STEPS ? WEEKS[currentWeek] : null
-  const progressPct = snapshot.progressPct
+  const progressPct = Math.round(currentWeek / TOTAL_STEPS * 100)
   const reminder = reminderForDate(now)
 
   const trackerItems: TrackerPreviewItem[] = [
@@ -200,10 +200,10 @@ export default function HomeScreen({ navigation }: Props) {
               {position ? `Уровень диагностики: ${position.skill}` : '5 минут'}
             </Text>
           </View>
-          <Text style={styles.lessonTitle}>Шаг {currentWeek} · {lessonTitle || weekData?.title || 'Текущий урок'}</Text>
-          <Text style={styles.lessonSubtitle}>{weekData?.sub || 'Продолжите свой путь'}</Text>
+          <Text style={styles.lessonTitle}>Шаг {currentWeek} · {(lessonTitle || weekData?.title || 'Текущий урок').replace(/^Шаг\s+\d+\s*[—–:.-]?\s*/i, '')}</Text>
+          <Text style={styles.lessonSubtitle}>{position ? LEVEL_LABELS[position.level] : 'Продолжите свой путь'}</Text>
           <View style={styles.lessonProgressMeta}>
-            <Text style={styles.lessonProgressValue}>{snapshot.completedSteps} из {TOTAL_STEPS} завершено</Text>
+            <Text style={styles.lessonProgressValue}>Текущий шаг: {currentWeek} из {TOTAL_STEPS}</Text>
             <Text style={styles.lessonProgressPercent}>{progressPct}%</Text>
           </View>
           <View style={styles.progressTrack}>
@@ -245,7 +245,7 @@ export default function HomeScreen({ navigation }: Props) {
           </Pressable>
         </View>
         <View style={styles.pathCard}>
-          <PathNode icon={previousWeek ? '✓' : '•'} title={previousWeek?.title || 'Начало'} sub={previousWeek ? 'Предыдущий шаг' : 'Путь начат'} state="done" />
+          <PathNode icon={snapshot.confirmedGlobalSteps.includes(currentWeek - 1) ? '✓' : '○'} title={previousWeek?.title || 'Начало'} sub={previousWeek ? 'Предыдущий шаг' : 'Путь начат'} state={snapshot.confirmedGlobalSteps.includes(currentWeek - 1) ? 'done' : 'current'} />
           <View style={styles.pathLine} />
           <PathNode icon={String(currentWeek)} title={weekData?.title || 'Текущий шаг'} sub="Текущий урок" state="current" />
           <View style={styles.pathLine} />
