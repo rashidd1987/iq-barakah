@@ -1,14 +1,13 @@
-# IQ Barakah — handoff
+# IQ Barakah — handoff, 2026-12-03
 
-## 3 декабря 2026 — исправления parity, GitHub PR #64
+PR #64 merged as 0c1d3077 and published to API/CRM/PWA/miniapp. API Amvera f6b70ec, CRM f5c887a; client release workflows 47047090543 and 47047152053 passed, public HTML/JS hashes matched. Owner-authenticated acceptance confirmed program, confirmed progress and explicit tracker unchecks. Full parity was not closed: referrals/deeds and CRM account summaries needed another slice.
 
-По запросу пользователя исправления закоммичены и отправлены в GitHub:
-https://github.com/rashidd1987/iq-barakah/pull/64
-Ветка codex/iqbarakah-parity-fixes, код cfc852be97d3091c0b2c62006a988f63d8b53ee9.
-Рабочий чистый клон: /private/tmp/iqb-parity-github-20261203. Основной workspace содержит исторические несвязанные изменения; их не коммитили и не перезаписывали.
+## Current slice — PR #65
 
-Исправлено: серверный miniapp week-ack до показа успеха; подтверждённый progress/30 и sparse карта; выбор активной программы API/CRM; skill/inactive refresh; true-only streak/calendar и локальная дата; единая weekly/onetime проекция iqb_shared; задания level:week:skill:index; wheel GET/POST и muhasaba API; fallback-контент из API. Старый modular builder больше не перезаписывает canonical ACTIVE/miniapp.html. GitHub дополнен проверенными актуальными опубликованными исходниками API/PWA/CRM/miniapp, от которых ранее отставал main.
+Branch codex/crm-account-parity. Canonical Telegram referral identities now populate CRM with legacy-code aliases; self-referrals excluded. Deeds follow all tracker history and decrease on uncheck; full trackerDays separate from 30 displayed snapshots. Client 360 shows saved wheel and muhasaba count/date only, never reflection answers. Empty records and unavailable tables have distinct states. Source student tables are read-only.
 
-Фактические текущие проверки: 34 API теста на изолированной PostgreSQL; 102 CRM теста; PWA typecheck + 6 JS suites; miniapp parity.cjs; sync_curriculum.py --check; production PWA build без localhost8896; git diff --check; graphify update (6226 nodes). Браузер PWA/подписанный synthetic Telegram fixture на реальном API/PG: отметка→miniapp, снятие→PWA, quiz→4/30=13%/следующий шаг, wheel→PWA, muhasaba→DB. Реальная CRM-проекция той же тестовой PG подтвердила 13%, Сезон1/шаг3, false и 5 task marks. Без изменений личных production записей.
+Files: ACTIVE/crm/server.py, app.js and app.account-parity-20261203a.js, versioned CSS/index, account tests and product-history; CI runs the new Node panel regression.
 
-Production не обновлён; полный аудит не закрыт. Следующее: проверить CI PR64, затем API/CRM deploy вместе с iqb_shared (для flat CRM package рядом с server.py), затем PWA/miniapp; production MRashidd и два физических устройства. Подробности docs/parity-fixes-2026-12-03.md в ветке. Локальная test PostgreSQL/HTTP использовалась только для synthetic данных.
+Current checks: 106 CRM tests passed; optional PostgreSQL test skipped in that standard run, then passed separately on disposable PostgreSQL. Node panel regressions and browser preview desktop/390px passed without horizontal overflow. Graphify update completed (7009 nodes). No production acceptance of PR65 yet.
+
+Next: wait for PR65 CI, merge; publish only scoped CRM mirror /private/tmp/iqb-crm-amvera-repo with canonical/versioned assets and tests/docs. Verify ready and public asset hashes; then compare owner-authenticated production account in CRM with PWA and real Telegram miniapp. Do not modify personal lessons/marks to manufacture progress. Main original workspace has unrelated dirty files and must not be swept into commits.
