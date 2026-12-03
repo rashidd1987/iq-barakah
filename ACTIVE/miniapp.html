@@ -109,28 +109,6 @@ nav {
   display: flex; align-items: center; justify-content: center;
   font-size: 17px; cursor: pointer;
 }
-
-.profile-sheet { padding: 10px 18px calc(24px + env(safe-area-inset-bottom)); }
-.profile-sheet-head { display:flex;align-items:center;justify-content:space-between;margin:2px 0 18px; }
-.sheet-title { font-size:20px;font-weight:800;color:var(--text); }
-.sheet-sub { margin-top:3px;font-size:12px;color:var(--muted); }
-.profile-close { width:34px;height:34px;border:0;border-radius:50%;background:var(--border);color:var(--muted);font-size:23px;line-height:1; }
-.profile-action { width:100%;display:flex;align-items:center;gap:12px;border:1px solid rgba(44,95,45,.12);border-radius:16px;background:var(--card);padding:14px;text-align:left; }
-.profile-action:disabled { opacity:.62; }
-.profile-action-icon { width:44px;height:44px;border-radius:13px;background:#e7f3e8;display:grid;place-items:center;font-size:22px;flex:none; }
-.profile-action-copy { min-width:0;display:flex;flex-direction:column;gap:3px;flex:1; }
-.profile-action-title { font-size:14px;font-weight:800;color:var(--text); }
-.profile-action-sub { font-size:11px;line-height:1.35;color:var(--muted); }
-.profile-action-arrow { color:var(--muted);font-size:24px; }
-.profile-action-status { padding:10px 4px 0;font-size:11px;line-height:1.4;color:var(--muted); }
-
-.home-shortcut-hint { position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:14px 12px;border:1px solid rgba(201,168,76,.26);border-radius:17px;background:linear-gradient(135deg,#fffaf0,#f3f8f1);box-shadow:0 7px 20px rgba(23,61,42,.07); }
-.home-shortcut-dismiss { position:absolute;right:7px;top:5px;border:0;background:transparent;color:#9aa29c;font-size:18px;line-height:1; }
-.home-shortcut-icon { width:38px;height:38px;border-radius:12px;background:#fff0c8;display:grid;place-items:center;font-size:19px;flex:none; }
-.home-shortcut-copy { min-width:0;flex:1;padding-right:2px; }
-.home-shortcut-title { color:var(--text);font-size:13px;font-weight:800; }
-.home-shortcut-sub { margin-top:3px;color:var(--muted);font-size:10.5px;line-height:1.3; }
-.home-shortcut-add { align-self:flex-end;border:0;border-radius:10px;background:#2c5f2d;color:#fff;padding:8px 10px;font-size:11px;font-weight:800; }
 .pill {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 4px 12px; border-radius: 20px;
@@ -433,6 +411,14 @@ input[type=range]::-webkit-slider-thumb {
 
 /* ── REVIEW ── */
 .rv-form { display: flex; flex-direction: column; gap: 14px; }
+.rv-step { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 16px; }
+.rv-q-label { font-size: 13px; font-weight: 600; color: #b07d2a; letter-spacing: 0.01em; }
+.rv-q-text { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.rv-q-hint { font-size: 14px; color: var(--muted); font-style: italic; line-height: 1.5; }
+.rv-ta { width: 100%; box-sizing: border-box; min-height: 120px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-size: 16px; padding: 14px; resize: none; font-family: inherit; line-height: 1.5; }
+.rv-ta:focus { outline: none; border-color: var(--accent); }
+.rv-done-title { font-size: 26px; font-weight: 700; color: var(--text); text-align: center; }
+.rv-done-msg { background: var(--card); border-radius: 14px; padding: 16px; font-size: 15px; color: var(--text); line-height: 1.6; }
 .fl { display: flex; flex-direction: column; gap: 6px; }
 .fl label { font-size: 13px; font-weight: 700; color: var(--text); }
 textarea {
@@ -1171,10 +1157,10 @@ textarea:focus { border-color: var(--g2); }
   <div id="preview-banner" style="display:none;background:#1a3d1b;color:#fff;padding:10px 16px;align-items:center;gap:8px;font-size:13px;font-weight:700;">
     👁 Режим просмотра куратора · Все уроки открыты
   </div>
+  <div id="sync-debug-status" style="display:none;background:#fef3c7;color:#78350f;padding:8px 16px;font-size:11px;text-align:center;"></div>
   <div class="c">
     <div id="streak-banner-slot"></div>
     <div id="step-progress-slot"></div>
-    <div id="home-shortcut-slot"></div>
     <div class="current-week" id="cw-banner">
       <div class="cw-icon" id="cw-icon">📖</div>
       <div class="cw-info">
@@ -1211,6 +1197,23 @@ textarea:focus { border-color: var(--g2); }
         <div class="stat"><div class="stat-e">⭐</div><div class="stat-v" id="sv-xp">0</div><div class="stat-l" data-i18n="barakahPoints">баракат-баллов</div></div>
       </div>
     </div></div>
+    <div id="badges-strip" style="display:none;overflow-x:auto;gap:8px;margin-bottom:14px;-webkit-overflow-scrolling:touch;"></div>
+    <div class="card" id="app-promo-banner" style="background:linear-gradient(135deg, var(--g2), var(--g3));border-radius:var(--r);padding:16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="openLink('https://iq-barakah.ru/pwa/')">
+      <div style="font-size:28px;">📲</div>
+      <div style="flex:1;color:#fff;">
+        <div style="font-weight:800;font-size:14px;" data-i18n="getAppTitle">Веди трекер в приложении</div>
+        <div style="font-size:12px;opacity:.82;" data-i18n="getAppSub">Не теряется среди чатов · напоминания · офлайн · без VPN</div>
+      </div>
+      <div style="color:#fff;font-size:20px;opacity:.7;">›</div>
+    </div>
+    <div class="card" id="home-screen-promo" style="border-radius:var(--r);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="window.Telegram?.WebApp?.addToHomeScreen && window.Telegram.WebApp.addToHomeScreen()">
+      <div style="font-size:24px;">🏠</div>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:13px;" data-i18n="addToHomeTitle">Добавить ярлык на главный экран</div>
+        <div style="font-size:11px;color:var(--muted);" data-i18n="addToHomeSub">Открывай миниапп одним касанием</div>
+      </div>
+      <div style="color:var(--muted);font-size:18px;">›</div>
+    </div>
     <div data-i18n="goTo" style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;padding:0 2px;">Перейти</div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <div class="act-item" data-screen="tracker"><div class="act-ic gr">📋</div><div class="act-tx"><div class="t" data-i18n="dayTracker">Трекер дня</div><div class="s" data-i18n="dayTrackerSub">Намаз, поминание Всевышнего, самоотчёт</div></div><span style="color:var(--muted)">›</span></div>
@@ -1382,28 +1385,6 @@ textarea:focus { border-color: var(--g2); }
 </nav>
 </div><!-- /app -->
 
-<!-- PROFILE MENU -->
-<div class="overlay" id="ov-profile"></div>
-<div class="sheet profile-sheet" id="sh-profile">
-  <div class="sh"></div>
-  <div class="profile-sheet-head">
-    <div>
-      <div class="sheet-title">Профиль</div>
-      <div class="sheet-sub">Быстрый доступ к IQ Barakah</div>
-    </div>
-    <button class="profile-close" id="btn-close-profile" type="button" aria-label="Закрыть">×</button>
-  </div>
-  <button class="profile-action" id="btn-add-home-screen" type="button">
-    <span class="profile-action-icon">📲</span>
-    <span class="profile-action-copy">
-      <span class="profile-action-title">Добавить на главный экран</span>
-      <span class="profile-action-sub">Открывать мини-приложение одним нажатием</span>
-    </span>
-    <span class="profile-action-arrow">›</span>
-  </button>
-  <div class="profile-action-status" id="home-screen-status">Проверяем доступность функции…</div>
-</div>
-
 <!-- LESSON SHEET -->
 <div class="overlay" id="ov-lesson"></div>
 <div class="sheet" id="sh-lesson">
@@ -1447,37 +1428,33 @@ textarea:focus { border-color: var(--g2); }
 <div class="overlay" id="ov-review"></div>
 <div class="sheet" id="sh-review">
   <div class="sh"></div>
-  <div class="s-icon">✍️</div>
-  <div class="s-title">Вечерний самоотчёт <span style="font-size:13px;color:var(--muted)">(мухасаба)</span></div>
-  <div class="s-sub" id="rv-week-lbl">Три вопроса честности перед собой</div>
-  <div class="ok-state" id="rv-ok">
-    <div class="ok-icon">🌿</div>
-    <div class="ok-t">БаракаЛлаху фик!</div>
-    <div class="ok-s">Отзыв принят. Куратор откроет следующий шаг.</div>
-    <button class="btn btn-p" id="rv-ok-btn" style="margin-top:8px;">К карте пути</button>
+  <div id="rv-s1" class="rv-step">
+    <div class="rv-q-label">Вечерний самоотчёт · Вопрос 1 из 3</div>
+    <div class="rv-q-text">Что сегодня получилось — даже самое маленькое?</div>
+    <div class="rv-q-hint">Аллах видит каждое усилие, даже если его не видит никто.</div>
+    <textarea class="rv-ta" id="rv-a1" rows="4" placeholder="Ответь честно, здесь никто не оценивает..."></textarea>
+    <button class="btn btn-p" id="rv-next1">Дальше</button>
   </div>
-  <div id="rv-form" class="rv-form">
-    <div class="card"><div class="cb">
-      <div class="ct">Как прошёл шаг?</div>
-      <div class="emoji-row" id="emoji-row">
-        <button class="em-btn" data-emoji="😔">😔</button>
-        <button class="em-btn" data-emoji="😐">😐</button>
-        <button class="em-btn" data-emoji="🙂">🙂</button>
-        <button class="em-btn" data-emoji="😊">😊</button>
-        <button class="em-btn" data-emoji="🤩">🤩</button>
-      </div>
-    </div></div>
-    <div class="card"><div class="cb">
-      <div class="ct">Оцените</div>
-      <div class="fl"><label>Насколько выполнили задание?</label><div class="rating-row" id="rt-task"></div></div>
-      <div class="fl" style="margin-top:12px;"><label>Насколько было полезно?</label><div class="rating-row" id="rt-useful"></div></div>
-    </div></div>
-    <div class="card"><div class="cb">
-      <div class="ct">Напишите</div>
-      <div class="fl"><label>Что получилось? Что было сложно?</label><textarea id="rv-text" rows="3" placeholder="Куратор обязательно ответит..."></textarea></div>
-      <div class="fl" style="margin-top:10px;"><label>Главный инсайт шага</label><textarea id="rv-insight" rows="2" placeholder="Что открылось для вас..."></textarea></div>
-    </div></div>
-    <button class="btn btn-p" id="rv-btn">Отправить отзыв</button>
+  <div id="rv-s2" class="rv-step" style="display:none">
+    <div class="rv-q-label">Вечерний самоотчёт · Вопрос 2 из 3</div>
+    <div class="rv-q-text">Что далось тяжело — и почему?</div>
+    <div class="rv-q-hint">Честность с собой — это уже часть поклонения. Не суди себя, просто замечай.</div>
+    <textarea class="rv-ta" id="rv-a2" rows="4" placeholder="Ответь честно, здесь никто не оценивает..."></textarea>
+    <button class="btn btn-p" id="rv-next2">Дальше</button>
+  </div>
+  <div id="rv-s3" class="rv-step" style="display:none">
+    <div class="rv-q-label">Вечерний самоотчёт · Вопрос 3 из 3</div>
+    <div class="rv-q-text">Что хочу сделать иначе завтра?</div>
+    <div class="rv-q-hint">Одно маленькое намерение — уже шаг вперёд. БисмиЛлях.</div>
+    <textarea class="rv-ta" id="rv-a3" rows="4" placeholder="Ответь честно, здесь никто не оценивает..."></textarea>
+    <button class="btn btn-p" id="rv-next3">Завершить</button>
+  </div>
+  <div id="rv-done" class="rv-step" style="display:none">
+    <div class="rv-q-label" style="text-align:center;">Вечерний самоотчёт (мухасаба)</div>
+    <div style="font-size:48px;text-align:center;margin-bottom:12px;">🌿</div>
+    <div class="rv-done-title">Баракаллаху фик</div>
+    <div class="rv-done-msg"><span style="color:var(--accent)">🌿 Джарвас</span><br>МашаАллах! Мухасаба записана. Каждый раз когда ты останавливаешься и честно смотришь на себя — ты растёшь. 🌿</div>
+    <button class="btn btn-p" id="rv-ok-btn">Спокойной ночи 🌙</button>
   </div>
 </div>
 
@@ -1560,34 +1537,54 @@ function getTgUser() {
   return tg?.initDataUnsafe?.user ?? null
 }
 
-function checkHomeScreenStatus(callback) {
-  if (!tg?.checkHomeScreenStatus || (tg.isVersionAtLeast && !tg.isVersionAtLeast('8.0'))) {
-    callback('unsupported')
+function cloudGet(key, cb) {
+  if (!tg?.CloudStorage || !tg?.isVersionAtLeast || !tg.isVersionAtLeast('6.9')) {
+    cb(null, null)
     return
   }
-  try {
-    tg.checkHomeScreenStatus(callback)
-  } catch {
-    callback('unsupported')
+  let completed = false
+  const finish = (err, value) => {
+    if (completed) return
+    completed = true
+    cb(err, value)
   }
-}
-
-function addToHomeScreen() {
-  if (!tg?.addToHomeScreen || (tg.isVersionAtLeast && !tg.isVersionAtLeast('8.0'))) return false
-  try {
-    tg.addToHomeScreen()
-    return true
-  } catch {
-    return false
+  try { tg.CloudStorage.getItem(key, finish) }
+  catch (error) {
+    if (completed) throw error
+    finish(error, null)
   }
-}
-
-function cloudGet(key, cb) {
-  tg?.CloudStorage?.getItem(key, cb)
 }
 
 function cloudSet(key, value) {
-  tg?.CloudStorage?.setItem(key, value)
+  if (!tg?.CloudStorage || !tg?.isVersionAtLeast || !tg.isVersionAtLeast('6.9')) return
+  try { tg.CloudStorage.setItem(key, value) }
+  catch { console.warn('[IQ Barakah] Cloud storage unavailable') }
+}
+
+// Предлагаем добавить ярлык миниаппа на домашний экран — Bot API 8.0+.
+// Спрашиваем один раз: если пользователь уже добавил, отклонил, или API недоступно — не повторяем.
+function promptAddToHomeScreen() {
+  // Optional SDK features must never prevent application startup.
+  if (!tg?.addToHomeScreen || !tg?.checkHomeScreenStatus ||
+      !tg?.isVersionAtLeast || !tg.isVersionAtLeast('8.0')) return
+  try {
+    if (localStorage.getItem('iq_home_screen_asked')) return
+    tg.checkHomeScreenStatus((status) => {
+      if (status !== 'unsupported' && status !== 'added') {
+        try {
+          localStorage.setItem('iq_home_screen_asked', '1')
+          tg.addToHomeScreen()
+        } catch {
+          console.warn('[IQ Barakah] Home screen shortcut unavailable')
+        }
+      }
+    })
+    tg.onEvent('homeScreenAdded', () => {
+      try { localStorage.setItem('iq_home_screen_asked', '1') } catch {}
+    })
+  } catch {
+    console.warn('[IQ Barakah] Home screen shortcut unavailable')
+  }
 }
 
 
@@ -1595,6 +1592,7 @@ function cloudSet(key, value) {
 const PREFIX = 'iq_'
 
 function lsGet(key, fallback = null) {
+  if ((key === 'checked' || key === 'muhasaba_log' || key === 'badges_earned' || key.startsWith('ptasks_')) && tg?.initDataUnsafe?.user?.id) key += '_account_' + tg.initDataUnsafe.user.id
   try {
     const v = localStorage.getItem(PREFIX + key)
     return v !== null ? JSON.parse(v) : fallback
@@ -1602,11 +1600,12 @@ function lsGet(key, fallback = null) {
 }
 
 function lsSet(key, value) {
+  if ((key === 'checked' || key.startsWith('ptasks_')) && tg?.initDataUnsafe?.user?.id) key += '_account_' + tg.initDataUnsafe.user.id
   localStorage.setItem(PREFIX + key, JSON.stringify(value))
 }
 
 function todayKey() {
-  return new Date().toISOString().split('T')[0]
+  const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
 }
 
 
@@ -1619,50 +1618,27 @@ function todayKey() {
 // ── Стрик (дней подряд) ──────────────────────────────────────────────────────
 // День «засчитывается», если в трекере отмечено хотя бы 1 привычка.
 function computeStreak() {
-  const checked = lsGet('checked', {})
-  let streak = 0
+  const records = lsGet('checked', {})
   const today = new Date()
-
+  let streak = 0, shields = 1, sinceReset = 0
   for (let i = 0; i < 365; i++) {
-    const d = new Date(today)
-    d.setDate(today.getDate() - i)
-    const key = d.toISOString().split('T')[0]
-    const dayData = checked[key]
-    if (dayData && Object.keys(dayData).length > 0) {
-      streak++
-    } else {
-      // Сегодня ещё нет данных — не ломаем стрик за текущий день
-      if (i === 0) continue
-      break
-    }
+    const day = new Date(today); day.setDate(today.getDate() - i)
+    const items = records[localDayKey(day)] || {}
+    const done = [...NAMAZ, ...DAILY].some(item => items[item.id] === true)
+    if (done) {
+      streak++; sinceReset++
+      if (sinceReset >= 7) { shields = 1; sinceReset = 0 }
+    } else if (i === 0) continue
+    else if (shields > 0) { shields--; sinceReset = 0 }
+    else break
   }
   return streak
 }
 
 // ── Добрые дела ──────────────────────────────────────────────────────────────
 // Сумма: записей «доброе дело» в трекере + выполненных заданий по урокам.
-function computeDeeds(level) {
-  let count = 0
-
-  // 1) «deed» из ежедневного трекера
-  const checked = lsGet('checked', {})
-  for (const dayData of Object.values(checked)) {
-    if (dayData && dayData['deed']) count++
-  }
-
-  // 2) Выполненные задания по урокам
-  if (level) {
-    const prog = PROGRAM_TASKS[level]
-    if (prog) {
-      prog.forEach((_, weekIdx) => {
-        const weekNum = weekIdx + 1
-        const state = lsGet(`tasks_${level}_${weekNum}`, {})
-        count += Object.values(state).filter(Boolean).length
-      })
-    }
-  }
-
-  return count
+function computeDeeds() {
+  return Object.entries(lsGet('checked', {})).filter(([key, items]) => /^\d{4}-\d{2}-\d{2}$/.test(key) && items?.deed === true).length
 }
 
 // ── Баракат-баллы (XP) ───────────────────────────────────────────────────────
@@ -1677,6 +1653,60 @@ function computeAllStats(level, weeksDone) {
   const deeds  = computeDeeds(level)
   const xp     = computeXP(streak, weeksDone, deeds)
   return { streak, deeds, xp }
+}
+
+// ── Бейджи — «что уже умею» ──────────────────────────────────────────────────
+const BADGES = [
+  { id: 'fajr7',     icon: '🌅', title: 'Держит Фаджр',        sub: '7 дней подряд' },
+  { id: 'streak7',   icon: '🔥', title: 'Неделя без пропусков', sub: '7 дней стрика' },
+  { id: 'quran7',    icon: '📖', title: 'Коран каждый день',   sub: '7 дней подряд' },
+  { id: 'muhasaba10',icon: '🌙', title: 'Мастер самоотчёта',   sub: '10 записей мухасабы' },
+  { id: 'step1',     icon: '✅', title: 'Первый шаг пройден',  sub: 'Шаг 1 завершён' },
+  { id: 'step10',     icon: '🎯', title: 'Треть пути',          sub: '10 из 30 шагов' },
+  { id: 'deeds10',   icon: '🤲', title: 'Щедрое сердце',       sub: '10 добрых дел' },
+  { id: 'streak30',  icon: '💪', title: 'Постоянство',         sub: '30 дней стрика' },
+]
+
+function _habitStreakDays(habitId) {
+  const checked = lsGet('checked', {})
+  let n = 0
+  const today = new Date()
+  for (let i = 0; i < 90; i++) {
+    const d = new Date(today)
+    d.setDate(today.getDate() - i)
+    const key = localDayKey(d)
+    if (checked[key] && checked[key][habitId]) n++
+    else if (i === 0) continue
+    else break
+  }
+  return n
+}
+
+function checkBadges(U) {
+  const earned = lsGet('badges_earned', [])
+  const earnedIds = new Set(earned.map(b => b.id))
+  const newlyEarned = []
+
+  const conditions = {
+    fajr7:      _habitStreakDays('fajr') >= 7,
+    streak7:    (U.streak || 0) >= 7,
+    quran7:     _habitStreakDays('quran') >= 7,
+    muhasaba10: (U.muhasabaCount || 0) >= 10,
+    step1:      confirmedCompletedSteps() >= 1,
+    step10:     confirmedCompletedSteps() >= 10,
+    deeds10:    (U.deeds || 0) >= 10,
+    streak30:   (U.streak || 0) >= 30,
+  }
+
+  for (const badge of BADGES) {
+    if (!earnedIds.has(badge.id) && conditions[badge.id]) {
+      earned.push({ id: badge.id, date: new Date().toISOString() })
+      newlyEarned.push(badge)
+    }
+  }
+
+  if (newlyEarned.length > 0) lsSet('badges_earned', earned)
+  return { earned, newlyEarned }
 }
 
 
@@ -1760,7 +1790,7 @@ const WEEKLY = [
 
 const ONETIME = [
   { id: 'letter', icon: '✉️', label: 'Письмо себе',    sub: 'День нулевой — прочтёшь в конце'        },
-  { id: 'anchor', icon: '👥', label: 'Якорный брат',   sub: 'При входе — брат с похожим уровнем'      },
+  { id: 'anchor', icon: '👥', label: 'Брат/сестра по пути',   sub: 'При входе — брат или сестра с похожим уровнем'      },
 ]
 
 
@@ -1769,122 +1799,122 @@ const PROGRAM_TASKS = {
   "А": [
     {
       "I": [
-        "🕐 Практика дня: Один раз в день делай трёхсекундную паузу перед делом и спроси себя: «Ради чего я это делаю?» Просто замечай ответ — без оценок.",
-        "📿 Маленький зикр: Перед едой произнеси «Бисмиллях» — осознанно, не на автомате. Вспомни в этот миг, что эта еда — дар.",
-        "📖 Коран: Послушай Суру Аль-Фатиха (Сура 1) один раз — спокойно, вдумчиво.",
-        "🌙 Вечером: Перед сном задай себе один вопрос: «Что хорошего я сегодня сделал?»"
+        "🕐 *Практика дня:* Один раз в день делай трёхсекундную паузу перед делом и спроси себя: «Ради чего я это делаю?» Просто замечай ответ — без оценок.",
+        "📿 *Маленький зикр:* Перед едой произнеси «Бисмиллях» — осознанно, не на автомате. Вспомни в этот миг, что эта еда — дар.",
+        "📖 *Коран:* Послушай Суру Аль-Фатиха (Сура 1) один раз — спокойно, вдумчиво.",
+        "🌙 *Вечером:* Перед сном задай себе один вопрос: «Что хорошего я сегодня сделал?»"
       ],
       "II": [
-        "🕐 Инструмент «3 секунды»: Делай паузу с ниятом перед каждым переключением дел. Цель — хотя бы 10 раз за день.",
-        "🌅 Утренний ният: Утром, до того как взять телефон, скажи: «О Аллах, я посвящаю этот день Тебе. Помоги мне прожить его хорошо и искренне».",
-        "📖 Коран: Читай каждое утро Суру Аль-Фатиха (1) — спокойно, понимая смысл.",
-        "📝 Дневник нията: Каждое утро записывай 3 главных дела дня и рядом — короткий ният к каждому: ради чего ты это делаешь."
+        "🕐 *Инструмент «3 секунды»:* Делай паузу с ниятом перед каждым переключением дел. Цель — хотя бы 10 раз за день.",
+        "🌅 *Утренний ният:* Утром, до того как взять телефон, скажи: «О Аллах, я посвящаю этот день Тебе. Помоги мне прожить его хорошо и искренне».",
+        "📖 *Коран:* Читай каждое утро Суру Аль-Фатиха (1) — спокойно, понимая смысл.",
+        "📝 *Дневник нията:* Каждое утро записывай 3 главных дела дня и рядом — короткий ният к каждому: ради чего ты это делаешь."
       ],
       "III": [
-        "🤫 Тайное дело: Соверши одно значимое доброе дело так, чтобы об этом не узнал никто, кроме Аллаха.",
-        "✨ Ният аль-ихляс: Старайся весь день держать намерение искренности — перед делами тихо обновляй: «Только ради Аллаха».",
-        "📖 Углублённо: Прочитай толкование хадиса о намерениях в книге Ибн Раджаба аль-Ханбали «Джами' аль-'улюм ва-ль-хикам».",
-        "🤝 Передай дальше: Объясни смысл нията одному близкому человеку — простыми словами, на примерах из жизни."
+        "🤫 *Тайное дело:* Соверши одно значимое доброе дело так, чтобы об этом не узнал никто, кроме Аллаха.",
+        "✨ *Ният аль-ихляс:* Старайся весь день держать намерение искренности — перед делами тихо обновляй: «Только ради Аллаха».",
+        "📖 *Углублённо:* Прочитай толкование хадиса о намерениях в книге Ибн Раджаба аль-Ханбали «Джами' аль-'улюм ва-ль-хикам».",
+        "🤝 *Передай дальше:* Объясни смысл нията одному близкому человеку — простыми словами, на примерах из жизни."
       ]
     },
     {
       "I": [
-        "⏰ Тихое утро: Встань на 10 минут раньше обычного. Не включай телефон. Просто посиди в тишине — почувствуй утро без спешки.",
-        "🌤 Первое слово дня: Пусть первым словом после пробуждения будет «Альхамдулиллях» (Хвала Аллаху). Семь дней подряд.",
-        "🤲 Дуа пробуждения: Произнеси хотя бы раз: «Альхамдулилляхи-ллязи ахьяна ба'да ма аматана ва иляйхи-н-нушур».",
-        "📖 Коран: Послушай или прочитай Суру Аль-Фатиха (1) сразу после пробуждения — один раз, спокойно."
+        "⏰ *Тихое утро:* Встань на 10 минут раньше обычного. Не включай телефон. Просто посиди в тишине — почувствуй утро без спешки.",
+        "🌤 *Первое слово дня:* Пусть первым словом после пробуждения будет «Альхамдулиллях» (Хвала Аллаху). Семь дней подряд.",
+        "🤲 *Дуа пробуждения:* Произнеси хотя бы раз: «Альхамдулилляхи-ллязи ахьяна ба'да ма аматана ва иляйхи-н-нушур».",
+        "📖 *Коран:* Послушай или прочитай Суру Аль-Фатиха (1) сразу после пробуждения — один раз, спокойно."
       ],
       "II": [
-        "📵 Утро без телефона: Первые 20 минут после пробуждения — без телефона. Только тишина, вода, спокойствие. Семь дней подряд.",
-        "⚓ Утренний якорь: Выбери одно утреннее действие и делай его каждое утро.",
-        "📖 Коран: Прочитай и осмысли Суру Аль-Исра, аят 78 (17:78) — о рассвете.",
-        "📝 Дневник утра: Каждый вечер коротко отмечай: совершил ли утренний якорь? Что изменилось в настроении дня?"
+        "📵 *Утро без телефона:* Первые 20 минут после пробуждения — без телефона. Только тишина, вода, спокойствие. Семь дней подряд.",
+        "⚓ *Утренний якорь:* Выбери одно утреннее действие и делай его каждое утро.",
+        "📖 *Коран:* Прочитай и осмысли Суру Аль-Исра, аят 78 (17:78) — о рассвете.",
+        "📝 *Дневник утра:* Каждый вечер коротко отмечай: совершил ли утренний якорь? Что изменилось в настроении дня?"
       ],
       "III": [
-        "🌙 Тахаджуд: Попробуй один раз за неделю встать за час до Фаджра, совершить два неспешных ракаата и сделать дуа своими словами.",
-        "📖 Углублённо: Изучи толкование Суры Аль-Исра, аят 78 (17:78) — о значении рассветного времени.",
-        "🤝 Передай дальше: Расскажи одному человеку простыми словами, почему утро задаёт тон всему дню.",
-        "📓 Дневник Фаджра: Веди неделю наблюдений: как утро влияет на настроение, продуктивность и состояние сердца."
+        "🌙 *Тахаджуд:* Попробуй один раз за неделю встать за час до утренней молитвы (Фаджр), совершить два неспешных ракаата и сделать дуа своими словами.",
+        "📖 *Углублённо:* Изучи толкование Суры Аль-Исра, аят 78 (17:78) — о значении рассветного времени.",
+        "🤝 *Передай дальше:* Расскажи одному человеку простыми словами, почему утро задаёт тон всему дню.",
+        "📓 *Дневник утренней молитвы (Фаджр):* Веди неделю наблюдений: как утро влияет на настроение, продуктивность и состояние сердца."
       ]
     },
     {
       "I": [
-        "🌙 Вечерний разговор: Перед сном хотя бы раз за неделю скажи своими словами: «О Аллах, прости меня. Я хочу быть ближе. Помоги мне».",
-        "📿 Маленький зикр: Произноси «Астагфируллах» 10 раз перед сном — спокойно, не торопясь.",
-        "📖 Коран: Прочитай перевод Суры Аз-Зумар, аят 53 (39:53) — «не отчаивайтесь в милости Аллаха». Перечитай несколько раз.",
-        "✍️ Символический шаг: Напиши на бумаге одну вещь, которую хочешь оставить в прошлом, — и порви этот лист."
+        "⏸ *Три паузы:* Три раза в день (утро, обед, вечер) останови телефон на 2 минуты. Три вдоха. Один вопрос: «Что сейчас самое важное?»",
+        "🌅 *Утро без телефона:* Первые 10 минут после пробуждения — без телефона. Просто тишина и «Альхамдулиллях».",
+        "📖 *Аят дня:* Прочитай перевод Суры Ан-Ниса, аят 103 (4:103) — о молитве в определённое время. Подумай: что значит «определённое время»?",
+        "🌙 *Один вопрос вечером:* Перед сном спроси себя: «Когда сегодня я сам выбирал, куда идти — а когда меня несло?»"
       ],
       "II": [
-        "📿 Утренний истигфар: Каждое утро 7 дней — «Астагфируллах» минимум 33 раза, осознанно, как тихий разговор.",
-        "📖 Коран: Прочитай и осмысли Суру Нух, аяты 10–12 (71:10–12) — о связи прощения и баракта в жизни.",
-        "✅ Незакрытое дело: Есть дело, которое ты откладывал из-за стыда или вины? Сделай его на этой неделе.",
-        "📬 Письмо себе: Напиши короткое письмо себе прошлому — себе год или пять лет назад. Что бы ты ему сказал?"
+        "📋 *Блоки между намазами:* Каждое утро записывай одну главную задачу для каждого блока между намазами. Не список — одно дело на блок.",
+        "📵 *Намаз — точка сброса:* Каждый намаз на этой неделе используй как точку переключения: перед намазом — остановись, после — заново выбери фокус.",
+        "📖 *Коран:* Прочитай Суру Ан-Ниса, аят 103 (4:103) и размысли: почему Аллах привязал молитву к конкретному времени?",
+        "📓 *Дневник ритма:* В конце каждого дня записывай: был ли ритм? Что сбивало? Что помогало держать структуру?"
       ],
       "III": [
-        "🌙 Вечерняя мухасаба: Каждый вечер 10 минут письменного самоотчёта: где было присутствие, где небрежность, что изменю завтра.",
-        "📖 Углублённо: Изучи три условия принятой таубы и понятие тауба насух (66:8) по книгам учёных.",
-        "🗺 План возвращения: Выбери одну привычку, которую хочешь оставить. Распиши: какой триггер её запускает, чем заменишь, кто поддержит.",
-        "🤝 Передай дальше: Помоги одному человеку почувствовать, что Аллах прощает. Передай аят 39:53 так, чтобы человек ощутил надежду, а не страх."
+        "📅 *Расписание ритма:* Составь своё личное расписание состояний (не задач) вокруг 5 намазов. Следуй 7 дней.",
+        "📖 *Углублённо:* Прочитай главу о времени в «Аль-Фава'ид» Ибн аль-Каййима. Что он говорит о ценности каждого часа?",
+        "🤲 *Первый такбир:* Попробуй всю неделю не опаздывать на намаз — приходить до икамата. Почувствуй, как это меняет состояние.",
+        "🤝 *Передай дальше:* Объясни одному человеку концепцию «блоков между намазами». Покажи, как это меняет планирование дня."
       ]
     },
     {
       "I": [
-        "🛑 Пауза перед реакцией: Когда почувствуешь раздражение или желание сорваться — остановись. Скажи «АстагфируЛлах» три раза. Сделай вдох-выдох. Только потом отвечай.",
-        "📖 Коран: Прочитай перевод Суры Аль-Инширах (94:1-8) — это сура про облегчение после трудности.",
-        "💬 Фраза недели: Запомни и повторяй себе при трудностях: «Это тоже пройдёт. Следующий шаг».",
-        "🌙 Вечерняя проверка: Перед сном вспомни: был ли сегодня момент, когда ты мог сорваться — но удержался?"
+        "📵 *Утро без телефона:* Первые 20 минут после пробуждения — без экрана. Тишина, вода, «Альхамдулиллях».",
+        "🍽 *Еда без телефона:* Один приём пищи в день — без экрана. Просто еда. Семь дней.",
+        "📖 *Аят:* Прочитай перевод Суры Аль-Исра, аят 36 (17:36) — «слух, зрение и сердце будут спрошены». Подумай: за что именно?",
+        "🌙 *Вечерний вопрос:* Перед сном: «Что сегодня забирало моё внимание без пользы?» Просто замечай, без осуждения."
       ],
       "II": [
-        "📓 Дневник сабра: Каждый вечер записывай: где я держался? (где проявил терпение?) Где не держался? (где сорвался?)",
-        "⏱ Трудная задача — малыми шагами: Выбери одну задачу, которую откладываешь. Делай её по 15 минут каждый день, 7 дней подряд.",
-        "📖 Коран: Прочитай и осмысли Сура Аль-Бакара, аят 153 (2:153) и Сура Аз-Зумар, аят 10 (39:10).",
-        "🤲 Дуа при трудностях: Выучи и произноси: «Инна лиллахи ва инна иляйхи раджи'ун» — Сура 2, аят 156."
+        "📱 *Три окна для телефона:* Проверяй телефон только три раза в день — утром, в обед, вечером. В остальное время — экраном вниз.",
+        "⏱ *25 минут без прерываний:* Выбери одну задачу и работай над ней 25 минут без телефона и уведомлений. Каждый день.",
+        "📖 *Коран:* Прочитай Суру Аль-Исра, аят 36 (17:36). Спроси себя: какая часть моего внимания сегодня была потрачена впустую?",
+        "📓 *Дневник внимания:* Вечером записывай: сколько раз я отвлекался? Что сбивало чаще всего? Что хочу изменить завтра?"
       ],
       "III": [
-        "📚 Углублённое изучение: Изучи три вида сабра по книге Ибн аль-Каййима «'Удда ас-сабирин».",
-        "📖 Коран: Изучи историю Пророка Айюба (мир ему): Сура 21, аяты 83-84 и Сура 38, аяты 41-44.",
-        "✍️ Манифест устойчивости: Напиши свой личный «Манифест устойчивости» — как буду вести себя в трудности, к каким аятам обращусь, кто моя поддержка.",
-        "🤝 Передача силы: Найди человека, которому сейчас тяжело. Будь рядом. Выслушай. Поддержи."
+        "🤫 *20 минут тишины:* Ежедневно 20 минут без экранов и звуков — зикр, Коран, размышление. Семь дней.",
+        "📖 *Углублённо:* Прочитай главу о «тафриг аль-кальб» (освобождении сердца) в «Ихья 'улюм ад-дин» аль-Газали.",
+        "📅 *Неделя без соцсетей:* Попробуй семь дней без листания лент. Только конкретные сообщения по делу. Запиши наблюдения.",
+        "🤝 *Передай дальше:* Объясни одному человеку связь между вниманием и спросом в Судный День (17:36). Как это изменит его отношение к телефону?"
       ]
     },
     {
       "I": [
-        "📿 Зикр-якорь: Выбери один зикр и привяжи к частому действию: «АльхамдулиЛлях» каждый раз, когда пьёшь воду.",
-        "📖 Коран: Прочитай Суру Ар-Ра'д, аят 28 (13:28) — «Поистине, поминанием Аллаха успокаиваются сердца».",
-        "📱 Напоминания: Поставь 3 напоминания на телефоне в течение дня. В каждом просто слово: «Аллах».",
-        "🎧 Прослушивание: Послушай азкары утра или вечера из книги «Хисн аль-Муслим» (Крепость мусульманина)."
+        "🌙 *Три вопроса перед сном:* Каждый вечер — 5 минут: за что благодарен? где дал слабину? что сделаю иначе завтра? Просто думай, не обязательно писать.",
+        "🤲 *Дуа благодарности:* Перед сном произнеси «Альхамдулиллях» трижды — осознанно, вспоминая что-то хорошее из дня.",
+        "📖 *Аят:* Прочитай Суру Аль-Хашр, аят 18 (59:18) — «пусть каждая душа посмотрит, что она уготовала на завтра».",
+        "✍️ *Один позитив:* Запиши одну хорошую вещь, которая случилась сегодня. Просто одну. Каждый день."
       ],
       "II": [
-        "📿 Утренние и вечерние азкары: Читай полностью утренние и вечерние азкары из «Хисн аль-Муслим» каждый день, 7 дней подряд.",
-        "🔢 Истигфар × 100: «АстагфируЛлах» × 100 раз в день. Можешь разбить на части (утром 50, вечером 50).",
-        "📖 Коран: Читай и осмысливай Суру Аль-Каф, аят 16 (50:16) — о близости Аллаха к человеку.",
-        "📚 Изучение: Выучи азкары для 3 ситуаций из «Хисн аль-Муслим»: перед едой, при выходе из дома, перед сном."
+        "📓 *Письменный вечерний отчёт:* Каждый вечер записывай три пункта: благодарность (3 вещи), пробоина (1 момент), следующий шаг (1 намерение).",
+        "⏰ *Утреннее намерение:* Каждое утро записывай одно главное намерение на день. Вечером проверяй — исполнено ли.",
+        "📖 *Коран:* Прочитай Суру Аль-Хашр, аят 18 (59:18) и хадис Умара об отчёте перед самим собой. Как ты применяешь это сегодня?",
+        "🔄 *Цикл недели:* В конце недели перечитай 7 дней записей. Есть ли паттерн? Что повторяется как слабость? Что как сила?"
       ],
       "III": [
-        "📖 Полное изучение: Изучи книгу «Хисн аль-Муслим» полностью — пойми смысл каждого азкара.",
-        "📖 Углублённое изучение: Изучи хадис Джибриля об ихсане — Сахих аль-Бухари №50, Сахих Муслим №8.",
-        "🗓 Составь личный вирд: Создай свой ежедневный вирд: утро / день / вечер — конкретные слова, количество, привязка к намазам.",
-        "🤝 Передача знания: Передай один важный азкар близкому человеку. Объясни смысл, не просто слова."
+        "📔 *Полная мухасаба:* Три этапа ежедневно: утром — намерение, днём — присутствие, вечером — отчёт. Письменно. 7 дней.",
+        "📖 *Углублённо:* Прочитай главу о мухасабе в «Ихья 'улюм ад-дин» аль-Газали. Какие из трёх этапов ты уже практикуешь?",
+        "🗒 *Дневник состояний:* Записывай не только что делал, но и в каком *состоянии* делал — присутствие или автопилот?",
+        "🤝 *Передай дальше:* Объясни одному человеку концепцию «три вопроса перед сном». Почему это важнее, чем утренняя мотивация?"
       ]
     },
     {
       "I": [
-        "📝 Три изменения: Запиши 3 изменения, которые ты заметил в себе за 6 недель. Даже самые маленькие считаются.",
-        "🎯 Выбери одно: Из пяти практик (ният, Фаджр, тауба, сабр, зикр) выбери одну, которую продолжишь делать каждый день.",
-        "📖 Коран: Прочитай Суру Аль-Инширах (94:1-8) полностью — как благодарность Аллаху за пройденный путь.",
-        "✍️ Одно намерение: Напиши одно намерение (ният) на следующий месяц. Одна фраза."
+        "📝 *Три изменения:* Запиши 3 изменения, которые ты заметил в себе за 6 недель. Даже самые маленькие считаются.",
+        "🎯 *Выбери одно:* Из пяти практик (намерение, утро, ритм, внимание, вечерний отчёт) выбери одну, которую продолжишь делать каждый день.",
+        "📖 *Коран:* Прочитай Суру Аль-Инширах (94:1-8) полностью — как благодарность Аллаху за пройденный путь.",
+        "✍️ *Одно намерение:* Напиши одно намерение (ният) на следующий месяц. Одна фраза."
       ],
       "II": [
-        "🕌 Расписание дня: Составь своё расписание дня на основе 5 намазов — блоки между ними: что делаю? Намазы — это столбы, между которыми ты планируешь жизнь.",
-        "📖 Коран: Прочитай Суру Ар-Ра'д, аят 11 (13:11) — «Аллах не изменит положение людей, пока они сами не изменят то, что в их душах».",
-        "📋 Три привычки: Выбери 3 привычки из курса. Запиши, как ты будешь их поддерживать дальше. Конкретно: когда, где, сколько.",
-        "📬 Письмо себе будущему: Напиши письмо себе, которое откроешь через 6 месяцев. Каким хочешь быть? Поставь напоминание."
+        "🕌 *Расписание ритма:* Составь своё расписание на основе 5 намазов — блоки между ними. Это система, которую ты строил на 3-й неделе. Продолжай её.",
+        "📖 *Коран:* Прочитай Суру Ар-Ра'д, аят 11 (13:11) — «Аллах не изменит положение людей, пока они сами не изменят то, что в их душах».",
+        "📋 *Три привычки:* Выбери 3 привычки из курса. Запиши, как ты будешь их поддерживать дальше. Конкретно: когда, где, сколько.",
+        "📬 *Письмо себе будущему:* Напиши письмо себе, которое откроешь через 6 месяцев. Каким хочешь быть? Поставь напоминание."
       ],
       "III": [
-        "📖 Углублённое изучение: Изучи Суру Фуссилат, аят 30 (41:30) — о том, что ангелы нисходят к стойким.",
-        "📖 Хадис об истикама: Прочитай хадис Суфьяна ас-Сакафи (Сахих Муслим №38) и тафсир к нему. Что значит «быть стойким»?",
-        "📊 Мини-отчёт: Напиши для себя: что изменилось за 6 недель? что было самым трудным? что было самым ценным? что возьму с собой?",
-        "🤝 Передача пользы: Поделись одним главным инсайтом из этих 6 недель с кем-то близким. Расскажи свою историю."
+        "📖 *Углублённое изучение:* Изучи Суру Фуссилат, аят 30 (41:30) — о том, что ангелы нисходят к стойким.",
+        "📖 *Хадис об истикама:* Прочитай хадис Суфьяна ас-Сакафи (Сахих Муслим №38) и тафсир к нему. Что значит «быть стойким»?",
+        "📊 *Мини-отчёт:* Напиши для себя: что изменилось за 6 недель? что было самым трудным? что было самым ценным? что возьму с собой?",
+        "🤝 *Передача пользы:* Поделись одним главным инсайтом из этих 6 недель с кем-то близким. Расскажи свою историю."
       ]
     }
   ],
@@ -2386,49 +2416,49 @@ const PROGRAM_CONTENT = {
     {
       "hadith": "«Поистине, дела оцениваются только по намерениям, и каждому человеку — лишь то, что он намеревался обрести» — Сахих аль-Бухари №1, Сахих Муслим №1907",
       "text": {
-        "I": "Давай начнём с честного вопроса. Как обычно проходит твой день?\n\nСкорее всего — так. Будильник. Сразу телефон. Дорога. Работа, где ты тушишь один пожар за другим. Дом. Усталость. Сон. И снова по кругу — день за днём, месяц за месяцем.\n\nА вечером иногда приходит странное чувство: ты выжат как лимон, но внутри пусто. Будто весь день куда-то бежал, а зачем — непонятно. Будто жизнь идёт, а ты в ней пассажир, а не водитель.\n\nЕсли тебе это знакомо — ты не один. Так живёт большинство людей. Это называется жизнь на автопилоте. И из неё есть выход.\n\nЯ покажу тебе один приём. Он очень простой. Занимает 3 секунды. Не нужно ни особых знаний, ни подготовки.\n\nВот он.\n\nПеред тем как переключиться на новое дело — взять телефон, сесть за еду, зайти в офис, вернуться домой — остановись всего на 3 секунды. И задай себе один вопрос:\n\n«Ради чего я это делаю?»\n\nВсё. Просто вопрос. Тебе не нужно знать идеальный ответ. Ты просто начинаешь замечать — что тобой движет прямо сейчас. И уже это меняет очень много.\n\nУ этого приёма есть имя. В нашей религии это называется ният — намерение. И чтобы делать ният, не нужно быть «идеальным мусульманином». Ният можно делать в той жизни, которая у тебя есть прямо сейчас.\n\nТвой первый шаг: сегодня сделай эту трёхсекундную паузу 3 раза — утром, днём и вечером. Перед делом останови себя и спроси: «Ради чего?»",
-        "II": "Представь двух людей. Оба встают рано. Оба работают по десять часов. Оба устают, оба содержат семью. Со стороны их дни — как две капли воды.\n\nНо есть тихая разница, которая меняет всё.\n\nПервый просто прожил день — получил усталость и зарплату. Второй прожил тот же самый день — но каждый его час был наполнен смыслом и записан как доброе дело. Не потому что он делал что-то другое. А потому что он делал то же самое — с ниятом.\n\nЭто и есть сила намерения. Один маленький разворот сердца перед делом — и обычный день превращается в нечто большее.\n\nПророк ﷺ сказал слова, которые мы все слышали, но мало кто использует как инструмент: «Дела оцениваются только по намерениям».\n\n→ Ты едешь на работу. Обычная мысль: «надо, ипотека, куда деваться». Это просто тяжесть.\n→ С ниятом: «Я иду работать, чтобы честно, халяльным путём обеспечить свою семью». И вот уже эта дорога — не повинность, а доброе дело.\n\n→ Ты помогаешь коллеге. Обычная мысль: «ладно, помогу».\n→ С ниятом: «Я помогаю человеку, облегчаю ему трудность». И обычная мелочь становится добром.\n\nОдно действие — два разных мира. В первом ты просто потратил час. Во втором — наполнил его.\n\nИнструмент недели — «3 секунды»:\nПеред каждым переключением дел замри на три секунды и тихо, в сердце, скажи:\n«О Аллах, я делаю это ради Тебя. Помоги мне сделать это хорошо».\n\nОдин разворот сердца — и день уже другой.",
-        "III": "Этот короткий хадис о намерениях учёные считали бездонным. Имам аш-Шафи'и (да помилует его Аллах) сказал, что его смысл входит в семьдесят глав исламского знания. Имам Ахмад ибн Ханбаль (да помилует его Аллах) называл его одним из трёх хадисов, на которых стоит весь Ислам.\n\nПочему такое внимание к простому, казалось бы, намерению? Потому что у намерения есть глубина, которую стоит увидеть.\n\nНамерение бывает чистым — когда ты делаешь дело ради Аллаха. А бывает с примесью — когда в глубине сердца ты хочешь, чтобы люди увидели, оценили, похвалили.\n\nУ искренности есть тихий вор. Он не крадёт само дело — он крадёт его ценность изнутри. Ты совершаешь хороший поступок, но половина сердца смотрит не на Аллаха, а на то, «как это выглядит со стороны». Учёные называли это скрытой опасностью, и даже праведники всю жизнь её остерегались.\n\nИмам Малик ибн Анас (да помилует его Аллах) передавал слова мудрых:\n«Стремящийся к Вечной жизни скрывает свои благие дела так же усердно, как другой скрывает дурные».\n\nВ этом есть особая красота. Сделать добро — и никому не сказать. Чтобы об этом знал только Аллах.\n\nПрактика недели — «Тайное дело»:\nСделай на этой неделе одно по-настоящему значимое доброе дело так, чтобы об этом не узнал никто. Не друзья, не семья. Только Аллах.\n\nЭто может быть: помощь нуждающемуся через посредника, тихая поддержка человека, которому трудно, доброе дело, которое ты обычно совершил бы «при свидетелях», — но сделанное в полной тайне.\n\nЭто не лишение. Это сила — спокойная победа над той частью себя, что всегда ждёт признания."
+        "I": "Давай начнём с честного вопроса. Как обычно проходит твой день?\n\nСкорее всего — так. Будильник. Сразу телефон. Дорога. Работа, где ты тушишь один пожар за другим. Дом. Усталость. Сон. И снова по кругу — день за днём, месяц за месяцем.\n\nА вечером иногда приходит странное чувство: ты выжат как лимон, но внутри пусто. Будто весь день куда-то бежал, а зачем — непонятно. Будто жизнь идёт, а ты в ней пассажир, а не водитель.\n\nЕсли тебе это знакомо — ты не один. Так живёт большинство людей. Это называется *жизнь на автопилоте*. И из неё есть выход.\n\nЯ покажу тебе один приём. Он очень простой. Занимает *3 секунды*. Не нужно ни особых знаний, ни подготовки.\n\nВот он.\n\nПеред тем как переключиться на новое дело — взять телефон, сесть за еду, зайти в офис, вернуться домой — остановись всего на 3 секунды. И задай себе один вопрос:\n\n*«Ради чего я это делаю?»*\n\nВсё. Просто вопрос. Тебе не нужно знать идеальный ответ. Ты просто начинаешь *замечать* — что тобой движет прямо сейчас. И уже это меняет очень много.\n\nУ этого приёма есть имя. В нашей религии это называется *ният* — намерение. И чтобы делать ният, не нужно быть «идеальным мусульманином или мусульманкой». Ният можно делать в той жизни, которая у тебя есть прямо сейчас.\n\n*Твой первый шаг:* сегодня сделай эту трёхсекундную паузу *3 раза* — утром, днём и вечером. Перед делом останови себя и спроси: «Ради чего?»",
+        "II": "Представь двух людей. Оба встают рано. Оба работают по десять часов. Оба устают, оба содержат семью. Со стороны их дни — как две капли воды.\n\nНо есть тихая разница, которая меняет всё.\n\nПервый просто прожил день — получил усталость и зарплату. Второй прожил *тот же самый день* — но каждый его час был наполнен смыслом и записан как доброе дело. Не потому что он делал что-то другое. А потому что он делал то же самое — *с ниятом*.\n\nЭто и есть сила намерения. Один маленький разворот сердца перед делом — и обычный день превращается в нечто большее.\n\nПророк ﷺ сказал слова, которые мы все слышали, но мало кто использует как *инструмент*: «Дела оцениваются только по намерениям».\n\n→ Ты едешь на работу. Обычная мысль: «надо, ипотека, куда деваться». Это просто тяжесть.\n→ *С ниятом:* «Я иду работать, чтобы честно, халяльным путём обеспечить свою семью». И вот уже эта дорога — не повинность, а доброе дело.\n\n→ Ты помогаешь коллеге. Обычная мысль: «ладно, помогу».\n→ *С ниятом:* «Я помогаю человеку, облегчаю ему трудность». И обычная мелочь становится добром.\n\nОдно действие — два разных мира. В первом ты просто потратил час. Во втором — наполнил его.\n\n*Инструмент недели — «3 секунды»:*\nПеред каждым переключением дел замри на три секунды и тихо, в сердце, скажи:\n«О Аллах, я делаю это ради Тебя. Помоги мне сделать это хорошо».\n\nОдин разворот сердца — и день уже другой.",
+        "III": "Этот короткий хадис о намерениях учёные считали бездонным. Имам аш-Шафи'и (да помилует его Аллах) сказал, что его смысл входит в *семьдесят глав* исламского знания. Имам Ахмад ибн Ханбаль (да помилует его Аллах) называл его одним из трёх хадисов, на которых стоит весь Ислам.\n\nПочему такое внимание к простому, казалось бы, намерению? Потому что у намерения есть глубина, которую стоит увидеть.\n\nНамерение бывает *чистым* — когда ты делаешь дело ради Аллаха. А бывает с *примесью* — когда в глубине сердца ты хочешь, чтобы люди увидели, оценили, похвалили.\n\nУ искренности есть тихий вор. Он не крадёт само дело — он крадёт его *ценность изнутри*. Ты совершаешь хороший поступок, но половина сердца смотрит не на Аллаха, а на то, «как это выглядит со стороны». Учёные называли это скрытой опасностью, и даже праведники всю жизнь её остерегались.\n\nИмам Малик ибн Анас (да помилует его Аллах) передавал слова мудрых:\n*«Стремящийся к Вечной жизни скрывает свои благие дела так же усердно, как другой скрывает дурные».*\n\nВ этом есть особая красота. Сделать добро — и *никому не сказать*. Чтобы об этом знал только Аллах.\n\n*Практика недели — «Тайное дело»:*\nСделай на этой неделе одно по-настоящему *значимое* доброе дело так, чтобы об этом *не узнал никто*. Не друзья, не семья. Только Аллах.\n\nЭто может быть: помощь нуждающемуся через посредника, тихая поддержка человека, которому трудно, доброе дело, которое ты обычно совершил бы «при свидетелях», — но сделанное в полной тайне.\n\nЭто не лишение. Это *сила* — спокойная победа над той частью себя, что всегда ждёт признания."
       }
     },
     {
       "hadith": "«О Аллах, даруй благодать (баракат) моей общине в её раннем утре» — Сунан Абу Дауда №2606, Сунан ат-Тирмизи №1212",
       "text": {
-        "I": "Ответь себе честно: что ты делаешь первым делом, когда открываешь глаза утром?\n\nЕсли как у большинства — берёшь телефон. И за пять минут в твою голову уже хлынули чужие новости, чужие проблемы, чужие мнения. День ещё не начался — а ты уже немного устал. Твоё внимание, твоя свежесть, твоя энергия — уже немного растрачены, ещё до того, как ты встал с кровати.\n\nА теперь представь другое утро.\n\nТы проснулся. Тишина. Никаких уведомлений. Просто ты и наступающий день. Ты встаёшь, пьёшь воды, умываешься прохладной водой. Одна спокойная мысль: «Альхамдулиллях — хвала Аллаху, что я проснулся. Я жив. У меня есть новый день».\n\nЭто утро принадлежит тебе. Не рекламе. Не новостным лентам. Не тем, кто пишет тебе в шесть утра. Тебе.\n\nЭта неделя называется «Фаджр». И, может быть, ты не молишься Фаджр. Может быть, не молишься совсем. Это нормально — здесь нет осуждения.\n\nЯ прошу об одном, и это по силам каждому: завтра утром, до того как возьмёшь телефон, просто посиди в тишине 5 минут. Сядь на край кровати. Сделай несколько спокойных вдохов. И хотя бы раз произнеси: «Альхамдулиллях» — хвала Аллаху.\n\nОдин маленький шаг. Посмотри, как от него изменится твоё утро.",
-        "II": "Есть простое правило, проверенное тысячами людей: кто владеет своим утром — владеет своим днём.\n\nПодумай, как большинство начинает день — в режиме реакции. Первым делом отвечают на сообщения, решают чужие срочные вопросы, реагируют на уведомления. Они с первой минуты отдают руль своего дня другим людям.\n\nА можно начать день в режиме намерения — когда ты сам, спокойно, задал тон, сам выбрал, на чём твой фокус. Это разница между капитаном корабля и пассажиром.\n\nИ вот здесь — про Фаджр. Рассветная молитва в Исламе — это не просто обязанность из списка. Это естественный якорь всего дня, поставленный в самом его начале. Тот, кто встаёт с Фаджром, автоматически оказывается капитаном: его утро началось со спокойствия и обращения к Создателю, а не с чужого шума.\n\nИнструмент недели — «Утренний якорь»:\nВыбери одно действие и делай его каждое утро до того, как возьмёшь телефон. Выбирай честно — то, что тебе по силам сегодня:\n• Стакан воды и пять минут тишины с мыслью «Альхамдулиллях».\n• Дуа пробуждения: «Альхамдулилляхи-ллязи ахьяна...».\n• Если ты уже готов — два ракаата Фаджр-намаза.\n\nНе важно, с какой ступени ты начинаешь. Важно, чтобы это было одно действие, каждое утро, семь дней подряд. Так рождается привычка.",
-        "III": "Вернись к хадису этой недели. Пророк ﷺ просил у Аллаха особую благодать для раннего утра своей общины. Он не просто советовал рано вставать — он молил Аллаха вложить в это время баракат.\n\nБаракат — это благодать; это когда в малом времени или малом деле Аллах помещает много блага. Часа, прожитого с баракатом, хватает на то, на что без баракта не хватило бы и трёх.\n\nИ этот баракат сильнее всего — на рассвете.\n\nАллах Всевышний говорит в Коране:\n«...и [читай] Коран на рассвете, ибо чтение Корана на рассвете — засвидетельствовано [ангелами]»\n— Сура 17 «Аль-Исра», аят 78\n\nДля того, кто уже крепко стоит на Фаджре, есть ступень ещё выше — Тахаджуд, добровольная молитва в последнюю треть ночи, когда мир спит. Пророк ﷺ передал, что в это время Господь обращается к Своим рабам: «Кто взывает ко Мне — чтобы Я ответил ему? Кто просит у Меня — чтобы Я дал ему?» (Сахих аль-Бухари №1145).\n\nЕсли ты на этой ступени — попробуй один раз за неделю встать за час до Фаджра, совершить всего два неспешных ракаата и попросить Аллаха своими словами о том, что тревожит сердце. Многие говорят, что после этого будто внутри зажигают свет.\n\nА если ты пока не здесь — это совершенно нормально. Каждая ступень в своё время. Сегодня твоя ступень — пять минут тишины и «Альхамдулиллях». И это уже движение."
+        "I": "Ответь себе честно: что ты делаешь первым делом, когда открываешь глаза утром?\n\nЕсли как у большинства — берёшь телефон. И за пять минут в твою голову уже хлынули чужие новости, чужие проблемы, чужие мнения. День ещё не начался — а ты уже немного устал. Твоё внимание, твоя свежесть, твоя энергия — уже немного растрачены, ещё до того, как ты встал с кровати.\n\nА теперь представь другое утро.\n\nТы проснулся. Тишина. Никаких уведомлений. Просто ты и наступающий день. Ты встаёшь, пьёшь воды, умываешься прохладной водой. Одна спокойная мысль: «Альхамдулиллях — хвала Аллаху, что я проснулся. Я жив. У меня есть новый день».\n\nЭто утро принадлежит *тебе*. Не рекламе. Не новостным лентам. Не тем, кто пишет тебе в шесть утра. Тебе.\n\nЭта неделя называется «Утренняя молитва (Фаджр)». И, может быть, ты не молишься утреннюю молитву (Фаджр). Может быть, не молишься совсем. Это нормально — здесь нет осуждения.\n\nЯ прошу об одном, и это по силам каждому: завтра утром, *до того как возьмёшь телефон*, просто посиди в тишине *5 минут*. Сядь на край кровати. Сделай несколько спокойных вдохов. И хотя бы раз произнеси: *«Альхамдулиллях»* — хвала Аллаху.\n\nОдин маленький шаг. Посмотри, как от него изменится твоё утро.",
+        "II": "Есть простое правило, проверенное тысячами людей: *кто владеет своим утром — владеет своим днём.*\n\nПодумай, как большинство начинает день — в *режиме реакции*. Первым делом отвечают на сообщения, решают чужие срочные вопросы, реагируют на уведомления. Они с первой минуты отдают руль своего дня другим людям.\n\nА можно начать день в *режиме намерения* — когда ты сам, спокойно, задал тон, сам выбрал, на чём твой фокус. Это разница между капитаном корабля и пассажиром.\n\nИ вот здесь — про утреннюю молитву (Фаджр). Рассветная молитва в Исламе — это не просто обязанность из списка. Это *естественный якорь* всего дня, поставленный в самом его начале. Тот, кто встаёт с утренней молитвой (Фаджр), автоматически оказывается капитаном: его утро началось со спокойствия и обращения к Создателю, а не с чужого шума.\n\n*Инструмент недели — «Утренний якорь»:*\nВыбери одно действие и делай его каждое утро *до того, как возьмёшь телефон*. Выбирай честно — то, что тебе по силам сегодня:\n• Стакан воды и пять минут тишины с мыслью «Альхамдулиллях».\n• Дуа пробуждения: «Альхамдулилляхи-ллязи ахьяна...».\n• Если ты уже готов — два ракаата утреннего намаза (Фаджр).\n\nНе важно, с какой ступени ты начинаешь. Важно, чтобы это было одно действие, каждое утро, семь дней подряд. Так рождается привычка.",
+        "III": "Вернись к хадису этой недели. Пророк ﷺ *просил у Аллаха особую благодать для раннего утра* своей общины. Он не просто советовал рано вставать — он молил Аллаха вложить в это время *баракат*.\n\nБаракат — это благодать; это когда в малом времени или малом деле Аллах помещает много блага. Часа, прожитого с баракатом, хватает на то, на что без баракта не хватило бы и трёх.\n\nИ этот баракат сильнее всего — на рассвете.\n\nАллах Всевышний говорит в Коране:\n*«...и [читай] Коран на рассвете, ибо чтение Корана на рассвете — засвидетельствовано [ангелами]»*\n— Сура 17 «Аль-Исра», аят 78\n\nДля того, кто уже крепко совершает утреннюю молитву (Фаджр), есть ступень ещё выше — *Тахаджуд*, добровольная молитва в последнюю треть ночи, когда мир спит. Пророк ﷺ передал, что в это время Господь обращается к Своим рабам: *«Кто взывает ко Мне — чтобы Я ответил ему? Кто просит у Меня — чтобы Я дал ему?»* (Сахих аль-Бухари №1145).\n\nЕсли ты на этой ступени — попробуй один раз за неделю встать за час до утренней молитвы (Фаджр), совершить всего два неспешных ракаата и попросить Аллаха своими словами о том, что тревожит сердце. Многие говорят, что после этого будто внутри зажигают свет.\n\nА если ты пока не здесь — это совершенно нормально. Каждая ступень в своё время. Сегодня твоя ступень — пять минут тишины и «Альхамдулиллях». И это уже движение."
       }
     },
     {
-      "hadith": "«Скажи: \"О рабы Мои, которые преступили против самих себя, не отчаивайтесь в милости Аллаха! Поистине, Аллах прощает грехи полностью\"» — Сура 39 «Аз-Зумар», аят 53",
+      "hadith": "«Поистине, молитва предписана верующим в определённое время» — Сура 4 «Ан-Ниса», аят 103",
       "text": {
-        "I": "У каждого человека есть то, что он носит с собой из прошлого.\n\nКакая-то ошибка, которая всплывает в памяти поздно ночью. Сделанное, о чём до сих пор стыдно. И — у очень многих — тихий голос внутри, который говорит:\n\n«Я давно хочу стать ближе. Начать молиться, измениться. Но кого я обманываю — я не такой человек. Я слишком далеко зашёл. Для меня уже поздно».\n\nЕсли этот голос тебе знаком — остановись и прочитай следующие строки медленно.\n\nЭтот голос лжёт тебе.\n\nДверь к Аллаху не закрыта для тебя. Она не закрыта ни для кого — никогда, ни при каких твоих ошибках. Более того: Аллах не просто открыл эту дверь — Он радуется, когда раб к ней возвращается.\n\nПосмотри на хадис этой недели — на то, к кому обращается Аллах. «О рабы Мои, которые преступили против самих себя» — то есть к тем, кто ошибался, и ошибался много. И как Он их называет? «Рабы Мои». Не «чужие», не «отвергнутые» — Мои. И говорит им одно: не отчаивайтесь.\n\nТо, что освобождает от груза прошлого, называется одним словом — тауба. Тауба буквально означает возвращение. Просто разворот. Шаг обратно — к Тому, Кто всё это время ждал.\n\nТвой первый шаг:\nСегодня вечером, перед сном, в темноте, скажи своими словами:\n«О Аллах, прости меня. Я хочу быть ближе к Тебе. Помоги мне».\n\nВсё. Этого достаточно для начала. Дверь открыта — тебе нужно лишь тихо постучать.",
-        "II": "Вот что удивит тебя. Пророк ﷺ — человек, которому были прощены все ошибки, которому обещан Рай, — просил у Аллаха прощения более семидесяти раз в день.\n\n«Клянусь Аллахом, поистине, я прошу у Аллаха прощения и каюсь перед Ним более семидесяти раз в день»\n— Сахих аль-Бухари №6307\n\nЗачем человеку без грехов — семьдесят раз в день?\n\nПотому что тауба — это не только про ошибки. Это про связь. Каждый раз, когда ты произносишь «Астагфируллах», ты на мгновение поворачиваешься к Нему. Это не отчёт о провинностях — это тихое касание, разговор, возвращение.\n\nТауба — это гигиена сердца. Как ты умываешь лицо по утрам. Ты ведь не чувствуешь унижения, умываясь, — ты просто очищаешься и чувствуешь свежесть. Истигфар — это то же самое, только для сердца. Никакого стыда. Просто чистота.\n\nИ посмотри, что Аллах связывает с этой простой привычкой:\n«Просите прощения у вашего Господа — ведь Он Всепрощающий. Он пошлёт вам с неба обильные дожди, поддержит вас имуществом и детьми, взрастит для вас сады и проложит реки»\n— Сура 71 «Нух», аяты 10–12\n\nИмам аш-Шафи'и (да помилует его Аллах) сказал:\n«Кто желает, чтобы Аллах облегчил его дела и раскрыл его затруднения, — пусть много просит прощения».\n\nИнструмент недели — «Утренний истигфар»:\nКаждое утро выдели 3 минуты на истигфар. Произноси «Астагфируллах» медленно — хотя бы 33 раза. Семь дней — и ты заметишь, как меняется состояние сердца. Оно становится легче.",
-        "III": "Для тех, кто готов пойти глубже, — о том, как устроена тауба в её полноте.\n\nУчёные говорят о трёх условиях искреннего покаяния:\n\n1. Оставить ошибку сейчас — не «с понедельника», а в тот момент, когда ты это осознал.\n\n2. Искренне пожалеть о содеянном — сердцем, не напоказ.\n\n3. Твёрдо вознамериться не возвращаться к этому. И даже если потом, по слабости, оступишься — это не отменяет той таубы; главное, чтобы в момент покаяния решение было честным.\n\nА если ошибка связана с правом другого человека — добавляется четвёртое: вернуть это право или попросить прощения у человека. Взял чужое — верни. Обидел словом — попроси прощения. Это согласное мнение всех четырёх имамов.\n\nВысшая форма — тауба насух, искреннее покаяние:\n«О верующие! Кайтесь перед Аллахом искренним покаянием» — Сура 66 «Ат-Тахрим», аят 8\n\nУчёные объясняют: тауба насух — это покаяние, после которого сердце меняется настолько, что человек не возвращается к ошибке не потому, что не может, а потому, что больше не хочет.\n\nПрактика недели — «Вечерняя мухасаба»:\nКаждый вечер выдели 10 минут на тихий самоотчёт. Ответь себе на три вопроса:\n1. Где сегодня было присутствие — в каком деле я по-настоящему помнил об Аллахе?\n2. Где была небрежность — где я провёл время на автопилоте?\n3. Что я завтра сделаю иначе?\n\nПиши не для кого-то — для себя. Без самобичевания, но и без оправданий."
+        "I": "Скорее всего, твой день выглядит примерно так.\n\nПроснулся — сразу телефон. Потом дела, срочные и несрочные, вперемешку. В середине дня ощущение, что ты уже устал, хотя ничего толком не успел. Вечером — усталость и непонятное чувство, что день прошёл впустую.\n\nЭто не лень. Это *отсутствие ритма*.\n\nКогда у дня нет структуры — он управляет тобой, не ты им. Ты реагируешь на то, что приходит. Вместо того, чтобы выбирать, куда двигаться.\n\nЕсть простое решение. Не приложение, не сложная система. Просто *три якорные точки* в день.\n\nУтро (после пробуждения), середина дня, вечер (до сна).\n\nВ каждой точке — всего 2 минуты. Ты останавливаешься. Убираешь телефон. Делаешь три медленных вдоха. И задаёшь себе один вопрос:\n\n*«Что сейчас самое важное?»*\n\nНе список из десяти дел. Одно. Самое важное прямо сейчас.\n\nЭто якорь. Он возвращает тебя в твой день — а не в чужой поток уведомлений.\n\n*Попробуй сегодня:* три раза за день — утром, днём и вечером — остановись на 2 минуты. Без телефона. Три вдоха. Один вопрос. Посмотри, как это изменит ощущение дня.",
+        "II": "Посмотри на аят этой недели внимательно.\n\n«Молитва предписана верующим в *определённое время*».\n\nАллах не просто предписал молиться. Он предписал молиться *в конкретное время*. Пять раз в день — в точках, которые естественно делят сутки на части.\n\nЭто не случайно. Это архитектура дня.\n\nБольшинство людей планируют день от задачи к задаче: «сначала это, потом то, потом посмотрим». Мусульманин получил готовую структуру — *пять якорей*, которые делят день на блоки. Вопрос не «сколько у меня часов», а «что я успею между утренней молитвой (Фаджр) и Зухром? Между Зухром и Асром?»\n\nКогда ты строишь день вокруг намазов, а не вокруг задач — происходит важная вещь. Ты перестаёшь быть рабом расписания. Намаз становится не помехой делам, а *точкой сброса* — моментом, когда ты останавливаешься, обращаешься к Аллаху и заново выбираешь фокус.\n\nИмам Малик ибн Анас (да помилует его Аллах) никогда не пропускал намаз в джамаате на протяжении сорока лет. Он написал «Муватта» — один из главных сводов хадисов. Его жизнь была одной из самых продуктивных в истории уммы. И в основе — ритм.\n\n*Инструмент недели — «Блоки между намазами»:*\nВозьми листок или открой заметки. Напиши 5 намазов. В каждом блоке между ними — *одну* главную задачу. Не список. Одно. Делай это каждое утро в течение недели. К концу недели ты увидишь: структура дня стала другой.",
+        "III": "Ибн аль-Каййим аль-Джаузийя (да помилует его Аллах) написал в «Аль-Фава'ид»:\n\n*«Время — это твоя жизнь. А жизнь — это твой капитал. Через неё ты торгуешь, и прибыль или убыток — по ней».*\n\nПраведные предшественники понимали время не как ресурс, который нужно заполнить, а как *доверенное имущество*, за которое будет спрос.\n\nСреди них была традиция — структурировать каждый час дня намеренно. Не «посмотрим, что получится», а «это время — для изучения, это — для семьи, это — для работы».\n\nЭто называется «тартиб аль-вакт» — упорядочивание времени. Основа — намазы как якоря. Вокруг них — вся остальная жизнь.\n\nНо есть нечто тоньше. Ритм — это не только внешнее расписание. Это *внутренняя последовательность* состояний: сосредоточенность, отдых, присутствие, деятельность.\n\nИмам Абу Ханифа (да помилует его Аллах) говорил, что он не пропускал первый такбир в мечети сорок лет. Это не просто дисциплина — это *настройка* сердца на постоянную связь с Аллахом.\n\n*Задача этой недели:*\nСоставь своё личное «расписание ритма» — не список задач, а распорядок состояний.\n\nУтро (после утренней молитвы (Фаджр)): тишина, Коран, намерение на день.\nПервый блок: самая требующая концентрации работа.\nЗухр: остановка, намаз, короткий отдых.\nВторой блок: встречи, общение, второстепенные дела.\nАср: намаз, переключение.\nВечер: семья, без рабочих задач.\nИша: намаз, самоотчёт, подготовка ко сну.\n\nЗапиши это. Следуй 7 дней. Посмотри — что изменится в качестве дня."
       }
     },
     {
-      "hadith": "«Поистине, Аллах с терпеливыми» — Сура 2 «Аль-Бакара», аят 153",
+      "hadith": "«Не следуй тому, о чём у тебя нет знания. Поистине, слух, зрение и сердце — все они будут спрошены» — Сура 17 «Аль-Исра», аят 36",
       "text": {
-        "I": "Ты начинал что-то хорошее — и бросал. Может быть, не один раз. Обещал себе: «Буду читать Коран каждый день» — продержался неделю. «Брошу сладкое» — сорвался через три дня. «Перестану кричать на детей» — вчера опять накричал.\n\nИ потом думал: «Я просто слабый. У меня нет силы воли. Я никогда не изменюсь».\n\nСтоп. Это неправда.\n\nПроблема не в силе воли. Проблема в том, что никто не объяснил тебе одну простую вещь:\n\nПадать — это нормально. Ненормально — не вставать.\n\nСабр — это не «терпи и молчи, стиснув зубы». Это не покорность судьбе. Сабр — это продолжать, несмотря ни на что.\n\nУпал? — Встал.\nСорвался? — Продолжил.\nПропустил день? — Начал следующий.\nБез драмы. Без самобичевания. Просто — дальше.\n\nПророк ﷺ сказал:\n«Если ты совершил плохое — сразу же соверши хорошее, оно сотрёт его»\n— Муснад Ахмад №21354\n\nВидишь? Не «жди понедельника». Не «теперь всё пропало». А сразу — следующий шаг.\n\nПрактика для начинающих:\nСегодня, когда что-то пойдёт не так, не включай режим «теперь всё бессмысленно».\nПросто скажи себе одну фразу: «Следующий шаг».",
-        "II": "Аллах Всевышний говорит в Коране:\n«О верующие! Прибегайте к помощи терпения (сабр) и молитвы. Поистине, Аллах — с терпеливыми»\n— Сура 2 «Аль-Бакара», аят 153\n\nЗаметь: не «поможет терпеливым» — а «с терпеливыми». Рядом. В этот самый момент трудности.\n\nПочему мы бросаем начатое?\n\nВсе начинают с огнём в глазах. Первая неделя нового проекта, новой привычки — всё идеально. Вторая неделя — почти всё выполнено. Третья неделя — жизнь вмешалась: заболел, завалило на работе, гости приехали.\n\nИ тут человек делает выбор: либо тонет в самобичевании, либо тихо встаёт и продолжает.\n\nИмам Ахмад ибн Ханбаль (да помилует его Аллах) сказал:\n«Не бывает никакого продвижения [в знании и поклонении] без терпения, так же как не бывает никакого действия без искренности [намерения]».\n\nТерпение — это не характер, с которым рождаются. Это навык, который тренируют. Как мышца — чем больше нагрузка, тем сильнее становится.\n\nЧто такое истинный сабр?\n\nЭто не пассивность. Это активное продолжение несмотря на препятствия.\n\nИнструмент недели — «Правило следующего шага»:\nКогда сорвался, не спрашивай себя: «Почему я такой слабый?»\nЗадай один вопрос: «Какой один шаг я могу сделать прямо сейчас?»\n\nПропустил Фаджр? — Соверши Зухр вовремя.\nСорвался на крик? — Сделай истигфар и попроси прощения.\nСъел вредное? — Выпей воды и иди пройдись 10 минут.\n\nОдин шаг. Не исправление всего сразу. Просто один следующий правильный шаг.",
-        "III": "Учёные Ислама делили сабр на три вида. Это деление упоминается в книге Ибн аль-Каййима аль-Джаузийя «'Удда ас-сабирин»:\n\n1. Сабр в поклонении (ас-сабр 'аля ат-та'а)\nДелать поклонение, несмотря на тяжесть: вставать на Фаджр, когда хочется спать; поститься в жару; читать Коран, когда нет настроения.\n\n2. Сабр при бедствиях (ас-сабр 'аля аль-баля)\nНе впадать в отчаяние при болезни, потере, испытании. Говорить: «Инна лиллахи ва инна иляйхи раджи'ун» — Сура 2, аят 156.\n\n3. Сабр от грехов (ас-сабр 'ан аль-ма'аси)\nУдерживаться от греха, несмотря на соблазн. Это самый тяжёлый вид сабра, потому что он постоянный.\n\nИмам Ибн аль-Каййим говорит: третий вид сабра — самый трудный для нафса, потому что нафс желает греха, и ты должен постоянно его удерживать.\n\n«Поистине, терпеливым будет дано их вознаграждение сполна, без счёта»\n— Сура 39 «Аз-Зумар», аят 10\n\nБез счёта — не взвешивается, не измеряется. Награда, которую невозможно представить.\n\nЗадача этой недели:\nНайди одну ситуацию в своей жизни, где ты сейчас «терпишь через силу».\n\nПереосмысли её через сабр аль-мухтасиб — терпение с осознанием, что Аллах видит и вознаградит. Напиши ответ: как изменится твоё отношение, твои действия, твоё сердце?"
+        "I": "Средний человек проверяет телефон 96 раз в день. Это раз в 10 минут.\n\nПодумай об этом. Каждые 10 минут — прерывание. Каждые 10 минут — чужие новости, чужие мнения, чужие проблемы врываются в твой день.\n\nТы не плохой человек. Телефон устроен так, чтобы ты не мог оторваться. Инженеры крупнейших компаний буквально конкурируют за твоё внимание. Это их работа — сделать так, чтобы ты не мог остановиться.\n\nНо вот что важно: *твоё внимание — это твоя жизнь*. Куда направлено твоё внимание — туда идёт твоя энергия, твоё время, твои силы.\n\nХорошая новость: чтобы вернуть контроль, не нужно удалять соцсети. Не нужно подвигов. Нужны два простых правила.\n\n*Правило 1:* Утро без телефона. Первые 20 минут после пробуждения — без экрана. Ты уже это пробовал на второй неделе. Продолжай.\n\n*Правило 2:* Еда без телефона. Один приём пищи в день — без экрана. Просто ты и еда. Или ты и семья.\n\nДва правила. Начни с них. Это уже возвращение контроля.",
+        "II": "Аллах Всевышний говорит:\n*«Не следуй тому, о чём у тебя нет знания. Поистине, слух, зрение и сердце — все они будут спрошены»*\n— Сура 17 «Аль-Исра», аят 36\n\nВдумайся. Слух. Зрение. Сердце. Будут спрошены.\n\nКаждый ролик, который ты досмотрел без причины. Каждый спор в комментариях. Каждый час в ленте — всё это расходование ресурса внимания, за который будет спрос.\n\nЭто не значит, что телефон — харам. Это значит, что *бездумное использование* — это трата того, что тебе доверено.\n\nЕсть исследование: каждое прерывание (уведомление, взгляд на телефон) требует в среднем 23 минуты, чтобы полностью вернуться к работе. Если ты проверяешь телефон 30 раз в день — ты можешь быть в постоянном рассеянии весь день.\n\nИмам Ибн аль-Каййим (да помилует его Аллах) писал в «Аль-Фава'ид»:\n*«Сердце подобно зеркалу. Если оно заполнено посторонним — в нём нет места для отражения истины. Пустое сердце — не слабость. Это готовность».*\n\n*Инструмент недели — «Окна для телефона»:*\nВместо того чтобы проверять телефон постоянно — выдели *три конкретных времени*: утром (после утреннего ритуала), днём (в обеденный перерыв) и вечером.\n\nВ остальное время — телефон перевёрнут экраном вниз или в другой комнате.\n\nСемь дней. Посмотри, сколько времени и энергии вернётся к тебе.",
+        "III": "Имам аль-Газали (да помилует его Аллах) в «Ихья 'улюм ад-дин» писал о «тафриг аль-кальб» — освобождении сердца. Он говорил: сердце похоже на сосуд. Если сосуд наполнен до краёв — в него ничего нового не войдёт.\n\nКогда сердце постоянно занято чужим шумом — новостями, мнениями, спорами в интернете — в нём не остаётся пространства для зикра, для размышления, для слышания Аллаха.\n\nУчёные говорили о «хальва» — уединении. Это не только духовная практика отшельников. Это *регулярное создание тишины* для того, чтобы сердце могло дышать.\n\nКонцепция современная и исламская одновременно: *глубокое внимание — это мышца*. Если её не тренировать — она слабеет. Каждое прерывание — это атрофия.\n\nПророк ﷺ уединялся в пещере Хира до пророчества — месяцами. Это была тренировка присутствия, внимания, глубины мышления.\n\nИмам Малик ибн Анас (да помилует его Аллах) перед тем как дать фетву, иногда долго молчал и думал. Он не торопился. Это называется «тааммуль» — вдумчивость.\n\n*Задача этой недели:*\nВведи ежедневную практику «тишины» — 20 минут без любых экранов и звуков.\n\nМожно читать Коран. Можно просто сидеть с мыслями. Можно делать зикр.\n\nЭто не потеря времени. Это *восстановление способности думать глубоко*. Именно из этой тишины рождаются лучшие решения, лучшие идеи, лучшие намерения."
       }
     },
     {
-      "hadith": "«Поистине, в поминании Аллаха успокаиваются сердца» — Сура 13 «Ар-Ра'д», аят 28",
+      "hadith": "«О те, которые уверовали! Бойтесь Аллаха, и пусть каждая душа посмотрит, что она уготовала на завтра» — Сура 59 «Аль-Хашр», аят 18",
       "text": {
-        "I": "Замечал ли ты, что иногда день идёт легко — всё получается, настроение хорошее, даже пробки не бесят? А иногда — всё раздражает, всё не так, внутри какая-то пустота?\n\nИ дело не в том, что произошло. Дело в том — помнил ли ты об Аллахе или нет.\n\nАллах Всевышний говорит в Коране:\n«Те, которые уверовали, и сердца которых успокаиваются при поминании Аллаха. О да! Ведь поминанием Аллаха успокаиваются сердца!»\n— Сура 13 «Ар-Ра'д», аят 28\n\nЗикр (поминание Аллаха) — это не только молитва в мечети, не только чтение Корана.\n\nЗикр — это когда ты видишь красивый закат и говоришь: «СубханАллах».\nКогда съел вкусную еду — «АльхамдулиЛлях».\nКогда что-то получилось — «МашаАллах».\n\nТри слова. Они уже есть в твоей памяти — ты их слышал с детства. На этой неделе просто начни их произносить осознанно.\n\nПрактика для начинающих:\nВыбери один зикр-якорь на эту неделю. Например:\n\n«АльхамдулиЛлях» каждый раз, когда пьёшь воду.\n\nВсё. Больше ничего. Просто это одно.\nТы пьёшь воду несколько раз в день. Каждый раз — пауза, вдох, «АльхамдулиЛлях».\nЧерез неделю это станет автоматическим.",
-        "II": "Пророк ﷺ сказал:\n«Поминайте Аллаха так много, что люди скажут: \"Он сумасшедший\"»\n— Муснад Ахмад №17301, Сунан Абу Дауда №1500\n\nЗикр — это не дополнительная практика раз в неделю. Это воздух. Это фон жизни. Это как дыхание — постоянное.\n\nАллах Всевышний говорит:\n«О верующие! Поминайте Аллаха многократным поминанием»\n— Сура 33 «Аль-Ахзаб», аяты 41-42\n\nНо при этом Он — Аль-Кариб (Близкий):\n«Мы ближе к нему, чем его яремная вена»\n— Сура 50 «Каф», аят 16\n\nЯремная вена — это вена на шее, одна из самых близких к сердцу частей тела. Аллах говорит: Я ближе к тебе, чем она. Ближе, чем твоя собственная кровь.\n\nПочему же мы так редко Его поминаем?\n\nПотому что живём на автопилоте. Зикр возвращает тебя в сейчас. В тот момент, когда ты говоришь «СубханАллах», ты здесь. Ты присутствуешь.\n\nИнструмент недели — «Зикр-якоря»:\nПривяжи конкретный азкар к конкретному повседневному действию:\n\n→ Выход из дома? — «Бисмиллях, таваккальту 'аляЛлах».\n→ Садишься за руль? — «СубханАллах».\n→ Ложишься спать? — «АльхамдулиЛлях аллязи ат'амана ва сакана».\n\nТри якоря. Семь дней. Зикр встраивается в жизнь без дополнительных усилий.",
-        "III": "Имам Малик ибн Анас (да помилует его Аллах) сказал:\n«Нет ничего лучше для сердца, чем зикр Аллаха — он лечит болезни [сердца] и прогоняет беды».\n\nЕсть состояние, которое выше обычного зикра. Оно называется мурокаба (наблюдение, присутствие перед Аллахом).\n\nМурокаба — это когда ты осознаёшь, что Аллах видит тебя в каждый момент. Не боишься этого — осознаёшь. И это осознание меняет всё.\n\nЭто высший уровень ихсана, о котором Пророк ﷺ сказал в знаменитом хадисе Джибриля:\n«Ихсан — это чтобы ты поклонялся Аллаху так, как будто ты видишь Его. А если ты не видишь Его, то [знай, что] Он видит тебя»\n— Сахих аль-Бухари №50, Сахих Муслим №8\n\nИмам Ахмад ибн Ханбаль (да помилует его Аллах) говорил:\n«Сердце не оживёт иначе, как через зикр [Аллаха]».\n\nПрактика недели — составь свой личный вирд:\n\nВирд должен быть реалистичным (делать каждый день даже в самый занятой день), конкретным (точные слова и количество) и структурированным (утро, день, вечер).\n\nПример:\n→ Утро (после Фаджра): Азкары утра + «СубханАллах ва бихамдих» × 100 + одна страница Корана.\n→ День: Один зикр-якорь при каждом переключении задач.\n→ Вечер (перед сном): Азкары вечера + «АстагфируЛлах» × 100 + мухасаба.\n\nЗапиши это. Повесь на стену. Следуй 7 дней не пропуская.\nПосле семи дней посмотри — как изменилось состояние сердца?"
+        "I": "Есть одна привычка, которая отличает людей, которые растут, от тех, кто топчется на месте.\n\nОни заканчивают день не просто «упав на диван», а задав себе три вопроса.\n\nТри вопроса. Пять минут. Не нужны приложения, блокноты, особые условия. Можно просто лечь в кровать и подумать перед сном.\n\n*Вопрос 1: За что я сегодня благодарен?*\nОдна вещь. Маленькая или большая — не важно. Просто вспомни что-то хорошее, что произошло сегодня.\n\n*Вопрос 2: Где я сегодня дал слабину?*\nНе для самобичевания. Просто честно: где было не так, как хотелось бы? Один момент.\n\n*Вопрос 3: Что завтра сделаю иначе?*\nОдно конкретное действие. Маленькое. Выполнимое.\n\nТри вопроса. Пять минут. Каждый вечер.\n\nЭто не духовная практика пяти звёзд. Это просто честный разговор с собой перед сном. И именно он — фундамент роста.",
+        "II": "Умар ибн аль-Хаттаб (да будет доволен им Аллах) сказал:\n*«Считайте себя прежде, чем будете посчитаны, и взвешивайте свои дела прежде, чем они будут взвешены для вас»*\n— Передано в «Китаб аз-Зухд» Ибн Мубарака\n\nОн говорил это своим сподвижникам — людям, которые уже были праведными. Потому что самоотчёт — это не признак слабости. Это инструмент роста.\n\nАллах Всевышний говорит в Коране:\n*«О те, которые уверовали! Бойтесь Аллаха, и пусть каждая душа посмотрит, что она уготовала на завтра»*\n— Сура 59 «Аль-Хашр», аят 18\n\n«Что уготовала на завтра» — не только про Ахира (загробную жизнь). Это про ежедневное движение вперёд. Что сегодняшний день дал завтрашнему тебе?\n\n*Структура вечернего отчёта — три шага:*\n\n→ *Благодарность* — назови три вещи, за которые благодарен Аллаху сегодня. Исследования показывают: регулярная благодарность буквально перестраивает мозг в сторону оптимизма и устойчивости.\n\n→ *Пробоина* — где сегодня была слабость? Один момент. Честно, без драмы.\n\n→ *Следующий шаг* — одно намерение на завтра. Конкретное. Маленькое. Выполнимое.\n\nЭти три шага занимают 5–7 минут. Делай их письменно — это в разы эффективнее, чем просто думать.",
+        "III": "Имам аль-Газали (да помилует его Аллах) в «Ихья 'улюм ад-дин» описал полную систему ежедневной мухасабы (самоотчёта) праведных предшественников. Она состоит из трёх этапов:\n\n*1. Мушарата (условие) — утром:*\nПеред началом дня ты заключаешь «договор» с самим собой: «Сегодня я намереваюсь делать [конкретно что]. Аллах свидетель».\n\n*2. Муракаба (наблюдение) — в течение дня:*\nТы остаёшься осознанным. Замечаешь, когда отклоняешься от намерения. Не ждёшь вечера чтобы «подвести итог» — ты присутствуешь прямо сейчас.\n\n*3. Мухасаба (отчёт) — вечером:*\nТы спрашиваешь себя: исполнил ли утреннее намерение? Где было присутствие, где — небрежность? И если было нарушение — тауба и новое намерение на завтра.\n\nАль-Газали пишет: *«Умный человек подобен купцу — он ежедневно проверяет свои счета. Кто не проверяет — тот может обнаружить банкротство, когда уже поздно».*\n\nЭто не метафора о бизнесе. Это метафора о жизни.\n\n*Задача этой недели:*\nВведи полную трёхэтапную мухасабу: утром — намерение, днём — присутствие, вечером — отчёт.\n\nВеди письменный дневник. Семь дней подряд. После семи дней посмотри — что изменилось в осознанности дня."
       }
     },
     {
       "hadith": "«Самое любимое дело перед Аллахом — постоянное, даже если оно малое» — Сахих аль-Бухари №6464, Сахих Муслим №782",
       "text": {
-        "I": "Шесть недель. Ты прошёл путь.\n\nТы попробовал остановиться и задать вопрос «Ради чего?»\nТы побыл в утренней тишине, до телефона.\nТы отпустил что-то из прошлого через таубу.\nТы не сломался, когда было трудно — продолжил через сабр.\nТы произнёс слова, которые давно знал, но не замечал — через зикр.\n\nЭто больше, чем кажется.\n\nТы сделал первые шаги. Малые, но настоящие. А Пророк ﷺ говорил:\n«Не пренебрегай ничем из благого, даже если это встретить брата с приветливым лицом»\n— Сахих Муслим №2626\n\nМалое и постоянное — лучше, чем большое и временное.\n\nЧто дальше?\n\nТеперь не нужно делать всё и сразу. Выбери одно — то, что зацепило больше всего. Ният? Фаджр? Истигфар? Зикр-якоря?\n\nПросто одно. И делай это каждый день.\n\nАллах Всевышний говорит:\n«Поистине, вместе с трудностью — облегчение. Поистине, вместе с трудностью — облегчение»\n— Сура 94 «Аль-Инширах», аяты 5-6\n\nДважды повторено. Одна трудность — два облегчения. Если ты продолжишь, Аллах обязательно облегчит.",
-        "II": "Пророк ﷺ сказал:\n«Самое любимое дело перед Аллахом — постоянное, даже если оно малое»\n— Сахих аль-Бухари №6464, Сахих Муслим №782\n\nШесть недель — это не финиш. Это проверка: что из этого стало системой, а что ещё нет?\n\n• Ният как привычка — есть?\n• Утро без телефона — удерживаешь?\n• Регулярный истигфар — делаешь?\n• Зикр-якоря — работают?\n\nСистема — это не когда легко. Система — это твоё поведение в самый трудный день.\n\nКогда устал. Когда не хочется. Когда всё валится из рук. Если в этот день ты всё равно сделал свой минимум — у тебя есть система.\n\nАллах Всевышний говорит:\n«Поистине, Аллах не изменит положение людей, пока они сами не изменят то, что в их душах»\n— Сура 13 «Ар-Ра'д», аят 11\n\nИзменение начинается внутри. Потом оно проявляется снаружи.\n\nВАКТ — это фундамент. IQ Barakah — это здание. В IQ Barakah мы пойдём глубже: психология изменений, архитектура привычек, семья, деньги, бизнес и служение, миссия и наследие. Ты готов?",
-        "III": "Истикама (постоянство на прямом пути) — это то, о чём Пророк ﷺ сказал:\n\n«Скажи: \"Я уверовал в Аллаха\" — а затем будь стойким (истаким)»\n— Сахих Муслим №38\n\nНе «стань идеальным». Будь стойким — продолжай движение.\n\nШесть недель ВАКТ — это был аудит фундамента:\n• Ният ✅ • Фаджр ✅ • Тауба ✅ • Сабр ✅ • Зикр ✅\n\nТы знаешь теперь, где у тебя слабые места. Ты знаешь, что работает.\n\nИмам аш-Шафи'и (да помилует его Аллах) сказал:\n«Желай для людей того же, что желаешь для себя — и ты будешь справедливым. Не позволяй себе того, что не позволяешь другому — иначе ты лицемер».\n\nАллах Всевышний говорит:\n«Поистине, к тем, которые сказали: \"Наш Господь — Аллах\", а потом были стойкими — нисходят ангелы: \"Не бойтесь и не печальтесь, и радуйтесь Раю, который вам обещан!\"»\n— Сура 41 «Фуссилат», аят 30\n\nСказали — и были стойкими. Два действия. Слова подкреплены делами.\n\nВ IQ Barakah мы выйдем на уровень глубины и передачи:\nТафсир, акыда, семья как проект, наследие и садака джария, лидерство в Умме.\n\nТы готов не просто расти сам — но становиться источником роста для других.\n\nДобро пожаловать на следующий уровень."
+        "I": "Шесть недель. Ты прошёл путь.\n\nТы попробовал остановиться и задать вопрос «Ради чего?» — это было намерение.\nТы побыл в утренней тишине, до телефона — это было утро.\nТы построил ритм дня вокруг намазов, а не вокруг хаоса — это был ритм.\nТы остановил поток уведомлений и вернул своё внимание — это было внимание.\nТы завершал дни честным вопросом к себе — это был вечерний отчёт.\n\n*Это больше, чем кажется.*\n\nТы сделал первые шаги. Малые, но *настоящие*. А Пророк ﷺ говорил:\n*«Не пренебрегай ничем из благого, даже если это встретить брата с приветливым лицом»*\n— Сахих Муслим №2626\n\nМалое и постоянное — лучше, чем большое и временное.\n\n*Что дальше?*\n\nТеперь не нужно делать всё и сразу. Выбери *одно* — то, что зацепило больше всего. Ният? Утренний ритуал? Ритм дня? Три вопроса вечером?\n\nПросто *одно*. И делай это каждый день.\n\nАллах Всевышний говорит:\n*«Поистине, вместе с трудностью — облегчение. Поистине, вместе с трудностью — облегчение»*\n— Сура 94 «Аль-Инширах», аяты 5-6\n\nДважды повторено. Одна трудность — два облегчения. Если ты продолжишь, Аллах обязательно облегчит.",
+        "II": "Пророк ﷺ сказал:\n*«Самое любимое дело перед Аллахом — постоянное, даже если оно малое»*\n— Сахих аль-Бухари №6464, Сахих Муслим №782\n\nШесть недель — это не финиш. Это проверка: *что из этого стало системой, а что ещё нет?*\n\n• Ният как привычка — есть?\n• Утро без телефона — удерживаешь?\n• День вокруг намазов, а не хаоса — держишь ритм?\n• Внимание под контролем — меньше бездумного скролла?\n• Вечерний отчёт — делаешь хотя бы три вопроса?\n\nСистема — это не когда легко. *Система — это твоё поведение в самый трудный день.*\n\nКогда устал. Когда не хочется. Когда всё валится из рук. Если в этот день ты всё равно сделал свой *минимум* — у тебя есть система.\n\nАллах Всевышний говорит:\n*«Поистине, Аллах не изменит положение людей, пока они сами не изменят то, что в их душах»*\n— Сура 13 «Ар-Ра'д», аят 11\n\nИзменение начинается внутри. Потом оно проявляется снаружи.\n\nВАКТ — это фундамент. IQ Barakah — это здание. В IQ Barakah мы пойдём глубже: психология изменений, архитектура привычек, семья, деньги, бизнес и служение, миссия и наследие. Ты готов?",
+        "III": "*Истикама* (постоянство на прямом пути) — это то, о чём Пророк ﷺ сказал:\n\n*«Скажи: \"Я уверовал в Аллаха\" — а затем будь стойким (истаким)»*\n— Сахих Муслим №38\n\nНе «стань идеальным». *Будь стойким* — продолжай движение.\n\nШесть недель ВАКТ — это был *аудит фундамента*:\n• Намерение ✅ • Утро ✅ • Ритм ✅ • Внимание ✅ • Вечерний отчёт ✅\n\nТы знаешь теперь, где у тебя слабые места. Ты знаешь, что работает.\n\nИмам аш-Шафи'и (да помилует его Аллах) сказал:\n*«Желай для людей того же, что желаешь для себя — и ты будешь справедливым. Не позволяй себе того, что не позволяешь другому — иначе ты лицемер».*\n\nАллах Всевышний говорит:\n*«Поистине, к тем, которые сказали: \"Наш Господь — Аллах\", а потом были стойкими — нисходят ангелы: \"Не бойтесь и не печальтесь, и радуйтесь Раю, который вам обещан!\"»*\n— Сура 41 «Фуссилат», аят 30\n\n*Сказали* — и *были стойкими*. Два действия. Слова подкреплены делами.\n\nВ IQ Barakah мы выйдем на уровень глубины и *передачи*:\nТафсир, акыда, семья как проект, наследие и садака джария, лидерство в Умме.\n\nТы готов не просто расти сам — но становиться *источником роста* для других.\n\nДобро пожаловать на следующий уровень."
       }
     }
   ],
@@ -2444,7 +2474,7 @@ const PROGRAM_CONTENT = {
     {
       "hadith": "«Каждый ребёнок рождается на фитре (с чистой природой), и только его родители делают его иудеем, христианином или огнепоклонником» — Сахих аль-Бухари №1358, Сахих Муслим №2658",
       "text": {
-        "I": "Сколько раз ты пробовал «начать новую жизнь»? С понедельника. С первого числа. С Рамадана. И снова скатывался обратно. Как будто невидимая резинка тянула тебя в старое болото.\n\nНе потому что ты слабый. Проблема в том, что ты пытался изменить ЧТО ты делаешь, не изменив КТО ты есть.\n\nПредставь двух людей, которым предлагают сигарету. Первый говорит: «Нет, я пытаюсь бросить» — он всё ещё считает себя курильщиком, который просто пытается вести себя иначе. Он страдает, терпит — и рано или поздно сорвётся. Второй говорит: «Нет, я не курю» — он уже стал другим. Для него сигарета — это чужеродный предмет.\n\nВ этом секрет всех великих изменений. Пока ты говоришь «Я ленивый, но пытаюсь быть продуктивным» — ты проиграешь. Лень — это твоя база.\n\nТы должен сказать: «Я — дисциплинированный мусульманин. А то, что я лежал на диване — это была ошибка, это был не я».\n\nПрактика: на этой неделе меняем «Я хочу» на «Я есть». Запиши три фразы: «Я — чтец Корана», «Я — источник спокойствия для семьи», «Я — дисциплинированный человек». И докажи это одним маленьким действием сегодня — хотя бы 2 минуты Корана. Этим действием ты говоришь мозгу: я не вру. Я действительно чтец.",
+        "I": "Сколько раз ты пробовал «начать новую жизнь»? С понедельника. С первого числа. С Рамадана. И снова скатывался обратно. Как будто невидимая резинка тянула тебя в старое болото.\n\nНе потому что ты слабый. Проблема в том, что ты пытался изменить ЧТО ты делаешь, не изменив КТО ты есть.\n\nПредставь двух людей, которым предлагают сигарету. Первый говорит: «Нет, я пытаюсь бросить» — он всё ещё считает себя курильщиком, который просто пытается вести себя иначе. Он страдает, терпит — и рано или поздно сорвётся. Второй говорит: «Нет, я не курю» — он уже стал другим. Для него сигарета — это чужеродный предмет.\n\nВ этом секрет всех великих изменений. Пока ты говоришь «Я ленивый, но пытаюсь быть продуктивным» — ты проиграешь. Лень — это твоя база.\n\nТы должен сказать: «Я — дисциплинированный мусульманин/мусульманка. А то, что я лежал/лежала на диване — это была ошибка, это был/была не я».\n\nПрактика: на этой неделе меняем «Я хочу» на «Я есть». Запиши три фразы: «Я — чтец Корана», «Я — источник спокойствия для семьи», «Я — дисциплинированный человек». И докажи это одним маленьким действием сегодня — хотя бы 2 минуты Корана. Этим действием ты говоришь мозгу: я не вру. Я действительно чтец.",
         "II": "Современные коучи говорят: «Придумай себе новую личность!» Ислам говорит другое: «Вспомни, кто ты есть на самом деле».\n\nАллах создал каждого из нас с Фитрой — чистой, встроенной программой. В твоей прошивке уже заложено стремление к Богу, к чистоте, к силе, к правде.\n\nАллах говорит: «Вот сказал твой Господь ангелам: \"Поистине, Я установлю на земле наместника (халифа)\"» — Сура 2, аят 30\n\nТы рождён быть Халифа — наместником Аллаха на земле. Грязь, лень, страхи, зависимости — это не ты. Это пыль, которая налипла на твоё зеркало за годы жизни в Дунья. Поэтому мы не «придумываем» новую личность. Мы возвращаемся домой. К своей изначальной природе.\n\nМетод «Голосование действием»: каждое твоё действие — это голос. Встал на Фаджр сразу → голос за новую личность. Пролистал ленту вместо работы → голос за старого нафса. Тебе не нужно победить 100:0. Нужно набрать большинство.\n\nИнструмент недели — «Декларация + Доказательство»:\nШаг 1: три фразы «Я — ...» (не «Я буду», а «Я есть»).\nШаг 2: для каждой — одно маленькое действие сегодня, которое доказывает новую идентичность.",
         "III": "Фитра — это не просто психологическая концепция. Это фундаментальная истина Ислама.\n\nАллах говорит: «Обрати свой лик к религии, [будучи] ханифом, — к фитре Аллаха, согласно которой Он сотворил людей. Нет изменения в творении Аллаха. Это — правильная религия» — Сура 30 «Ар-Рум», аят 30\n\nЧто это значит практически? Когда ты встаёшь на Тахаджуд — это не подвиг. Это норма для твоей души. Когда ты ведёшь бизнес честно — это не героизм. Это естественное состояние мусульманина. Перестань считать грех своей сутью. Твоя суть — это Свет (Нур).\n\nТри слоя идентичности:\n\nСлой 1 — Внешняя идентичность: то, как тебя видят люди (отец, предприниматель). Меняется в зависимости от контекста.\n\nСлой 2 — Психологическая идентичность (эго): «Я умный», «Я слабый». Формируется опытом и убеждениями.\n\nСлой 3 — Духовная идентичность (фитра): кем ты создан Аллахом — раб Аллаха, носитель Его Света, наместник на земле. Это не меняется. Это вечная правда о тебе.\n\nПрактика: каждое утро после Фаджра, 5 минут. Сядь в тишине. Произнеси: «О Аллах, Ты создал меня с чистой фитрой. Помоги мне вернуться к себе настоящему». Затем визуализация — представь себя таким, каким тебя создал Аллах: сильным, мудрым, щедрым, терпеливым. Удерживай образ 2–3 минуты. Затем одно действие в течение дня, соответствующее этой фитре."
       }
@@ -2633,50 +2663,272 @@ const PROGRAM_CONTENT = {
 }
 
 
-// --- data/vakt_summaries.js ---
-// Vyzhimki (preview summaries) for ВАКТ lessons in the Mini App
-// Structure: LESSON_SUMMARIES[level][weekIndex (0-based)][skill ('I'|'II'|'III')]
-// Source: Vyzhimki_VAKT.md
-
+// --- data/summaries.js ---
+// AUTO-GENERATED — lesson summaries for Mini App
 const LESSON_SUMMARIES = {
-  'А': [
-    // Неделя 1 — Ният · тайный разговор
+  "А": [
     {
-      'I':  'Будильник, телефон, дорога, работа-пожары, дом, усталость, сон — и снова по кругу. Так живёт почти каждый, и это не лень, а жизнь на автопилоте. Хорошая новость: из неё есть выход — через одну простую привычку, которая занимает три секунды. На этой неделе ты её и поставишь — и день снова станет твоим.',
-      'II': 'Представь два дня у одного и того же человека. В одном он просто прожил их — функции выполнены, и только. В другом — те же дела, но каждое начато с тихого разворота сердца, и весь день пошёл в копилку перед Аллахом. Этот разворот называется ният. На этой неделе ты учишься делать его на автомате — и обычный день перестаёт быть пустым.',
-      'III': 'Имамы называли короткий хадис о намерениях бездонным — аш-Шафи\'и говорил, что его смысл входит в семьдесят глав знания. И есть тонкость: у искренности есть тихий вор, который крадёт не само дело, а его ценность изнутри. На этой неделе ты идёшь туда, где свидетель только Один — и самое незаметное дело начинает весить больше показных.',
+      "I": "Будильник, телефон, дорога, работа-пожары, дом, усталость, сон — и снова по кругу. Так живёт почти каждый, и это не лень, а жизнь на автопилоте. Хорошая новость: из неё есть выход — через одну простую привычку, которая занимает три секунды. На этой неделе ты её и поставишь — и день снова станет твоим.",
+      "II": "Представь два дня у одного и того же человека. В одном он просто прожил их — функции выполнены, и только. В другом — те же дела, но каждое начато с тихого разворота сердца, и весь день пошёл в копилку перед Аллахом. Этот разворот называется ният. На этой неделе ты учишься делать его на автомате — и обычный день перестаёт быть пустым.",
+      "III": "Имамы называли короткий хадис о намерениях бездонным — аш-Шафи'и говорил, что его смысл входит в семьдесят глав знания. И есть тонкость: у искренности есть тихий вор, который крадёт не само дело, а его ценность изнутри. На этой неделе ты идёшь туда, где свидетель только Один — и самое незаметное дело начинает весить больше показных."
     },
-    // Неделя 2 — Утро · якорь дня
     {
-      'I':  'Что первое ты делаешь, проснувшись? Если как у большинства — берёшь телефон, и день уже сломан: чужие новости, чужая тревога, твоя свежесть растрачена. Здесь нет осуждения, если ты пока не молишься Фаджр — никто не давит. На этой неделе ты сделаешь одно: пять минут тишины до экрана. И увидишь, как меняется тон всего дня.',
-      'II': 'Кто владеет утром — владеет днём. Большинство начинает день в режиме реакции — отвечая на чужие сообщения, проверяя чужие повестки. Можно иначе: задать тон самому, спокойно, ещё до того, как мир постучится. На этой неделе ты ставишь утренний якорь — одно действие, каждое утро, без телефона — и день перестаёт быть чужим.',
-      'III': 'Пророк ﷺ молил Аллаха о баракате именно для раннего утра своей общины. Учёные поколениями замечали: то, что начато на рассвете, идёт легче и приносит больше. Для готового — есть ступень выше: Тахаджуд, разговор с Аллахом, когда мир спит. На этой неделе ты пробуешь её — один раз — и видишь, как изнутри будто зажигают свет.',
+      "I": "Что первое ты делаешь, проснувшись? Если как у большинства — берёшь телефон, и день уже сломан: чужие новости, чужая тревога, твоя свежесть растрачена. Здесь нет осуждения, если ты пока не молишься Фаджр — никто не давит. На этой неделе ты сделаешь одно: пять минут тишины до экрана. И увидишь, как меняется тон всего дня.",
+      "II": "Кто владеет утром — владеет днём. Большинство начинает день в режиме реакции — отвечая на чужие сообщения, проверяя чужие повестки. Можно иначе: задать тон самому, спокойно, ещё до того, как мир постучится. На этой неделе ты ставишь утренний якорь — одно действие, каждое утро, без телефона — и день перестаёт быть чужим.",
+      "III": "Пророк ﷺ молил Аллаха о баракате именно для раннего утра своей общины. Учёные поколениями замечали: то, что начато на рассвете, идёт легче и приносит больше. Для готового — есть ступень выше: Тахаджуд, разговор с Аллахом, когда мир спит. На этой неделе ты пробуешь её — один раз — и видишь, как изнутри будто зажигают свет."
     },
-    // Неделя 3 — Ритм · планировать день вокруг ритма, а не хаоса
     {
-      'I':  'Проснулся — телефон, потом дела вперемешку, к обеду уже устал, вечером — ощущение, что день прошёл впустую. Это не лень. Это отсутствие ритма: когда нет структуры, день управляет тобой, а не ты им. На этой неделе ты ставишь три якорные паузы — утром, днём и вечером — и с одним простым вопросом возвращаешь руль к себе.',
-      'II': 'Аллах предписал молиться не просто «когда получится» — а в строго определённое время. Пять раз в день, пять естественных точек, которые делят сутки на блоки. Мусульманин получил готовую архитектуру дня — не «сколько у меня часов», а «что успею между Фаджром и Зухром». На этой неделе ты учишься планировать вокруг намазов — и намаз перестаёт быть помехой делам, а становится точкой сброса и перефокуса.',
-      'III': '«Время — это твоя жизнь, а жизнь — твой капитал» — написал Ибн аль-Каййим. Праведные предшественники понимали время как доверенное имущество: за каждый час будет спрос. На этой неделе ты составляешь своё личное расписание ритма — не список задач, а порядок состояний вокруг пяти намазов. Это не планировщик, это настройка сердца на постоянную связь с Аллахом.',
+      "I": "У каждого есть голос внутри, который говорит: «я давно хочу стать ближе — но я не такой человек, я слишком далеко зашёл». Брат — этот голос лжёт. Дверь не закрыта ни для кого, никогда. Ошибки конечны, милость Аллаха — нет. На этой неделе ты делаешь один тихий разворот — и груз, который ты носил годами, начинает уходить.",
+      "II": "Пророк ﷺ — человек без греха — просил у Аллаха прощения семьдесят раз в день. Зачем? Потому что истигфар — это не отчёт о провинностях, а тихое касание Аллаха. Это гигиена сердца, как умываешь лицо по утрам, — никакого стыда, просто чистота. На этой неделе ты ставишь утренний истигфар — три минуты, которые меняют состояние всего дня.",
+      "III": "Тауба насух — высшая форма покаяния, после которой сердце меняется настолько, что грех становится противен. Это уже не «не могу больше», а «не хочу больше». На этой неделе ты идёшь глубже — разбираешь три условия принятой таубы, закрываешь права людей, начинаешь вечернюю мухасабу. И открываешь путь возвращающихся — тех, кто держит сердце чистым каждый день."
     },
-    // Неделя 4 — Внимание · ослабить власть телефона и рассеивания
     {
-      'I':  'Средний человек проверяет телефон 96 раз в день — раз в 10 минут. Каждый раз — чужие новости, чужие мнения врываются в твой день, и ты даже не замечаешь, как теряешь себя. Телефон спроектирован так, чтобы ты не мог остановиться — это не твоя слабость, это чужой дизайн. На этой неделе два простых правила возвращают тебе утро и хотя бы один приём пищи — только твои.',
-      'II': '«Слух, зрение и сердце — все они будут спрошены» — говорит Аллах в Коране. Каждый бездумно досмотренный ролик, каждый час в ленте — это расход ресурса, за который будет спрос. При этом каждое уведомление требует 23 минуты, чтобы вернуться к прерванному делу. На этой неделе ты сужаешь проверку телефона до трёх окон в день — и смотришь, сколько времени и энергии вернётся.',
-      'III': 'Аль-Газали писал о «тафриг аль-кальб» — освобождении сердца: наполненный сосуд не принимает нового. Пророк ﷺ уединялся в пещере Хира месяцами — это была тренировка глубокого присутствия, которая сделала его готовым принять откровение. Глубокое внимание — это мышца: без тренировки атрофируется, с тренировкой — даёт качество мысли, которого не купишь. На этой неделе ты вводишь ежедневные 20 минут тишины — и обнаруживаешь, что лучшие решения рождаются именно там.',
+      "I": "Ты начинал хорошее — и бросал. Не один раз. И думал: «я просто слабый, у меня нет силы воли». Стоп — это неправда. Падать нормально, ненормально — не вставать. На этой неделе ты учишься одной фразе из двух слов, которая возвращает тебе руль в момент срыва.",
+      "II": "Аллах сказал: «Я с терпеливыми» — не «помогу», а с. Рядом, в самый момент трудности. Сабр — это не «стиснуть зубы», это активное продолжение, когда хочется остановиться. На этой неделе ты ставишь блоки фокуса по намазам и приучаешься делать понемногу, но без разрыва. Так строится то, что не сметается первым же тяжёлым днём.",
+      "III": "Учёные различают три вида сабра: в поклонении, при бедствиях и от грехов — и последний самый тяжёлый, потому что соблазн доступен всегда. Высшая ступень — сабр аль-мухтасиб, терпение с осознанием, что Аллах видит и вознаградит сполна. На этой неделе ты переосмысляешь одну свою трудность через эту оптику — и она начинает работать на тебя, а не против."
     },
-    // Неделя 5 — Вечерний отчёт · благодарность, пробоина, следующий шаг
     {
-      'I':  'Есть одна привычка, которая отличает растущих от топчущихся на месте: они заканчивают день не просто «упав на диван», а задав себе три вопроса. За что благодарен? Где дал слабину? Что сделаю иначе завтра? Пять минут, никаких приложений, можно прямо в кровати. На этой неделе ты это начинаешь — и день перестаёт утекать бесследно.',
-      'II': '«Считайте себя прежде, чем будете посчитаны» — говорил Умар ибн аль-Хаттаб своим сподвижникам, которые уже были праведными. Самоотчёт — не признак слабости, это инструмент роста. На этой неделе ты ставишь письменный вечерний отчёт в три строки: благодарность, пробоина, следующий шаг. Семь минут письменно работают в разы сильнее, чем просто думать.',
-      'III': 'Аль-Газали описал полную систему ежедневной мухасабы: утром — договор с собой (мушарата), днём — осознанное наблюдение (муракаба), вечером — честный отчёт (мухасаба). «Умный человек подобен купцу — он проверяет счета каждый день. Кто не проверяет — обнаружит банкротство, когда уже поздно». На этой неделе ты вводишь все три этапа — и впервые видишь свой день не как поток событий, а как осознанный путь.',
+      "I": "Заметь: бывают дни, когда внутри легко и ясно, а бывают — когда всё раздражает и пусто. Дело не в том, что произошло, а в том, помнил ли ты об Аллахе. «СубханАллах», «Альхамдулиллях», «МашаАллах» — эти слова уже в твоей памяти. На этой неделе ты ставишь один зикр-якорь — и обычное дело начинает наполнять, а не выматывать.",
+      "II": "Аллах ближе к тебе, чем твоя яремная вена — но ум занят прошлым и будущим, а Тот, Кто рядом, остаётся незамеченным. Зикр возвращает тебя в сейчас — в тот момент, где Он. На этой неделе ты привязываешь зикр к простым действиям — выход из дома, дорога, сон — и поминание Аллаха перестаёт быть «отдельным делом», а становится фоном жизни.",
+      "III": "Есть состояние выше обычного зикра — мурокаба, постоянное осознание, что Аллах видит тебя. Это вершина ихсана: поклоняться Аллаху так, как будто видишь Его. В этом состоянии не грешат на глазах у Того, Кого любят. На этой неделе ты составляешь свой личный вирд — постоянный порядок поклонения, столб шатра, без которого всё рассыпается."
     },
-    // Неделя 6 — Постоянство · закрепить систему и выбрать следующий уровень
     {
-      'I':  'Шесть недель пройдено. Ты остановился и спросил «ради чего?» — это было намерение. Побыл в утренней тишине до телефона — это было утро. Выстроил ритм вокруг намазов — это был ритм. Вернул своё внимание — это было внимание. Завершал дни честным вопросом — это был вечерний отчёт. На этой неделе ты выбираешь одно — то, что зацепило сильнее всего, — и делаешь это каждый день.',
-      'II': 'Система — это не когда легко. Система — это твоё поведение в самый трудный день: когда устал, когда не хочется, когда всё валится из рук. На этой неделе ты проверяешь: что из пяти практик уже работает само, а что ещё нужно держать осознанно. И впервые видишь честный итог — что стало частью тебя, а что ещё впереди.',
-      'III': '«Скажи: "Я уверовал в Аллаха" — а затем будь стойким» — истикама выше любых вспышек поклонения. Шесть недель — это был аудит фундамента: намерение, утро, ритм, внимание, вечерний отчёт. Ты знаешь теперь, где слабые места и что работает. На этой неделе ты не просто закрываешь курс — ты открываешь следующий уровень, где работа идёт уже не с расписанием, а с тем, кто ты есть.',
+      "I": "Шесть недель пройдено. Ты остановился и спросил «ради чего?», побыл в утренней тишине, отпустил груз через таубу, не сломался через сабр, вспомнил Аллаха через зикр. Это больше, чем кажется. На этой неделе ты выбираешь одно — то, что зацепило сильнее всего, — и делаешь это каждый день. Маленькое и постоянное лучше большого и временного.",
+      "II": "Система — это не когда легко. Система — это твоё поведение в самый трудный день. На этой неделе ты переводишь то, что выросло за шесть недель, в постоянные привычки — утренний блок, планирование, вечерний отчёт. И впервые видишь честный итог: что стало частью тебя, а что ещё нужно держать осознанно.",
+      "III": "«Я уверовал в Аллаха — и был стойким» — Пророк ﷺ дал в этих словах слово, после которого не нужно спрашивать никого. Истикама — стойкость на прямом пути — выше любых вспышек поклонения. На этой неделе ты подписываешь договор с собой: три ежедневных минимума и протокол отката. И впереди — следующий уровень, IQ Barakah, где работа идёт уже не с расписанием, а с тем, кто ты есть."
+    }
+  ],
+  "Б": [
+    {
+      "I": "Ты уже умеешь делать паузу и спрашивать «ради чего?» — это твой фундамент после ВАКТ. Теперь идём глубже: ният — это то, чем можно наполнить всю жизнь, не добавляя дел в расписание. Достаточно тихого «ради Аллаха» перед обычным делом — и тот же день записан совсем иначе. На этой неделе ты учишься делать это с тремя обычными делами — и обычное наполняется смыслом.",
+      "II": "У нията есть архитектура: куда ты направляешь дело и для кого. Большинство молится, не делая внутреннего намерения перед каждым ракаатом — и тогда форма есть, а суть утекает. На этой неделе ты разводишь намерение в важных точках дня — перед намазом, перед делом, перед сном. Нийя из приёма превращается в навык, а поклонение становится плотным.",
+      "III": "Ихляс — намерение чистоты ради Аллаха — у учёных описан как восхождение по ступеням: делать ради Него, делать и не ждать награды, делать так, что само дело и ты исчезаете перед Ним. У искренности есть тихий вор: даже намёк на «пусть увидят» опустошает дело изнутри. На этой неделе ты идёшь в тайное — одно значимое благо, о котором знает только Аллах. И там самое незаметное начинает весить больше показных."
     },
+    {
+      "I": "Сколько раз ты начинал новую жизнь — и срывался? И думал: «я не такой человек, я слабый». Но слабость — это не ты. Это пыль на зеркале, а под ней — твоя настоящая природа, которую Аллах вложил с рождения. Ислам зовёт её фитрой. На этой неделе ты возвращаешься к ней — и перемена перестаёт быть борьбой против себя.",
+      "II": "«Я пытаюсь бросить» и «я не делаю этого» — это две разные личности с двумя разными исходами. Привычки следуют не за целью, а за идентичностью: ты не дотягиваешься до целей, ты опускаешься до уровня того, кем себя считаешь. На этой неделе ты пишешь декларацию новой личности — пять утверждений в настоящем времени — и идентичность начинает работать на тебя, а не против.",
+      "III": "У тебя есть качества, которые ты считаешь «собой» — но многие пришли из детства, из того, что ты не выбирал. Фитра под ними — чище, и в ней уже зашито устремление к Аллаху. На этой неделе ты строишь карту: десять формирующих ситуаций → какое качество они оставили → и где это пыль на зеркале, а не ты. И с этим знанием идёшь в тазкию — очищение нафса, к которому Сам Аллах поклялся семью клятвами."
+    },
+    {
+      "I": "Можно иметь лучшие намерения — но если на столе сладкое, а Коран на верхней полке в чехле, среда победит силу воли. Каждый день. Бороться с собой «в лоб» — проигрышная стратегия: воля устаёт, среда работает круглые сутки. На этой неделе ты перестаёшь воевать с собой и перестраиваешь поле — делаешь полезное лёгким, а вредное трудным. И правильный выбор начинает происходить почти сам.",
+      "II": "Среда — это не только вещи, но и люди. Учёные различают три круга окружения: внутренний — кто формирует тебя сегодня, средний — кто влияет, внешний — фон. Если внутренний круг тянет вниз, ты тянешься с ним, даже не замечая. На этой неделе ты делаешь честный аудит — кто рядом, кого слушаешь, что в телефоне — и начинаешь сознательно строить три круга. Среда либо растит, либо медленно стачивает.",
+      "III": "Пророк ﷺ дал образ: дружба с праведным — как парфюмер, рядом с которым пропитываешься ароматом; дружба с дурным — как кузнец, от которого либо обожжёшься, либо пропахнешь дымом. На этой неделе ты делаешь полную перестройку — дом, цифровая среда, окружение — и ищешь одного человека выше себя в религии, рядом с которым станешь лучше. Без такого парфюмера в окружении путь медленнее в разы."
+    },
+    {
+      "I": "Когда ты в последний раз был полностью в одном деле — не «делал работу и поглядывал в телефон», а целиком? Большинство не вспомнит: мы живём везде понемногу и нигде целиком, и называем это многозадачностью. Это утечка — тратишь жизнь, но не проживаешь её. На этой неделе ты возвращаешь то, чему разучился: час в день в одном деле, без экрана. И заново чувствуешь, что значит «быть здесь».",
+      "II": "Есть скрытый закон: каждое переключение оставляет «хвост» внимания в предыдущем деле. К вечеру ты выжат не от объёма, а от сорока переключений. Аллах предупреждает не тех, кто не молится, а тех, кто молится небрежно — форма есть, сути нет. На этой неделе ты делишь день на блоки по намазам — глубокая работа, коммуникации, семья — и внутри блока не переключаешься. День сжимается, а сделано больше.",
+      "III": "Ихсан — высшая ступень религии: поклоняться Аллаху так, как будто видишь Его. Невозможно достичь этого с рассеянным умом — поэтому работа над фокусом это не «продуктивность», а подготовка сердца к встрече. На этой неделе ты делаешь тафаккур: 20 минут осознанного размышления каждый день — и учишься тому, чему не научит ничто: держать одну мысль глубоко, а не скользить по сотне."
+    },
+    {
+      "I": "Что первое ты видишь, открывая глаза? Экран. И за пять минут в твою голову уже хлынули чужие новости, чужая тревога — ты ещё не встал, а уже растрачен. Утро принадлежит не тебе, а ленте. На этой неделе ты делаешь одно: отодвигаешь первую встречу с экраном. И впервые за долгое время день начинается с тебя.",
+      "II": "Лента устроена как игральная кость: ты не знаешь, что выпадет, и потому не можешь остановиться. Это не слабость — это инженерия зависимости. Лекарство в исламе — таваккуль: «привяжи верблюда и уповай». На этой неделе ты пишешь утренний протокол офлайн и держишь первую половину дня свободной от ленты — освободившееся внимание не оставляешь пустым, заполняешь Кораном.",
+      "III": "Когда Ибрахима бросали в огонь, он был спокоен; когда Муса стоял у моря с войском фараона за спиной, он сказал «со мной — мой Господь». Это не «всё будет хорошо», это таваккуль на ином уровне. Цифровая тревога уходит не когда ты удалил приложения, а когда ты передал груз Тому, Кто способен его нести. На этой неделе ты заменяешь тягу взять телефон одной фразой — «Хасбияллаху ва ни'маль-вакиль» — и покой приходит не из экрана, а из упования."
+    },
+    {
+      "I": "Посмотри вокруг — на стол, на комнату, на телефон с тысячей непрочитанных. Это не «мелочь быта», это незаметный налог на твоё внимание, который ты платишь каждый день. Беспорядок снаружи и внутри питают друг друга. На этой неделе ты приводишь в порядок одно пространство — с ниятом, как подготовку к поклонению. И впервые видишь, как меняется состояние, когда вокруг чисто.",
+      "II": "«Очищение — половина веры», — сказал Пророк ﷺ. Половина. И есть закон: один незакрытый источник хаоса разрешает появиться следующему — беспорядок растёт сам, если ему позволить начало. На этой неделе ты ставишь два правила: вечером пространство возвращается в порядок, раз в неделю — ревизия. Утром просыпаешься не в хаос, а в порядок — и день начинается иначе.",
+      "III": "Тахара бывает двух видов: внешняя — тела, одежды, дома, и внутренняя — сердца от высокомерия, зависти, обиды. Внешнее очищение — это тренировка для внутреннего: рука, привыкшая чистить пространство, помогает сердцу чистить себя. На этой неделе ты выделяешь день тахары — гусль с намерением обновления, чистое пространство, цифровой ретрит и честный взгляд внутрь. И спрашиваешь сердце: что в нём нуждается в очищении сейчас."
+    },
+    {
+      "I": "Твоё тело — это не ты и не твоё имущество. Это аманат — доверенное Аллахом, и в Судный день спросят, как ты с ним обошёлся. Большинство вспоминает о теле, только когда оно ломается. На этой неделе ты возвращаешь долг: десять минут ходьбы в день, осознанно, с дуа о благополучии. Маленький первый шаг, который меняет состояние.",
+      "II": "Движение влияет не только на мышцы — оно прямо меняет работу мозга, ясность мысли, устойчивость к стрессу. Сунна это знала всегда: намаз — это движение пять раз в день. На этой неделе ты ставишь важные дела на пик своей энергии — обычно утро после Фаджра — и налаживаешь сон по сунне. Не «лучшее время» — лучшая версия тебя в этом времени.",
+      "III": "Пророк ﷺ сказал: «Есть две милости, которыми обделены многие — здоровье и свободное время». Обделены не значит «не имеют» — значит «имеют, но не используют». Здоровое тело — капитал, который большинство тратит впустую. На этой неделе ты переосмысляешь питание, движение и сон как аманат — и делаешь первую садака джария: рассказываешь одному человеку об инструменте, который тебя изменил."
+    },
+    {
+      "I": "Это последняя неделя Сезона 1. Перед тем как строить дальше, нужно сделать одно — разгрузить рюкзак, который ты носишь годами: старые ошибки, незакрытые истории, тихая вина. Тауба — не самобичевание, а возвращение, шаг назад к Аллаху. На этой неделе ты делаешь его — и впервые за долгое время становится легче.",
+      "II": "Многие не каются, потому что путают вину и стыд. Вина говорит: «я сделал плохо» — и ведёт к исправлению. Стыд говорит: «я плохой» — и ведёт к параличу. Шайтан хочет именно второго. На этой неделе ты делаешь письменную генеральную ревизию: что оставляешь навсегда, какие обиды отпускаешь ради Аллаха, и какое незакрытое дело наконец закроешь.",
+      "III": "Учёные дают три условия принятой таубы: оставить ошибку, искренне сожалеть, твёрдо решить не возвращаться. А если грех связан с правами людей — добавляется четвёртое: вернуть право. На этой неделе ты делаешь тауба насух — глубокое покаяние — и пишешь итоговое письмо Сезона 1: кем ты был четырнадцать недель назад и кем стал."
+    }
+  ],
+  "В": [
+    {
+      "I": "Большая часть твоего дня — это не выбор. Это автопилот. Ты не решаешь взять телефон, едва открыв глаза, — оно происходит само, потому что у каждой привычки есть свой спусковой крючок. Пока ты не видишь эти крючки, ими управляет кто-то другой. На этой неделе ты не меняешь поведение — ты учишься замечать, что его запускает.",
+      "II": "У любой привычки простое устройство: сигнал → действие → вознаграждение, замкнутые в кольцо. Бороться с привычкой «силой воли» бесполезно — ты вступаешь в бой, когда кольцо уже крутится. Перехватывать нужно на уровне сигнала. На этой неделе ты составляешь карту трёх своих худших привычек — что именно их запускает — и для каждого сигнала ставишь исламское противоядие.",
+      "III": "Аят недели — «не следуйте по стопам шайтана». Не прыжкам, а стопам: грех почти никогда не приходит сразу, он строится постепенно. И каждый повтор оставляет след в сердце — Пророк ﷺ говорил о чёрной точке, которая растёт с каждым возвратом. На этой неделе ты ведёшь полную карту сигналов и ставишь исламские противоядия. Это и есть великий джихад в действии."
+    },
+    {
+      "I": "Сколько раз ты начинал хорошее и бросал? «Буду читать Коран каждый день» — продержался неделю. Дело не в силе воли — а в том, что новая привычка пыталась выжить в пустоте, без опоры. Лучший якорь — намаз: «после Фаджра, не вставая, читаю одну страницу». На этой неделе ты привязываешь одну маленькую новую привычку к якорю — и впервые она держится.",
+      "II": "Это центральный закон всей программы: самое любимое Аллаху — постоянное, даже если оно малое. Не рывок, а ровный, негаснущий свет. Аллах уже расставил в твоём дне пять якорей — намазов. На этой неделе ты пристёгиваешь три новые привычки к этим якорям по формуле «после [намаз] я делаю [привычка]» — и ведёшь трекер, разрывать который жалко.",
+      "III": "Постоянство малого — это истикама в действии, и учёные ставили её выше яркой вспышки поклонения. Один процент кажется ничем, но не прекращающийся годами — перестраивает человека до неузнаваемости. На этой неделе ты собираешь свой личный вирд: реалистичный, конкретный, привязанный к пяти намазам — и держишь его семь дней без разрыва."
+    },
+    {
+      "I": "Ты борешься не с привычкой — ты борешься с корнем, из которого она растёт. Раздражительность, тяга, страх осуждения — у каждой реакции есть источник, и часто он не в сегодняшнем дне, а глубже. Если рубить листья — куст отрастает снова. На этой неделе ты делаешь честное наблюдение: три случая, когда тебя задело сильнее повода — и спрашиваешь, откуда эта реакция.",
+      "II": "То, что сильнее всего раздражает тебя в других, часто указывает на непроработанное в тебе. И «характер» — чаще всего заученный сценарий, который когда-то тебя защищал, а теперь включается сам. На этой неделе ты делаешь аудит пяти триггеров: что чувствую, где впервые, какова взрослая реакция.",
+      "III": "Аллах клянётся солнцем, луной, днём, ночью, небом, землёй и душой — семь клятв подряд — и выносит итог: «преуспел тот, кто очистил душу». Тазкия — работа не с поведением, а с тем, что под ним, и сделать её одной волей нельзя. Только с Аллахом. На этой неделе ты выбираешь один главный корень, описываешь его письменно и просишь Аллаха об очищении в каждом намазе."
+    },
+    {
+      "I": "Можно совершать намаз пять раз в день — и быть тяжёлым, обидчивым, резким. Это горькая правда: поклонение без ахляка — форма без сути, а на Весах нет ничего тяжелее благого нрава. И ещё одно: «я такой, вспыльчивый» — неправда. Нрав куётся. На этой неделе ты ловишь одну ситуацию в день, где сорвался бы — и не срываешься.",
+      "II": "Между тем, что тебя задело, и тем, как ты ответил, есть пространство — узкое, в доли секунды, но оно есть. И в этом пространстве твоя свобода. Сунна дала точный протокол: «Аузу биллях», сменить позу, молчание, омовение, только потом ответ. На этой неделе ты держишь планку — семь дней без крика дома.",
+      "III": "Почему благой нрав так тяжёл на Весах? Потому что это сумма десятков побед над нафсом, совершаемых незаметно, каждый день, без зрителей. А тысяча сдержанных резкостей ради Аллаха — этого не видит никто, кроме Него. На этой неделе ты делаешь то, что требует настоящей силы: спрашиваешь у близких честно — «каким вы видите мой нрав?» — и слушаешь без защиты."
+    },
+    {
+      "I": "Если у тебя есть люди, которые от тебя зависят — у тебя есть ответственность перед Аллахом за них. Многие воспринимают руководство как власть. Ислам разворачивает это: руководство — это аманат и отчёт. На этой неделе ты делаешь одно простое сильное действие: искренне, лично, конкретно благодаришь одного человека из своей команды.",
+      "II": "Хорошая команда работает не из страха, а из уважения и защищённости. Это устройство, которое Ислам заложил в само понятие справедливого руководителя: своевременная оплата, ясность задач, право голоса, защита достоинства. На этой неделе ты спрашиваешь людей прямо: «каков я как руководитель, что улучшить?» — и слушаешь без защиты.",
+      "III": "Справедливый руководитель — в числе тех, кого Аллах укроет в Своей тени в день, когда не будет иной тени. И обратное страшно: дуа притеснённого работника идёт напрямую к Аллаху — без преграды. Несправедливость к зависимому человеку — пробоина, через которую утекает весь баракат дела. На этой неделе ты пишешь свой устав справедливого руководителя."
+    },
+    {
+      "I": "Откуда берётся большая часть конфликтов — в деньгах, в делах, в семье? Не из злого умысла, а из тумана: «мы же договаривались» — «я понял по-другому». И вот удивительный факт: самый длинный аят во всём Коране — про долг и договор. На этой неделе ты делаешь одно конкретное дело: выполняешь одно обещание, которое давно откладывал.",
+      "II": "Большая часть конфликтов — это расхождение ожиданий, которое никто не проговорил вслух. Ясность — форма богобоязненности. Записанная договорённость лишает шайтана любимой лазейки и бережёт отношения. На этой неделе ты переводишь любую важную устную договорённость в письменную — и в делах, и в быту.",
+      "III": "То, что аят о долге — самый длинный в Книге Аллаха, не случайно. Это показывает, насколько в Исламе серьёзны права людей. И обратное: невыполненное обещание — это малая форма того, что Пророк ﷺ назвал признаком лицемера. На этой неделе ты делаешь полный аудит обязательств: закрыть, зафиксировать или честно пересмотреть."
+    },
+    {
+      "I": "Вот мысль, которая переворачивает отношение к деньгам: то, что у тебя есть, — не полностью твоё. Ты — управляющий, а Аллах — истинный Владелец, и в твоём имуществе есть прописанная Им доля других. И хадис переворачивает обычную арифметику: садака не уменьшает имущество. На этой неделе ты даёшь садака — и замечаешь, что внутри становится не пусто, а светло.",
+      "II": "Слово «закят» от корня, означающего и очищение, и рост. Закят одновременно очищает оставшееся имущество и взращивает его с баракатом. Имущество без доли бедных — это имущество с пробоиной. На этой неделе ты делаешь отдачу не случайным порывом, а системой: точный расчёт закята и постоянная регулярная садака — как первая статья, а не как остаток.",
+      "III": "Аллах в Коране описывает садака как заём, данный Самому Аллаху, и обещает вернуть умноженным. Пророк ﷺ открыл и другое: садака гасит грех, как вода гасит огонь, а в Судный день каждый человек будет в тени своей садаки. На этой неделе ты выстраиваешь свою систему отдачи на годы вперёд — закят, регулярная садака, садака внутри самого дела."
+    },
+    {
+      "I": "Ты держишь на плечах всё. Каждое дело, каждое решение, каждую мелочь — и называешь это ответственностью. Но загляни глубже: часто за этим стоит страх — «никто не сделает так, как я». Это «синдром Атланта», и у такого человека есть потолок — он сам. На этой неделе в одной ситуации, где обычно тянешь сам, ты просишь о помощи.",
+      "II": "«Синдром Атланта» — это, если дойти до корня, недостаток доверия: людям и, глубже, Аллаху. Когда ты не можешь отпустить, потому что «без меня развалится», — что это говорит о твоём таваккуле? На этой неделе ты делегируешь полностью одну задачу с правом решения и ошибки.",
+      "III": "В основе делегирования — таваккуль. «Хасбияллаху ва ни'маль-вакиль» — слова Ибрахима в огне. А шура — совет — это сунна: Аллах велел Самому Пророку ﷺ совещаться с людьми. На этой неделе ты делаешь честную проверку: пробуешь выйти из операционки на 2–3 дня и видишь, построил ли ты систему или всё ещё держишь небо в одиночку."
+    }
+  ],
+  "Г": [
+    {
+      "I": "Отношения с родителями — это ключи от Рая или закрытая дверь. И у почти каждого взрослого внутри есть непроработанный груз: что-то сжимается при звонке мамы, есть темы, которые обходишь. Это не «непочтительность» — это раны, которые не зажили. На этой неделе ты делаешь первый шаг — вынимаешь груз из тумана на свет. И с этого начинается возвращение.",
+      "II": "Аллах поставил добро к родителям сразу после таухида. Но как делать искреннее добро, когда внутри незажившая боль? На этой неделе ты делаешь два шага: инвентаризацию (факты отдельно, чувства отдельно) и переход в позицию взрослого — они растили тебя из своих ограниченных ран. Это не оправдание дурного — это выход из позиции жертвы.",
+      "III": "Сердцевина инструмента — для каждой тяжёлой ситуации найти, чему она тебя научила, что выковала. Это не «обесценивание боли» — это извлечь из раны дар, который Аллах в неё вложил. И тут же зеркало вперёд: корни твоих детей формируются сейчас, тобой. На этой неделе ты завершаешь все три шага письменно и делаешь дуа Ибрахима за родителей в каждом намазе."
+    },
+    {
+      "I": "Дом должен быть местом покоя — сакины. Не вторым фронтом, открывающимся после рабочего дня. Но покой не приходит сам — сакину строят. И мерило: Пророк ﷺ сказал «лучший из вас — тот, кто лучше к своей семье». Не на работе — дома. На этой неделе ты делаешь супруге что-то приятное без повода.",
+      "II": "Прочность дома держится не на редких больших жестах, а на постоянных маленьких знаках внимания. Это тот же закон постоянства малого из Сезона 2, перенесённый в брак. На этой неделе ты проводишь один вечер целиком без телефона — посвящённый супруге — и вводишь маленький ежедневный ритуал внимания.",
+      "III": "«Кто женился — тот завершил половину религии», — сказал Пророк ﷺ. Дом — это не «отдых от религии», это арена религии. Обычная семейная забота с ниятом становится поклонением. На этой неделе ты пишешь супруге письмо — за что именно ты благодарен, конкретно. Это слова, которые в быту почти не произносятся вслух."
+    },
+    {
+      "I": "Вот правда, которую важно принять без иллюзий: дети не делают того, что ты им говоришь. Дети делают то, что ты делаешь. Можно сто раз сказать «не сиди в телефоне» — держа телефон в руке. На этой неделе ты проводишь с ребёнком 20 минут полного присутствия — без телефона, в его игре, в его темпе.",
+      "II": "Есть закон: ребёнок повторяет то, что наблюдает. Главная стратегия тарбии проста и трудна: будь тем, что хочешь видеть в детях. На этой неделе ты делаешь зеркало — записываешь три качества, которые ребёнок усваивает от тебя прямо сейчас. Не те, что декларируешь, — те, что демонстрируешь.",
+      "III": "Праведный ребёнок — один из трёх вечных источников награды после смерти. Каждый раз, когда твой выросший праведный ребёнок совершит намаз, награда придёт и тебе, в могилу. Тарбия — посадка дерева, плоды которого ты соберёшь и после ухода. На этой неделе ты составляешь план тарбии для каждого ребёнка по карте Лукмана."
+    },
+    {
+      "I": "Ты — не одинокая точка. Ты — звено в цепи: за тобой род, перед тобой потомство. Хадис прям: кто желает расширения удела и продления срока — пусть держит связи с роднёй. У большинства они рвутся не от ссоры, а от небрежности. На этой неделе ты восстанавливаешь один контакт — без особого повода.",
+      "II": "«Рахим» — родственно имени Аллаха ар-Рахман. Пророк ﷺ передал, что Аллах сказал родственной связи: «кто поддерживает тебя — того поддержу Я». Поддерживая родню, ты держишься за связь, привязанную к Самому Милостивому. На этой неделе ты рисуешь карту своего рода и делаешь по одному шагу к каждой проблемной связи.",
+      "III": "Силат ар-рахим — это садака джария в форме отношений. Связь, которую ты держишь сегодня, переживёт тебя: твои дети увидят, как ты чтил родню, — и понесут это дальше. Так строится не семья на одно поколение, а род. На этой неделе ты делаешь дуа и садака за ушедших и укореняешь одну семейную традицию."
+    },
+    {
+      "I": "Что такое сила? Пророк ﷺ переопределил это слово: силён не тот, кто валит в борьбе, а тот, кто владеет собой в момент гнева. Это и есть зрелость — король без короны: достоинство, которое не зависит от внешней власти. На этой неделе ты держишь один день без грубых слов — полностью.",
+      "II": "В момент гнева эмоция на считаные секунды перехватывает управление у разума — потом сам удивляешься сказанному. Но у этой волны есть свойство: она спадает. И сунна дала точный протокол: «Аузу биллях», смена позы, молчание, омовение. На этой неделе ты применяешь полный протокол и держишь планку: семь дней без крика дома.",
+      "III": "Корень устойчивого покоя — рида, довольство предопределением Аллаха. Многие вспышки гнева — это спор с реальностью: «не должно было так быть». Зрелый человек принимает предопределённое — и потому в нём меньше топлива, из которого вспыхивает гнев. На этой неделе ты ловишь гнев-спор с реальностью и говоришь: «Кадаруллахи ва ма ша'а фа'аль»."
+    },
+    {
+      "I": "Представь два водоёма. Река отдаёт воду — и потому остаётся живой и чистой. Болото только принимает — и потому застаивается. Человек устроен так же: жизнь, замкнутая только на себя, медленно превращается в болото. На этой неделе ты совершаешь одно тайное доброе дело и не рассказываешь о нём никому, кроме Аллаха.",
+      "II": "Радость от служения — не тускнеет так, как радость от приобретённого. Ислам объяснял это всегда: рука дающего выше руки берущей. Баракат входит в жизнь через дверь отдачи, а не накопления. На этой неделе ты переходишь от случайной помощи к системе: выбираешь одного человека и помогаешь ему системно решить реальную трудность.",
+      "III": "Творения — это «семья Аллаха», и Пророк ﷺ сказал: «самый любимый Аллаху из них — тот, кто приносит больше пользы Его семье». Система служения, которая работает и без тебя, — это уже садака джария. На этой неделе ты делаешь шаг от разовой помощи к постоянному делу и делаешь первый шаг."
+    },
+    {
+      "I": "Однажды твоя жизнь закончится — и «счёт дел» закроется. Записывать новые дела станет нельзя. Кроме трёх вещей: непрерывная садака, знание, которым люди пользуются, и праведный ребёнок. Это открытый счёт, который не закрывается после смерти. На этой неделе ты пишешь миссию своей жизни одним предложением: для чего ты здесь.",
+      "II": "Человек без ответа на вопрос «зачем» ломается даже при полном внешнем достатке. Аллах дал общую миссию: «Я создал джиннов и людей только для того, чтобы они поклонялись Мне». А личная миссия — это твой уникальный способ её исполнить. На этой неделе ты определяешь своё «семечко» садака джария и делаешь реальный первый шаг.",
+      "III": "Три источника вечного счёта — это итог всего, чему ты учился. Праведный ребёнок — это весь Сезон 3 о семье. Знание — это служение и передача. Непрерывная садака — это твоя система отдачи. Ты всю программу открывал свой вечный счёт. На этой неделе ты формулируешь окончательную миссию и составляешь годовой план по календарю хиджры."
+    },
+    {
+      "I": "Тридцать недель. Шесть в ВАКТ, двадцать четыре в IQ Barakah. Ты прошёл путь. И теперь шайтан ждёт момента — шепчет: «программа пройдена, отдохни». Не верь этому шёпоту. Истикама — не финиш, а начало образа жизни. На этой неделе ты выбираешь одно — одну практику из всех тридцати недель — и решаешь: это я буду делать каждый день до конца жизни.",
+      "II": "За тридцать недель ты менял не действия — ты менял идентичность. И в этом разница между тем, что осыпется, и тем, что останется. «Я пытаюсь рано вставать» держится, пока есть мотивация. «Я тот, кто встаёт на Фаджр» — держится сам. На этой неделе ты составляешь и подписываешь договор истикамы: три ежедневных минимума и протокол отката.",
+      "III": "Круг замыкается. ВАКТ открывался сурой «Аль-Аср» — клятвой временем и приговором: человек в убытке. Заканчивается всё ею же — но теперь ты знаешь исключение наизусть: кроме тех, кто уверовал, делал праведное, заповедал истину и терпение. Тридцать недель ты строил себя в это исключение. Семнадцать раз в день, в каждом ракаате: «Веди нас прямым путём»."
+    }
   ]
+};
+
+
+// --- utils/crm_adapter.js ---
+// CRM Adapter — sends progress to crm.iq-barakah.ru/api/progress
+// Safe: reads only localStorage, never touches payments/secrets
+// Only fires when ?client_id=... is present in URL
+
+const CRM_URL = 'https://crm.iq-barakah.ru/api/progress'
+
+function _getCrmClientId() {
+  return new URLSearchParams(window.location.search).get('client_id') || null
+}
+
+function _computeRetentionRisk(streak, tasksDone, progress) {
+  if (streak === 0 && tasksDone === 0) return 'high'
+  if (streak <= 1 || progress < 35) return 'medium'
+  return 'low'
+}
+
+function _countTasksDone(level, weekInLevel, skill) {
+  if (!level || !weekInLevel) return 0
+  const key = 'iq_ptasks_' + level + '_w' + weekInLevel + '_' + (skill || 'I')
+  try {
+    const val = JSON.parse(localStorage.getItem(key) || '{}')
+    return Object.values(val).filter(Boolean).length
+  } catch(e) { return 0 }
+}
+
+function _countQuranPages() {
+  // Quran habit id = 'quran' — count days where it was checked
+  try {
+    const checked = JSON.parse(localStorage.getItem('iq_checked') || '{}')
+    return Object.values(checked).filter(day => day && day['quran']).length
+  } catch(e) { return 0 }
+}
+
+function crmSync(U, stats) {
+  const clientId = _getCrmClientId()
+  if (!clientId) return // QA-режим: client_id нет — только локальное сохранение
+
+  const today = todayKey()
+  const progress = U.currentWeek > 0 ? Math.round(confirmedCompletedSteps() / 30 * 100) : 0
+  const lessonsDone = Math.max(0, (U.currentWeek || 1) - 1)
+  const LEVEL_OFFSET = { А: 0, Б: 6, В: 14, Г: 22 }
+  const weekInLevel = U.level ? (U.currentWeek || 1) - (LEVEL_OFFSET[U.level] ?? 0) : 0
+  const tasksDone = _countTasksDone(U.level, weekInLevel, U.skill)
+  const quranPages = _countQuranPages()
+  const deeds = stats?.deeds || 0
+  const streak = stats?.streak || 0
+  const retentionRisk = _computeRetentionRisk(streak, tasksDone, progress)
+
+  const payload = {
+    clientId,
+    progress,
+    lessonsDone,
+    tasksDone,
+    quranPages,
+    deeds,
+    week: U.currentWeek || 0,
+    retentionRisk,
+    lastActivity: today,
+  }
+
+  fetch(CRM_URL, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+    .then(res => {
+      if (res.status === 201) {
+        _showCrmToast('✓ Сохранено')
+      } else if (res.status === 401 || res.status === 403) {
+        console.warn('[CRM] identity not linked — client_id:', clientId)
+      } else {
+        console.warn('[CRM] unexpected status:', res.status)
+      }
+    })
+    .catch(err => {
+      console.warn('[CRM] network error:', err.message)
+    })
+}
+
+function _showCrmToast(msg) {
+  let toast = document.getElementById('crm-toast')
+  if (!toast) {
+    toast = document.createElement('div')
+    toast.id = 'crm-toast'
+    toast.style.cssText = [
+      'position:fixed', 'bottom:calc(72px + env(safe-area-inset-bottom,0px))',
+      'left:50%', 'transform:translateX(-50%)',
+      'background:#1a3d1b', 'color:#fff',
+      'padding:8px 18px', 'border-radius:20px',
+      'font-size:13px', 'font-weight:600',
+      'z-index:9000', 'opacity:0',
+      'transition:opacity .3s ease',
+      'pointer-events:none', 'white-space:nowrap',
+    ].join(';')
+    document.body.appendChild(toast)
+  }
+  toast.textContent = msg
+  toast.style.opacity = '1'
+  clearTimeout(toast._timer)
+  toast._timer = setTimeout(() => { toast.style.opacity = '0' }, 2500)
 }
 
 
@@ -5694,6 +5946,10 @@ const TEXT = {
     goodDeeds: 'добрых дел',
     barakahPoints: 'баракат-баллов',
     goTo: 'Перейти',
+    getAppTitle: 'Веди трекер в приложении',
+    getAppSub: 'Не теряется среди чатов · напоминания · офлайн · без VPN',
+    addToHomeTitle: 'Добавить ярлык на главный экран',
+    addToHomeSub: 'Открывай миниапп одним касанием',
     dayTracker: 'Трекер дня',
     dayTrackerSub: 'Намаз, поминание Всевышнего, самоотчёт',
     currentLesson: 'Текущий урок',
@@ -5775,6 +6031,10 @@ const TEXT = {
     goodDeeds: 'good deeds',
     barakahPoints: 'barakah points',
     goTo: 'Go to',
+    getAppTitle: 'Track your habits in the app',
+    getAppSub: "Won't get lost among chats · reminders · offline · no VPN needed",
+    addToHomeTitle: 'Add to home screen',
+    addToHomeSub: 'Open the Mini App with one tap',
     dayTracker: 'Day tracker',
     dayTrackerSub: 'Prayer, adhkar, muhasabah',
     currentLesson: 'Current lesson',
@@ -5856,6 +6116,10 @@ const TEXT = {
     goodDeeds: 'أعمال صالحة',
     barakahPoints: 'نقاط البركة',
     goTo: 'انتقل إلى',
+    getAppTitle: 'تابع عاداتك في التطبيق',
+    getAppSub: 'لا يضيع بين المحادثات · تذكيرات · بدون إنترنت · بدون VPN',
+    addToHomeTitle: 'أضف اختصارًا إلى الشاشة الرئيسية',
+    addToHomeSub: 'افتح التطبيق المصغر بلمسة واحدة',
     dayTracker: 'متابعة اليوم',
     dayTrackerSub: 'الصلاة، الأذكار، المحاسبة',
     currentLesson: 'الدرس الحالي',
@@ -5937,6 +6201,10 @@ const TEXT = {
     goodDeeds: 'gute Taten',
     barakahPoints: 'Barakah-Punkte',
     goTo: 'Gehe zu',
+    getAppTitle: 'Verfolge deine Gewohnheiten in der App',
+    getAppSub: 'Geht nicht in Chats unter · Erinnerungen · offline · ohne VPN',
+    addToHomeTitle: 'Zum Startbildschirm hinzufügen',
+    addToHomeSub: 'Öffne die Mini App mit einem Tipp',
     dayTracker: 'Tages-Tracker',
     dayTrackerSub: 'Gebet, Adhkar, Muhasabah',
     currentLesson: 'Aktuelle Lektion',
@@ -6226,166 +6494,65 @@ function showToast(msg) {
   })
 }
 
-// ── Telegram home-screen shortcut ──────────────────────────────────────────
-const HOME_HINT_DISMISSED_KEY = 'home_shortcut_hint_dismissed'
-
-function initHomeScreenShortcut(completedSteps = 0) {
-  const avatar = document.getElementById('ava')
-  const installButton = document.getElementById('btn-add-home-screen')
-  const closeButton = document.getElementById('btn-close-profile')
-  const overlay = document.getElementById('ov-profile')
-
-  const openProfile = () => {
-    haptic()
-    openSheet('profile')
-    refreshHomeScreenStatus()
-  }
-
-  avatar?.addEventListener('click', openProfile)
-  closeButton?.addEventListener('click', () => closeSheet('profile'))
-  overlay?.addEventListener('click', () => closeSheet('profile'))
-  installButton?.addEventListener('click', requestHomeScreenShortcut)
-
-  tg?.onEvent?.('homeScreenAdded', () => {
-    lsSet(HOME_HINT_DISMISSED_KEY, true)
-    document.getElementById('home-shortcut-slot')?.replaceChildren()
-    closeSheet('profile')
-    showToast('Иконка IQ Barakah добавлена')
-  })
-
-  // Show once after three completed steps. The avatar option remains available.
-  if (completedSteps >= 3 && !lsGet(HOME_HINT_DISMISSED_KEY, false)) {
-    checkHomeScreenStatus((status) => {
-      if (status === 'added' || status === 'unsupported') return
-      renderHomeScreenHint()
-    })
-  }
-}
-
-function refreshHomeScreenStatus() {
-  const button = document.getElementById('btn-add-home-screen')
-  const statusText = document.getElementById('home-screen-status')
-  if (!button || !statusText) return
-
-  checkHomeScreenStatus((status) => {
-    if (status === 'added') {
-      button.disabled = true
-      button.querySelector('.profile-action-title').textContent = 'Уже на главном экране'
-      statusText.textContent = 'Иконка IQ Barakah уже добавлена на телефон'
-      return
-    }
-    if (status === 'unsupported') {
-      button.disabled = true
-      button.querySelector('.profile-action-title').textContent = 'Недоступно на этом устройстве'
-      statusText.textContent = 'Обновите Telegram на телефоне и откройте мини-приложение снова'
-      return
-    }
-    button.disabled = false
-    button.querySelector('.profile-action-title').textContent = 'Добавить на главный экран'
-    statusText.textContent = 'IQ Barakah будет открываться отдельной иконкой через Telegram'
-  })
-}
-
-function requestHomeScreenShortcut() {
-  haptic()
-  if (!addToHomeScreen()) {
-    showToast('Обновите Telegram, чтобы добавить иконку')
-    return
-  }
-  lsSet(HOME_HINT_DISMISSED_KEY, true)
-}
-
-function renderHomeScreenHint() {
-  const slot = document.getElementById('home-shortcut-slot')
-  if (!slot) return
-
-  slot.innerHTML = `
-    <div class="home-shortcut-hint">
-      <button class="home-shortcut-dismiss" type="button" aria-label="Закрыть">×</button>
-      <div class="home-shortcut-icon">📲</div>
-      <div class="home-shortcut-copy">
-        <div class="home-shortcut-title">IQ Barakah всегда под рукой</div>
-        <div class="home-shortcut-sub">Добавьте мини-приложение отдельной иконкой на телефон</div>
-      </div>
-      <button class="home-shortcut-add" type="button">Добавить</button>
-    </div>`
-
-  slot.querySelector('.home-shortcut-add')?.addEventListener('click', requestHomeScreenShortcut)
-  slot.querySelector('.home-shortcut-dismiss')?.addEventListener('click', () => {
-    lsSet(HOME_HINT_DISMISSED_KEY, true)
-    slot.innerHTML = ''
-  })
-
-}
-
 // ── Review sheet state ──
 let rEmoji = null, rTask = null, rUseful = null
 
+function _rvShowStep(id) {
+  ;['rv-s1', 'rv-s2', 'rv-s3', 'rv-done'].forEach(s => {
+    const el = document.getElementById(s)
+    if (el) el.style.display = s === id ? '' : 'none'
+  })
+}
+
+function _rvSave(getCurrentWeek, a1, a2, a3) {
+  try {
+    const log = lsGet('muhasaba_log', [])
+    log.unshift({ date: new Date().toISOString(), week: getCurrentWeek(), a1, a2, a3 })
+    if (log.length > 90) log.length = 90
+    lsSet('muhasaba_log', log)
+  } catch(e) {}
+}
+
 function initReviewSheet(getCurrentWeek, weeksData) {
-  // Emoji buttons
-  document.querySelectorAll('.em-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      haptic()
-      document.querySelectorAll('.em-btn').forEach(b => b.classList.remove('sel'))
-      btn.classList.add('sel')
-      rEmoji = btn.dataset.emoji
-    })
+  document.getElementById('rv-next1')?.addEventListener('click', () => {
+    haptic()
+    _rvShowStep('rv-s2')
+    document.getElementById('rv-a2')?.focus()
   })
 
-  // Rating rows
-  ;['rt-task', 'rt-useful'].forEach(id => {
-    const row = document.getElementById(id)
-    if (!row) return
-    ;[1, 2, 3, 4, 5].forEach(n => {
-      const b = document.createElement('button')
-      b.className = 'rb'; b.textContent = n
-      b.addEventListener('click', () => {
-        haptic()
-        row.querySelectorAll('.rb').forEach(x => x.classList.remove('sel'))
-        b.classList.add('sel')
-        if (id === 'rt-task') rTask = n; else rUseful = n
-      })
-      row.appendChild(b)
-    })
+  document.getElementById('rv-next2')?.addEventListener('click', () => {
+    haptic()
+    _rvShowStep('rv-s3')
+    document.getElementById('rv-a3')?.focus()
   })
 
-  // Submit
-  document.getElementById('rv-btn')?.addEventListener('click', () => {
-    const text = document.getElementById('rv-text')?.value?.trim()
-    if (!rEmoji || !rTask || !text) {
-      haptic('error')
-      showToast('Выберите настроение, оценку и напишите отзыв')
-      return
-    }
-    const btn = document.getElementById('rv-btn')
-    btn.innerHTML = '<div class="spin"></div> Отправляем...'
-    btn.disabled = true
-    setTimeout(() => {
-      haptic('success')
-      document.getElementById('rv-form').style.display = 'none'
-      document.getElementById('rv-ok').classList.add('show')
-      sendData({ type: 'review', week: getCurrentWeek(), emoji: rEmoji, task: rTask, useful: rUseful, text })
-    }, 1100)
+  document.getElementById('rv-next3')?.addEventListener('click', async () => {
+    haptic('success')
+    const a1 = document.getElementById('rv-a1')?.value?.trim() || ''
+    const a2 = document.getElementById('rv-a2')?.value?.trim() || ''
+    const a3 = document.getElementById('rv-a3')?.value?.trim() || ''
+    const button = document.getElementById('rv-next3')
+    button.disabled = true
+    try { await saveMuhasaba(a1, a2, a3); _rvShowStep('rv-done') }
+    catch (error) { showToast('Отчёт не сохранён. ' + error.message) }
+    finally { button.disabled = false }
   })
 
-  // OK button
   document.getElementById('rv-ok-btn')?.addEventListener('click', () => {
     closeSheet('review')
-    switchScreen('lessons')
   })
 
-  // Overlay click to close
   document.getElementById('ov-lesson')?.addEventListener('click', () => closeSheet('lesson'))
   document.getElementById('ov-review')?.addEventListener('click', () => closeSheet('review'))
 }
 
 function openReviewSheet(currentWeek, weeksData) {
   haptic()
-  const lbl = document.getElementById('rv-week-lbl')
-  if (lbl && currentWeek > 0 && currentWeek <= weeksData.length) {
-    const cw = weeksData[currentWeek - 1]
-    if (cw) lbl.textContent = `${cw.num} · ${cw.title} · Три вопроса`
-  }
+  ;['rv-a1', 'rv-a2', 'rv-a3'].forEach(id => {
+    const el = document.getElementById(id)
+    if (el) el.value = ''
+  })
+  _rvShowStep('rv-s1')
   openSheet('review')
 }
 
@@ -6613,48 +6780,6 @@ const U = {
   xp: 0,
 }
 
-const PARTICIPANT_API_BASE = 'https://pwa-api.iq-barakah.ru'
-
-export async function syncParticipantProgress() {
-  const preview = new URLSearchParams(window.location.search).get('preview') === '1'
-  if (preview || !tg?.initData) return false
-
-  try {
-    const response = await fetch(`${PARTICIPANT_API_BASE}/miniapp/participant`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ init_data: tg.initData }),
-    })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-    const participant = await response.json()
-    const globalWeek = Number(participant.global_week)
-    if (
-      participant.found === false
-      || !participant.level
-      || !Number.isInteger(globalWeek)
-      || globalWeek < 1
-    ) {
-      return false
-    }
-
-    U.level = participant.level
-    U.currentWeek = globalWeek
-    U.skill = ['I', 'II', 'III'].includes(participant.vakt_level)
-      ? participant.vakt_level
-      : 'I'
-
-    // Keep the old offline fallback working if Telegram/API is temporarily unavailable.
-    lsSet('level', U.level)
-    lsSet('currentWeek', U.currentWeek)
-    lsSet('skill', U.skill)
-    return true
-  } catch (error) {
-    console.warn('Mini App progress sync unavailable:', error?.message || 'unknown error')
-    return false
-  }
-}
-
 function initOnboarding() {
   if (lsGet('ob_done', false)) return
   const overlay = document.getElementById('ob-overlay')
@@ -6687,8 +6812,8 @@ function initOnboarding() {
   skipBtn.onclick = finish
 }
 
-function initHome({ readPosition = true } = {}) {
-  if (readPosition) readUrlParams()
+function initHome() {
+  readUrlParams()
 
   const tgUser = getTgUser()
   if (tgUser) {
@@ -6719,7 +6844,7 @@ function initHome({ readPosition = true } = {}) {
     : '🌱 IQ Barakah'
 
   // Stats — вычисляем из реальных данных localStorage
-  const weeksDone = U.currentWeek > 0 ? Math.max(0, U.currentWeek - 1) : 0
+  const weeksDone = U.currentWeek > 0 ? confirmedCompletedSteps() : 0
   const stats = computeAllStats(U.level, weeksDone)
   U.streak = stats.streak
   U.deeds  = stats.deeds
@@ -6745,7 +6870,7 @@ function initHome({ readPosition = true } = {}) {
   _renderStepProgress()
 
   // Ring progress
-  const pct = U.currentWeek > 0 ? Math.round(Math.max(0, U.currentWeek - 1) / 30 * 100) : 0
+  const pct = U.currentWeek > 0 ? Math.round(confirmedCompletedSteps() / 30 * 100) : 0
   document.getElementById('rpct').textContent = pct + '%'
   const circ = 2 * Math.PI * 62
   document.getElementById('ring')?.setAttribute('stroke-dashoffset', (circ * (1 - pct / 100)).toFixed(1))
@@ -6756,7 +6881,7 @@ function initHome({ readPosition = true } = {}) {
     if (cw) {
       document.getElementById('cw-icon').textContent  = cw.icon
       document.getElementById('cw-title').textContent = cw.num + ' · ' + cw.title
-      document.getElementById('cw-sub').textContent   = cw.sub + ' · ' + t('active')
+      document.getElementById('cw-sub').textContent   = cw.sub + ' · ' + (U.serverHydrated && !U.isActive ? 'Неактивна / завершена' : t('active'))
       document.getElementById('act-cur-week').textContent = cw.num + ' · ' + cw.title
     }
   } else {
@@ -6777,12 +6902,12 @@ function _renderStreakWeek() {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today)
     d.setDate(today.getDate() - i)
-    const key = d.toISOString().split('T')[0]
+    const key = localDayKey(d)
     const isToday = i === 0
-    const hasDone = checked[key] && Object.keys(checked[key]).length > 0
+    const hasDone = checked[key] && Object.values(checked[key]).some(value => value === true)
 
     // Count how many habits done for fill %
-    const dayHabits = checked[key] ? Object.keys(checked[key]).length : 0
+    const dayHabits = checked[key] ? Object.values(checked[key]).filter(value => value === true).length : 0
     const full = dayHabits >= 5  // 5+ привычек = полный день
     const partial = dayHabits >= 1 && dayHabits < 5
 
@@ -6817,7 +6942,7 @@ function _renderStepProgress() {
   const container = document.getElementById('step-progress-slot')
   if (!container || !U.currentWeek) return
   const total = 30
-  const done = Math.max(0, U.currentWeek - 1)
+  const done = confirmedCompletedSteps()
   const pct = Math.round(done / total * 100)
   container.innerHTML = `
     <div class="step-progress-bar">
@@ -6837,6 +6962,7 @@ function readUrlParams() {
   const wk    = parseInt(p.get('wk') || '0', 10)
   const skill = p.get('skill') || 'I'
   const preview = p.get('preview') === '1'
+  if (U.serverHydrated && !preview) return
 
   // Curator preview mode: unlock all lessons without saving to localStorage
   if (preview) {
@@ -6848,12 +6974,23 @@ function readUrlParams() {
   }
 
   if (lvl && wk > 0 && lvl in LEVEL_OFFSET) {
-    U.level = lvl
-    U.currentWeek = LEVEL_OFFSET[lvl] + wk
-    // Save to localStorage so next opens without params still work
-    lsSet('level', lvl)
-    lsSet('currentWeek', U.currentWeek)
-    lsSet('skill', skill)
+    const urlWeek = LEVEL_OFFSET[lvl] + wk
+    const savedWeek = lsGet('currentWeek', 0)
+    // The persistent bottom-bar button bakes its URL params at the moment the bot
+    // last sent the keyboard — after the student advances, that URL goes stale and
+    // must never roll saved progress backwards. Only accept URL params that are
+    // equal or ahead of what this device already knows.
+    if (urlWeek >= savedWeek) {
+      U.level = lvl
+      U.currentWeek = urlWeek
+      // Save to localStorage so next opens without params still work
+      lsSet('level', lvl)
+      lsSet('currentWeek', U.currentWeek)
+      lsSet('skill', skill)
+    } else {
+      U.level = lsGet('level', lvl)
+      U.currentWeek = savedWeek
+    }
   }
   U.skill = ['I', 'II', 'III'].includes(skill) ? skill : 'I'
 
@@ -6867,6 +7004,104 @@ function readUrlParams() {
   }
 }
 
+
+// Server is authoritative for authenticated Telegram; local writes are a retry queue.
+let trackerToken = null
+let trackerSyncing = false
+let trackerRetry = null
+function trackerOwner() {
+  return tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : ''
+}
+function trackerStatus(message) {
+  let el = document.getElementById('tracker-sync-status')
+  if (!el) {
+    el = document.createElement('div'); el.id = 'tracker-sync-status'
+    el.setAttribute('role', 'status'); el.style.cssText = 'padding:8px 20px;font-size:12px;color:var(--muted)'
+    document.getElementById('sc-tracker')?.prepend(el)
+  }
+  el.textContent = message
+}
+function trackerPending() { return lsGet('tracker_pending_' + trackerOwner(), []) }
+function trackerQueue(bucket, id, value, date = todayKey()) {
+  if (!tg?.initData || !trackerOwner()) {
+    trackerStatus('Сохранено на устройстве. Для синхронизации откройте приложение в Telegram.')
+    return
+  }
+  const pending = trackerPending()
+  pending.push({ date, habits: { [bucket]: { [id]: !!value } } })
+  lsSet('tracker_pending_' + trackerOwner(), pending)
+  trackerStatus('Сохранение…')
+  syncTrackerServer()
+}
+async function trackerRequest(path, data) {
+  if (!trackerToken) {
+    const auth = await fetch('https://pwa-api.iq-barakah.ru/mobile/auth/telegram-webapp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ init_data: tg.initData }),
+    })
+    if (!auth.ok) throw new Error('auth')
+    trackerToken = (await auth.json()).access_token
+  }
+  const response = await fetch('https://pwa-api.iq-barakah.ru' + path, {
+    method: data ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + trackerToken },
+    ...(data ? { body: JSON.stringify(data) } : {}),
+  })
+  if (!response.ok) { if (response.status === 401) trackerToken = null; throw new Error('save') }
+  return response.json()
+}
+function applyTrackerRecords(records) {
+  checked.weekly = {}; checked.onetime = {};
+
+  for (const record of records) {
+    const day = {}
+    for (const bucket of ['namaz', 'daily']) Object.assign(day, record.habits[bucket] || {})
+    checked[record.date] = day
+    if (record.date === todayKey()) {
+      checked.weekly = record.habits.weekly || {}
+      checked.onetime = record.habits.onetime || {}
+    }
+    const offsets = { А: 0, Б: 6, В: 14, Г: 22 }
+    const currentKey = `ptasks_${U.level}_w${U.currentWeek - (offsets[U.level] || 0)}_${U.skill || 'I'}_${record.date}`
+    const groups = { [currentKey]: {} }
+    for (const [key, value] of Object.entries(record.habits.tasks || {})) {
+      const parts = key.split(':')
+      if (parts.length !== 4 || parts[2] !== (U.skill || 'I')) continue
+      const storage = `ptasks_${parts[0]}_w${parts[1]}_${U.skill || 'I'}_${record.date}`
+      if (!groups[storage]) groups[storage] = {}
+      groups[storage][parts[3]] = value
+    }
+    for (const [key, value] of Object.entries(groups)) lsSet(key, value)
+  }
+  lsSet('checked', checked)
+  renderTracker()
+  initHome()
+}
+async function syncTrackerServer() {
+  if (!tg?.initData || !trackerOwner() || trackerSyncing) return
+  trackerSyncing = true
+  clearTimeout(trackerRetry)
+  trackerRetry = null
+  try {
+    while (trackerPending().length) {
+      const pending = trackerPending()
+      await trackerRequest('/mobile/tracker', pending[0])
+      // Re-read: taps may have appended while the request was in flight.
+      const current = trackerPending(); current.shift()
+      lsSet('tracker_pending_' + trackerOwner(), current)
+    }
+    await syncRealProgress()
+    const records = await trackerRequest('/mobile/tracker?days=366&day=' + todayKey())
+    // Do not overwrite an optimistic tap made during the read.
+    if (!trackerPending().length) applyTrackerRecords(records)
+    trackerStatus(trackerPending().length ? 'Сохранение…' : 'Сохранено в аккаунте')
+  } catch {
+    trackerStatus('Нет синхронизации. Отметки сохранены на устройстве, повторим отправку.')
+    trackerRetry = setTimeout(syncTrackerServer, 10000)
+  } finally {
+    trackerSyncing = false
+    if (trackerPending().length && !trackerRetry) trackerRetry = setTimeout(syncTrackerServer, 100)
+  }
+}
 
 // --- screens/tracker.js ---
 
@@ -6882,25 +7117,28 @@ function isChecked(id) { return !!(checked[todayKey()]?.[id]) }
 function toggle(id) {
   const k = todayKey()
   if (!checked[k]) checked[k] = {}
-  if (checked[k][id]) delete checked[k][id]
-  else checked[k][id] = true
+  checked[k][id] = !checked[k][id]
+  trackerQueue(NAMAZ.some(item => item.id === id) ? 'namaz' : 'daily', id, checked[k][id])
   save()
 }
 
 function toggleWeekly(id, bucket) {
   if (!checked[bucket]) checked[bucket] = {}
-  if (checked[bucket][id]) delete checked[bucket][id]
-  else checked[bucket][id] = true
+  checked[bucket][id] = !checked[bucket][id]
+  trackerQueue(bucket, id, checked[bucket][id])
   save()
 }
 
 function updateProgress() {
-  const all = [...NAMAZ.map(n => n.id), ...DAILY.map(d => d.id)]
-  const total = all.length
-  const done = all.filter(id => isChecked(id)).length
+  const all = [...NAMAZ, ...DAILY].map(item => item.id)
+  const { level, levelWeekIndex } = weekToLevelIndex(U.currentWeek)
+  const tasks = getWeekTasks(level, levelWeekIndex)
+  const state = loadChecked(level, levelWeekIndex)
+  const total = all.length + tasks.length
+  const done = all.filter(id => isChecked(id)).length + tasks.filter((_, i) => state[i] === true).length
   document.getElementById('tp-sub').textContent = tf('doneOf', { done, total })
   document.getElementById('tp-count').textContent = `${done}/${total}`
-  document.getElementById('tp-bar').style.width = `${Math.round(done / total * 100)}%`
+  document.getElementById('tp-bar').style.width = `${total ? Math.round(done / total * 100) : 0}%`
   document.getElementById('tracker-dot')?.classList.toggle('show', done < total)
 }
 
@@ -6926,6 +7164,30 @@ function renderTracker() {
   renderWeeklyList()
   renderOnetimeList()
   updateProgress()
+
+  const { newlyEarned } = checkBadges(U)
+  renderBadgesStrip()
+  newlyEarned.forEach(badge => {
+    haptic('success')
+    showToast(`${badge.icon} Новый бейдж: ${badge.title}`)
+  })
+}
+
+function renderBadgesStrip() {
+  const el = document.getElementById('badges-strip')
+  if (!el) return
+  const earned = lsGet('badges_earned', [])
+  const earnedIds = new Set(earned.map(b => b.id))
+  if (earnedIds.size === 0) { el.style.display = 'none'; return }
+  el.style.display = 'flex'
+  const ordered = BADGES.filter(b => earnedIds.has(b.id)).reverse()
+  el.innerHTML = ordered.map(b => `
+    <div style="flex:0 0 auto;background:var(--card);border-radius:12px;padding:10px 12px;min-width:96px;text-align:center;">
+      <div style="font-size:22px;">${b.icon}</div>
+      <div style="font-size:11px;font-weight:700;margin-top:4px;">${b.title}</div>
+      <div style="font-size:10px;color:var(--muted);">${b.sub}</div>
+    </div>
+  `).join('')
 }
 
 // ── Month Calendar ────────────────────────────────────────────────────────────
@@ -6934,12 +7196,10 @@ let _calMonth = new Date().getMonth()
 let _calOpen = lsGet('mcal_open', true)
 
 function _getDayStatus(dateStr) {
-  const dayData = checked[dateStr]
-  if (!dayData) return 'empty'
-  const count = Object.keys(dayData).length
-  if (count === 0) return 'empty'
-  if (count >= 5) return 'full'
-  return 'partial'
+  const items = checked[dateStr] || {}
+  const ids = [...NAMAZ, ...DAILY].map(item => item.id)
+  const count = ids.filter(id => items[id] === true).length
+  return count === 0 ? 'empty' : count === ids.length ? 'full' : 'partial'
 }
 
 let _calToggleInited = false
@@ -6992,8 +7252,8 @@ function renderMonthCal() {
   // Days
   for (let day = 1; day <= lastDay.getDate(); day++) {
     const d = new Date(y, m, day)
-    const dk = d.toISOString().split('T')[0]
-    const isToday = dk === today.toISOString().split('T')[0]
+    const dk = localDayKey(d)
+    const isToday = dk === localDayKey(today)
     const status = _getDayStatus(dk)
     const isFuture = d > today
     html += `<div class="mcal-cell ${status}${isToday ? ' today' : ''}${isFuture ? ' future' : ''}">
@@ -7052,7 +7312,7 @@ function renderProgramTasks() {
   const LEVEL_OFFSET = { А: 0, Б: 6, В: 14, Г: 22 }
   const weekInLevel = U.currentWeek - (LEVEL_OFFSET[level] ?? 0)
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayKey()
   const storageKey = `ptasks_${level}_w${weekInLevel}_${U.skill}_${today}`
   const done = lsGet(storageKey, {})
 
@@ -7122,6 +7382,7 @@ function renderProgramTasks() {
       if (nowDone) done[idx] = true
       else delete done[idx]
       lsSet(storageKey, done)
+      trackerQueue('tasks', canonicalTaskId(level, weekInLevel, idx), nowDone)
 
       el.classList.toggle('ptask-done', nowDone)
       const cb = el.querySelector('.ptask-cb')
@@ -7130,6 +7391,7 @@ function renderProgramTasks() {
       setTimeout(() => el.classList.remove('pop'), 350)
 
       _updatePtasksHeader()
+      updateProgress()
     }
     container.appendChild(el)
   })
@@ -7141,7 +7403,7 @@ function renderProgramTasks() {
   if (!existing) {
     const calBtn = document.createElement('button')
     calBtn.className = 'ptasks-cal-btn'
-    calBtn.innerHTML = '📅 Добавить в календарь (все 7 дней)'
+    calBtn.innerHTML = '📅 Добавить в календарь'
     calBtn.onclick = () => { haptic(); _addWeekToCalendar(level, weekInLevel, tasks) }
     container.parentElement.appendChild(calBtn)
   }
@@ -7196,7 +7458,7 @@ function getHabitStreak(id) {
   for (let i = 0; i < 365; i++) {
     const d = new Date(today)
     d.setDate(today.getDate() - i)
-    const key = d.toISOString().split('T')[0]
+    const key = localDayKey(d)
     if (checked[key]?.[id]) {
       streak++
     } else {
@@ -7227,8 +7489,8 @@ function renderWeekStrip() {
     const d = new Date(monday)
     d.setDate(monday.getDate() + i)
     const isToday = d.toDateString() === today.toDateString()
-    const dk = d.toISOString().split('T')[0]
-    const hasDone = checked[dk] && Object.keys(checked[dk]).length > 0
+    const dk = localDayKey(d)
+    const hasDone = checked[dk] && Object.values(checked[dk]).some(value => value === true)
     const chip = document.createElement('div')
     chip.className = `day-chip${isToday ? ' today' : hasDone ? ' done-day' : ''}`
     chip.innerHTML = `<span class="dn">${DAYS[d.getDay()]}</span><span class="dd">${d.getDate()}</span><span class="dc"></span>`
@@ -7355,8 +7617,7 @@ function openStepTest(globalWeekIndex, weekTitle) {
   _stQs = getStepTest(level, levelWeekIndex, U.skill || 'I')
 
   if (_stQs.length === 0) {
-    // No test for this step — unlock immediately
-    _unlockNextStep(globalWeekIndex)
+    showToast('Тест недоступен. Шаг не завершён — попробуйте позже.')
     return
   }
 
@@ -7423,42 +7684,45 @@ function _renderStepQ(globalWeekIndex) {
   })
 }
 
-function _showStepResult(globalWeekIndex) {
+async function _showStepResult(globalWeekIndex) {
   document.getElementById('st-quiz').style.display = 'none'
   const passed = _stScore >= Math.ceil(_stQs.length * 2 / 3)
-  const resEl = document.getElementById('st-result')
-  resEl.style.display = ''
-
-  document.getElementById('st-res-title').textContent = passed
-    ? `✅ Отлично! ${_stScore} из ${_stQs.length} верно`
-    : `📚 ${_stScore} из ${_stQs.length} верно`
-  document.getElementById('st-res-sub').textContent = passed
-    ? 'Шаг завершён — следующий открыт!'
-    : 'Повтори урок и попробуй снова'
-
-  const nextBtn = document.getElementById('st-next-btn')
-  const closeBtn = document.getElementById('st-close-btn')
-
-  nextBtn.style.display = passed ? '' : 'none'
-  closeBtn.textContent = passed ? 'Закрыть' : '← Назад к уроку'
-
-  nextBtn.onclick = () => { closeSheet('steptest'); setTimeout(() => _showStepSummary(globalWeekIndex), 300) }
-  closeBtn.onclick = () => closeSheet('steptest')
+  const result = document.getElementById('st-result')
+  result.style.display = ''
+  const title = document.getElementById('st-res-title')
+  const subtitle = document.getElementById('st-res-sub')
+  const next = document.getElementById('st-next-btn')
+  const close = document.getElementById('st-close-btn')
+  next.style.display = 'none'
+  close.onclick = () => closeSheet('steptest')
+  if (passed) {
+    title.textContent = 'Сохраняем результат…'
+    subtitle.textContent = 'Дождитесь подтверждения сервера'
+    try { await _unlockNextStep(globalWeekIndex) }
+    catch (error) {
+      title.textContent = 'Результат не подтверждён'
+      subtitle.textContent = error.message || 'Проверьте соединение и повторите сохранение.'
+      next.style.display = ''
+      next.textContent = 'Повторить сохранение'
+      next.onclick = () => _showStepResult(globalWeekIndex)
+      close.textContent = 'Закрыть'
+      return
+    }
+  }
+  title.textContent = passed ? `✅ Отлично! ${_stScore} из ${_stQs.length} верно` : `📚 ${_stScore} из ${_stQs.length} верно`
+  subtitle.textContent = passed ? 'Шаг сохранён в аккаунте. Карта обновлена.' : 'Повтори урок и попробуй снова'
+  next.style.display = passed ? '' : 'none'
+  next.textContent = 'Посмотреть результат'
+  next.onclick = () => { closeSheet('steptest'); _showStepSummary(globalWeekIndex) }
+  close.textContent = passed ? 'Закрыть' : '← Назад к уроку'
 }
 
-function _unlockNextStep(globalWeekIndex) {
-  if (globalWeekIndex >= currentWeek) {
-    currentWeek = globalWeekIndex + 1
-    U.currentWeek = currentWeek
-    lsSet('currentWeek', currentWeek)
-    cloudSet('currentWeek', String(currentWeek))
-  }
+async function _unlockNextStep(globalWeekIndex) {
+  if (!tg?.initData) throw new Error('Для сохранения результата откройте приложение через Telegram.')
+  const { level, levelWeekIndex } = weekToLevelIndex(globalWeekIndex)
+  await trackerRequest('/mobile/week-ack', { level, week: levelWeekIndex })
+  await syncRealProgress()
   renderLessons()
-  const pct = Math.round(Math.max(0, currentWeek - 1) / 30 * 100)
-  document.getElementById('rpct').textContent = pct + '%'
-  const circ = 2 * Math.PI * 62
-  document.getElementById('ring')?.setAttribute('stroke-dashoffset', (circ * (1 - pct / 100)).toFixed(1))
-  document.getElementById('sv-weeks').textContent = Math.max(0, currentWeek - 1)
 }
 
 function _showStepSummary(globalWeekIndex) {
@@ -7467,7 +7731,7 @@ function _showStepSummary(globalWeekIndex) {
   const { level, levelWeekIndex } = weekToLevelIndex(globalWeekIndex)
 
   // Считаем выполненные задания
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayKey()
   const storageKey = `ptasks_${level}_w${levelWeekIndex}_${U.skill || 'I'}_${today}`
   const done = lsGet(storageKey, {})
   const doneCount = Object.values(done).filter(Boolean).length
@@ -7497,9 +7761,9 @@ function _showStepSummary(globalWeekIndex) {
       <div class="sum-icon">🗺️</div>
       <div class="sum-info">
         <div class="t">Прогресс программы</div>
-        <div class="s">${globalWeekIndex} из 30 шагов пройдено</div>
+        <div class="s">${confirmedCompletedSteps()} из 30 шагов пройдено</div>
       </div>
-      <div class="sum-badge">${Math.round(globalWeekIndex / 30 * 100)}%</div>
+      <div class="sum-badge">${Math.round(confirmedCompletedSteps() / 30 * 100)}%</div>
     </div>
     ${nextWeek ? `
     <div class="sum-row">
@@ -7520,12 +7784,12 @@ function _showStepSummary(globalWeekIndex) {
   const nextBtn = document.getElementById('sum-next-btn')
   const closeBtn = document.getElementById('sum-close-btn')
   nextBtn.style.display = nextWeek ? '' : 'none'
-  nextBtn.onclick = () => { closeSheet('summary'); _unlockNextStep(globalWeekIndex) }
-  closeBtn.onclick = () => { closeSheet('summary'); _unlockNextStep(globalWeekIndex) }
+  nextBtn.onclick = () => { closeSheet('summary'); renderLessons(); document.getElementById('nb-lessons').click() }
+  closeBtn.onclick = () => { closeSheet('summary'); renderLessons() }
 
   openSheet('summary')
   document.getElementById('ov-summary')?.addEventListener('click', e => {
-    if (e.target === e.currentTarget) { closeSheet('summary'); _unlockNextStep(globalWeekIndex) }
+    if (e.target === e.currentTarget) { closeSheet('summary'); renderLessons() }
   }, { once: true })
 }
 
@@ -7533,7 +7797,7 @@ function setCurrentWeek(w) { currentWeek = w }
 
 // ── Storage helpers ──────────────────────────────────────────────────────────
 function taskKey(level, week) {
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayKey()
   return `ptasks_${level}_w${week}_${(typeof U !== 'undefined' ? U.skill : 'I') || 'I'}_${today}`
 }
 
@@ -7543,6 +7807,10 @@ function loadChecked(level, week) {
 }
 
 function saveChecked(level, week, state) {
+  const previous = loadChecked(level, week)
+  for (const id of new Set([...Object.keys(previous), ...Object.keys(state)])) {
+    if (!!previous[id] !== !!state[id]) trackerQueue('tasks', canonicalTaskId(level, week, id), !!state[id])
+  }
   lsSet(taskKey(level, week), state)
   // Also sync to Telegram CloudStorage for cross-device persistence
   cloudSet(taskKey(level, week), JSON.stringify(state))
@@ -7579,7 +7847,7 @@ function renderLessons(phase = 'all') {
     }
 
     const hasCur = currentWeek > 0
-    const done   = hasCur ? wi < currentWeek : false
+    const done   = stepIsAcknowledged(wi)
     const isCur  = hasCur ? wi === currentWeek : false
     const locked = hasCur ? wi > currentWeek : (wi > 1)
 
@@ -7619,7 +7887,7 @@ function renderLessons(phase = 'all') {
   if (curEl) setTimeout(() => curEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
 
   // Sync progress bar
-  const pct = currentWeek > 0 ? Math.round(Math.max(0, currentWeek - 1) / 30 * 100) : 0
+  const pct = currentWeek > 0 ? Math.round(confirmedCompletedSteps() / 30 * 100) : 0
   const bar = document.getElementById('lessons-pbar')
   if (bar) bar.style.width = pct + '%'
 }
@@ -7800,40 +8068,18 @@ function closeSheetById(id) {
 
 // --- screens/wheel.js ---
 
-const API_BASE = 'https://pwa-api.iq-barakah.ru'
-
 const SECTORS = [
-  { name: 'Вера (Иман)', color: '#2c5f2d', val: 7 },
-  { name: 'Намаз',       color: '#3d7a3e', val: 6 },
-  { name: 'Семья',       color: '#c9a84c', val: 8 },
+  { name: 'Вера (Иман)', color: '#2c5f2d', val: 5 },
+  { name: 'Намаз',       color: '#3d7a3e', val: 5 },
+  { name: 'Семья',       color: '#c9a84c', val: 5 },
   { name: 'Здоровье',    color: '#5b8fa8', val: 5 },
-  { name: 'Финансы',     color: '#7b5ea7', val: 6 },
-  { name: 'Знание',      color: '#e07b39', val: 7 },
-  { name: 'Ахляк (нрав)', color: '#d4547a', val: 8 },
+  { name: 'Финансы',     color: '#7b5ea7', val: 5 },
+  { name: 'Знание',      color: '#e07b39', val: 5 },
+  { name: 'Ахляк (нрав)', color: '#d4547a', val: 5 },
   { name: 'Умма',         color: '#4a9e8c', val: 5 },
 ]
 
-export async function renderWheel() {
-  try {
-    if (tg?.initData) {
-      const response = await fetch(`${API_BASE}/miniapp/wheel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ init_data: tg.initData }),
-      })
-      if (response.ok) {
-        const saved = await response.json()
-        if (saved.scores) {
-          SECTORS.forEach((sector) => {
-            const score = Number(saved.scores[sector.name])
-            if (Number.isFinite(score)) sector.val = Math.max(1, Math.min(10, score))
-          })
-        }
-      }
-    }
-  } catch {
-    // Keep the current values when offline. Saving still has Telegram fallback.
-  }
+function renderWheel() {
   drawWheel()
   buildSliders()
 }
@@ -7902,23 +8148,13 @@ function buildSliders() {
   })
 }
 
-export async function saveWheel() {
-  haptic('success')
-  const scores = Object.fromEntries(SECTORS.map(s => [s.name, s.val]))
+async function saveWheel() {
+  if (!tg?.initData) { showToast('Для сохранения откройте приложение в Telegram'); return }
+  const scores = Object.fromEntries(SECTORS.map(sector => [sector.name, sector.val]))
   try {
-    if (!tg?.initData) throw new Error('Telegram initData unavailable')
-    const response = await fetch(`${API_BASE}/miniapp/wheel/save`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ init_data: tg.initData, scores }),
-    })
-    if (!response.ok) throw new Error(`Wheel save failed: ${response.status}`)
-    showToast(t('wheelSaved'))
-  } catch {
-    // Older Telegram clients can still persist the wheel through web_app_data.
-    sendData({ action: 'save_wheel', scores })
-    showToast(t('wheelSaved'))
-  }
+    await trackerRequest('/mobile/wheel', { scores })
+    haptic('success'); showToast('Оценка сохранена в аккаунте')
+  } catch { showToast('Оценка не сохранена. Проверьте соединение и повторите.') }
 }
 
 
@@ -7959,9 +8195,11 @@ function renderShip() {
   })
 }
 
+const SHIP_REPORT_URL = 'https://iq-barakah.ru/ship-report.html'
+
 function openShip(type) {
   haptic()
-  openLink(SHIP_URL + '?tab=' + type + '&lang=' + lang())
+  openLink(SHIP_REPORT_URL + '?lang=' + lang())
 }
 
 function initShipButtons() {
@@ -7986,7 +8224,7 @@ function switchScreen(id) {
 
   if (id === 'wheel')   renderWheel()
   if (id === 'lessons') renderLessons('all')
-  if (id === 'tracker') renderTracker()
+  if (id === 'tracker') { renderTracker(); syncTrackerServer() }
   if (id === 'ship')    renderShip()
 }
 
@@ -8037,26 +8275,57 @@ initI18n()
 window.showGlossaryTip = showGlossaryTip
 initHome()
 initOnboarding()
-initHomeScreenShortcut(U.currentWeek > 0 ? Math.max(0, U.currentWeek - 1) : 0)
+promptAddToHomeScreen()
 
 // Sync currentWeek from user state into lessons module
 setCurrentWeek(U.currentWeek)
 
-// The URL/localStorage state renders immediately. The signed Telegram request then
-// replaces it with the database position used by PWA and native apps.
-syncParticipantProgress().then((synced) => {
-  if (!synced) return
-  // Do not let legacy URL params overwrite the position just loaded from the database.
-  initHome({ readPosition: false })
+// Read-only sync with bot_v2's real tables — the tracker/wheel/muhasaba here stay
+// on localStorage as before, but the level/step badge shouldn't go stale after the
+// student progresses via the bot or the native app while this Mini App session is
+// still holding an older cached value.
+function _syncDebug(msg) {
+  console.log('[sync]', msg)
+  const el = document.getElementById('sync-debug-status')
+  if (!el) return
+  const debugMode = new URLSearchParams(window.location.search).get('debug') === '1'
+  if (!debugMode) return
+  el.textContent = '🔧 sync: ' + msg
+  el.style.display = 'block'
+}
+async function syncRealProgress() {
+  if (!tg?.initData) {
+    _syncDebug('Локальный режим — для общего аккаунта откройте приложение в Telegram')
+    return
+  }
+  const data = await trackerRequest('/mobile/profile')
+  const program = data.program
+  if (!program?.level) throw new Error('Программа не найдена')
+  const offset = { А: 0, Б: 6, В: 14, Г: 22 }
+  U.serverHydrated = true
+  U.level = program.level
+  U.currentWeek = (offset[program.level] || 0) + program.week
+  U.skill = program.vakt_level || 'I'
+  U.isActive = !!program.is_active
+  U.completedSteps = program.weeks_completed
+  U.acknowledgedSteps = program.acknowledged_steps || []
+  U.name = data.user?.name || 'Участник'
+  U.muhasabaCount = program.muhasaba_count || 0
+  for (const key of ['level', 'currentWeek', 'skill']) lsSet(key, U[key])
+  initHome()
   setCurrentWeek(U.currentWeek)
+  renderTracker()
   rerenderCurrentScreen()
-})
+  _syncDebug('Программа и подтверждённые шаги обновлены')
+}
+syncRealProgress().catch(error => _syncDebug(error.message))
 
 // Nav
 initNav()
 
 // Sync habits from CloudStorage → merge with localStorage → then render
 function _mergeAndRender() {
+  if (tg?.initData) { syncTrackerServer(); return }
   cloudGet('iq_checked', (err, value) => {
     if (!err && value) {
       try {
@@ -8068,6 +8337,7 @@ function _mergeAndRender() {
           if (!merged[day]) merged[day] = {}
           Object.assign(merged[day], items)
         }
+        checked = merged
         lsSet('checked', merged)
         cloudSet('iq_checked', JSON.stringify(merged))
       } catch(e) {}
@@ -8076,6 +8346,8 @@ function _mergeAndRender() {
   })
 }
 _mergeAndRender()
+window.addEventListener('online', syncTrackerServer)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTrackerServer() })
 
 // Diagnostic
 initDiagnostic(() => {
@@ -8136,6 +8408,50 @@ window.addEventListener('iq:langchange', () => {
   rerenderCurrentScreen()
 })
 
+// Re-sync progress every time the Mini App becomes visible again — Telegram may
+// resume the WebView without a full reload, so a stale U (level/week) from a
+// previous open would otherwise stick until manual close+reopen.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') syncRealProgress().catch(error => _syncDebug(error.message))
+})
+window.addEventListener('focus', () => syncRealProgress().catch(error => _syncDebug(error.message)))
+
+
+function confirmedCompletedSteps() {
+  return Math.max(0, Math.min(30, Number(U.completedSteps) || 0))
+}
+
+function stepIsAcknowledged(globalIndex) {
+  const { level, levelWeekIndex } = weekToLevelIndex(globalIndex)
+  return (U.acknowledgedSteps || []).some(item => item.level === level && item.week === levelWeekIndex)
+}
+
+function localDayKey(value = new Date()) {
+  return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-')
+}
+
+function canonicalTaskId(level, week, index) {
+  return `${level}:${week}:${U.skill || 'I'}:${index}`
+}
+
+async function syncWheel() {
+  if (!tg?.initData) return
+  try {
+    const data = await trackerRequest('/mobile/wheel')
+    for (const sector of SECTORS) sector.val = Number(data.scores?.[sector.name] ?? 5)
+    drawWheel(); buildSliders()
+  } catch { showToast('Не удалось загрузить оценку. Проверьте соединение.') }
+}
+
+async function saveMuhasaba(a1, a2, a3) {
+  if (!tg?.initData) throw new Error('Для сохранения откройте приложение в Telegram')
+  const questions = ['Что сегодня получилось?', 'Что было тяжело?', 'Что завтра сделаю иначе?']
+  const answers = [a1, a2, a3].map((a, index) => ({ q: questions[index], a }))
+  const result = await trackerRequest('/mobile/muhasaba', { answers })
+  _rvSave(() => U.currentWeek, a1, a2, a3)
+  U.muhasabaCount = (U.muhasabaCount || 0) + 1
+  return result
+}
 </script>
 </body>
 </html>

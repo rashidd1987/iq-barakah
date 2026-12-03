@@ -1,0 +1,29 @@
+// Pin the date-boundary fixture independently of the runner's time zone.
+process.env.TZ = 'Europe/Moscow';
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),ts=require('../../mobile/node_modules/typescript');
+const html=fs.readFileSync(__dirname+'/../../miniapp.html','utf8');
+const script=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const PROGRAM_CONTENT ='));
+new vm.Script(script);
+const ast=ts.createSourceFile('mini.js',script,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+function add(c,names){for(const st of ast.statements)if(ts.isFunctionDeclaration(st)&&names.includes(st.name.text))vm.runInNewContext(st.getText(ast),c);}
+const tick=()=>new Promise(setImmediate);
+(async()=>{
+ const nodes={};const document={getElementById:id=>nodes[id]??=( {style:{},textContent:'',onclick:null})};
+ const notices=[],requests=[],saved=[];let fail=false;
+ const c={URLSearchParams,window:{location:{search:''}},U:{level:'Б',currentWeek:8,skill:'I'},tg:{initData:'synthetic'},document,showToast:x=>notices.push(x),haptic(){},closeSheet(){},renderLessons(){},initHome(){},renderTracker(){},rerenderCurrentScreen(){},setCurrentWeek:x=>c.currentWeek=x,_syncDebug(){},lsSet:(...x)=>saved.push(x),_rvSave:(...x)=>saved.push(x),
+ trackerRequest:async(path,data)=>{requests.push({path,data});if(fail)throw Error('network');if(path==='/mobile/profile')return{user:{name:'QA'},program:{level:'Б',week:2,vakt_level:'III',is_active:false,weeks_completed:3,acknowledged_steps:[{level:'А',week:1}],muhasaba_count:4}};if(path==='/mobile/wheel')return{scores:{Намаз:8}};return{ok:true}}};
+ add(c,['confirmedCompletedSteps','stepIsAcknowledged','canonicalTaskId','readUrlParams','weekToLevelIndex','syncRealProgress','_unlockNextStep','_showStepResult','saveWheel','syncWheel','saveMuhasaba']);
+ c.initHome=()=>c.readUrlParams();
+ await c.syncRealProgress();assert.equal(c.U.skill,'III');assert.equal(c.U.isActive,false);assert.equal(c.confirmedCompletedSteps(),3);assert.equal(c.stepIsAcknowledged(1),true);assert.equal(c.stepIsAcknowledged(2),false);assert.equal(c.canonicalTaskId('Б',2,0),'Б:2:III:0');
+ fail=true;await assert.rejects(c._unlockNextStep(8));assert.equal(c.U.currentWeek,8);assert.equal(c.U.completedSteps,3);
+ c._stScore=3;c._stQs=[1,2,3];await c._showStepResult(8);assert.match(nodes['st-res-title'].textContent,/не подтверждён/);assert.equal(nodes['st-next-btn'].textContent,'Повторить сохранение');
+ fail=false;await c._showStepResult(8);assert.match(nodes['st-res-sub'].textContent,/сохранён/);assert.equal(requests.filter(r=>r.path==='/mobile/week-ack').at(-1).data.week,2);
+ c.SECTORS=[{name:'Намаз',val:5}];c.drawWheel=()=>{};c.buildSliders=()=>{};await c.syncWheel();assert.equal(c.SECTORS[0].val,8);await c.saveWheel();assert.match(notices.at(-1),/сохранена/);
+ fail=true;await c.saveWheel();assert.match(notices.at(-1),/не сохранена/);await assert.rejects(c.saveMuhasaba('a','b','c'));fail=false;await c.saveMuhasaba('a','b','c');assert.equal(requests.at(-1).path,'/mobile/muhasaba');assert.equal(requests.at(-1).data.answers.length,3);
+ // Actual published stat functions, with all false days and a fixed local clock.
+ class FixedDate extends Date{constructor(...a){super(...(a.length?a:['2026-12-03T12:00:00+03:00']))}}
+ const falseDay={fajr:false,zuhr:false,asr:false,maghrib:false,isha:false};const records={'2026-12-02':falseDay,'2026-12-03':falseDay};
+ const stats={Date:FixedDate,checked:records,lsGet:()=>records,NAMAZ:['fajr','zuhr','asr','maghrib','isha'].map(id=>({id})),DAILY:[]};add(stats,['localDayKey','computeStreak','_getDayStatus']);assert.equal(stats.computeStreak(),0);assert.equal(stats._getDayStatus('2026-12-03'),'empty');
+ assert.equal(stats.localDayKey(new Date('2026-12-03T00:30:00+03:00')),'2026-12-03');
+ console.log('PASS miniapp syntax, sparse confirmed progress, skill/inactive refresh, failed/successful ack, retry, wheel, muhasaba, false marks and local day');
+})().catch(e=>{console.error(e);process.exitCode=1});

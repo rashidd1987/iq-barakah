@@ -39,6 +39,12 @@ jobs:
       - name: Check TypeScript
         run: npm run typecheck
 
+      - name: Check client synchronization regressions
+        run: |
+          node --test tests/*.cjs
+          node ../miniapp/tests/parity.cjs
+          python3 ../miniapp/sync_curriculum.py --check
+
       - name: Build PWA
         run: npm run build:pwa
 

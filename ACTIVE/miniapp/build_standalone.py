@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import argparse
 from pathlib import Path
 
 
@@ -72,9 +73,13 @@ def build_html() -> str:
 
 
 def main() -> None:
-    html = build_html()
-    OUT.write_text(html, encoding="utf-8")
-    print(f"Built {OUT}")
+    parser = argparse.ArgumentParser(description="Legacy modular preview; production source is ACTIVE/miniapp.html")
+    parser.add_argument("--legacy-output", type=Path, required=True)
+    output = parser.parse_args().legacy_output.resolve()
+    if output == OUT.resolve():
+        parser.error("Cannot overwrite the canonical production miniapp.html with legacy modules")
+    output.write_text(build_html(), encoding="utf-8")
+    print(f"Built legacy preview {output}")
 
 
 if __name__ == "__main__":

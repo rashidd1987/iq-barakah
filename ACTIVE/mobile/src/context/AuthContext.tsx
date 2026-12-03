@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { loginWithTelegramWebApp } from '../utils/auth'
-import { clearToken, getToken } from '../utils/api'
+import { api, clearToken, getToken } from '../utils/api'
+import { onSessionExpired } from '../utils/session'
 import { lsGet, lsSet } from '../utils/storage'
 
 // Bumped from "seen_diagnostic" so every device re-runs the new onboarding once,
@@ -28,20 +29,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let alive = true
+    let recovering = false
+    let revision = 0
+    const unsubscribe = onSessionExpired(() => {
+      if (!alive || recovering) return
+      recovering = true
+      revision += 1
+      setIsLoggedIn(false)
+      setIsLoading(true)
+      // Mini Apps can recover using signed Telegram data; ordinary browser
+      // links return to the login screen without requiring cache clearing.
+      void loginWithTelegramWebApp().catch(() => false).then((restored) => {
+        if (alive) {
+          setIsLoggedIn(restored)
+          setIsLoading(false)
+        }
+      }).finally(() => { recovering = false })
+    })
     async function bootstrapAuth() {
+      const initialRevision = revision
       try {
         let token = await getToken()
         if (!token) {
           const loggedViaWebApp = await loginWithTelegramWebApp()
           if (loggedViaWebApp) token = await getToken()
         }
-        if (alive) setIsLoggedIn(!!token)
+        if (token) await api.profile()
+        if (alive && revision === initialRevision) setIsLoggedIn(!!token)
+      } catch {
+        if (alive && revision === initialRevision) setIsLoggedIn(false)
       } finally {
-        if (alive) setIsLoading(false)
+        if (alive && revision === initialRevision) setIsLoading(false)
       }
     }
     void bootstrapAuth()
-    return () => { alive = false }
+    return () => { alive = false; unsubscribe() }
   }, [])
 
   useEffect(() => {

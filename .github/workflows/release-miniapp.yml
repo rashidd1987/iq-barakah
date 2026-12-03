@@ -23,15 +23,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build standalone Mini App
-        run: python3 ACTIVE/miniapp/build_standalone.py
+      - name: Verify canonical standalone curriculum
+        run: python3 ACTIVE/miniapp/sync_curriculum.py --check
 
       - name: Verify shared progress integration
         run: |
           node --check ACTIVE/miniapp/src/screens/home.js
           node --check ACTIVE/miniapp/src/main.js
-          grep -q '/miniapp/participant' ACTIVE/miniapp.html
-          grep -q 'syncParticipantProgress' ACTIVE/miniapp.html
+          grep -q '/mobile/week-ack' ACTIVE/miniapp.html
+          grep -q 'syncRealProgress' ACTIVE/miniapp.html
 
       - name: Upload immutable build
         uses: actions/upload-artifact@v4
@@ -97,4 +97,4 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 5 --retry-delay 5 \
             https://iq-barakah.ru/miniapp.html |
-            grep -q 'syncParticipantProgress'
+            grep -q 'syncRealProgress'

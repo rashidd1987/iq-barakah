@@ -1,11 +1,11 @@
-import { api, setToken } from './api'
+import { ApiError, api, setToken } from './api'
 
 const BOT_USERNAME = process.env.EXPO_PUBLIC_BOT_USERNAME || 'iqbaraka_bot'
 const PENDING_SESSION_KEY = 'iq_mobile_tg_pending'
 const TELEGRAM_SDK_TIMEOUT_MS = 4_000
 const TELEGRAM_AUTH_TIMEOUT_MS = 8_000
 
-export type LoginStatus = 'opening_telegram' | 'waiting_confirmation' | 'success' | 'timeout' | 'error'
+export type LoginStatus = 'opening_telegram' | 'waiting_confirmation' | 'success' | 'timeout' | 'not_active' | 'expired' | 'error'
 
 interface LoginOptions {
   onStatus?: (status: LoginStatus) => void
@@ -126,6 +126,7 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
 
   return new Promise<boolean>((resolve) => {
     let settled = false
+    let inFlight = false
     let timer: ReturnType<typeof setTimeout> | null = null
 
     const finish = (result: boolean) => {
@@ -133,22 +134,32 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
       settled = true
       if (timer) clearTimeout(timer)
       document.removeEventListener('visibilitychange', checkWhenVisible)
-      if (result) window.localStorage.removeItem(PENDING_SESSION_KEY)
+      window.localStorage.removeItem(PENDING_SESSION_KEY)
       resolve(result)
     }
 
     const checkOnce = async () => {
-      if (settled) return
+      if (settled || inFlight) return
+      inFlight = true
+      if (timer) clearTimeout(timer)
       try {
-        const result = await api.tgCheck(session_id)
+        const result = await withTimeout(api.tgCheck(session_id), TELEGRAM_AUTH_TIMEOUT_MS)
         if (result.status === 'ok' && result.access_token) {
           await setToken(result.access_token)
           onStatus?.('success')
           finish(true)
           return
         }
-      } catch {
-        // A short network interruption should not abort the login window.
+      } catch (error) {
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+          onStatus?.(error.status === 403 ? 'not_active' :
+            error.status === 404 || error.status === 410 ? 'expired' : 'error')
+          finish(false)
+          return
+        }
+        // Temporary network/server errors may be retried within the deadline.
+      } finally {
+        inFlight = false
       }
       if (Date.now() >= deadline) {
         onStatus?.('timeout')

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IQ Barakah CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Previous stable bundle: ./styles.owner-qa-20260718a.css?v=client-table-sort-20260718b -->
+    <link rel="stylesheet" href="./styles.owner-qa-20260812a.css?v=pwa-users-dashboard-20260812a">
+</head>
+<body>
+  <section class="auth-screen" id="authScreen" aria-live="polite">
+    <div class="auth-panel">
+      <div class="auth-brand">
+        <span class="brand-mark">IQ</span>
+        <div>
+          <strong>IQ Barakah</strong>
+          <small>Операционная CRM</small>
+        </div>
+      </div>
+      <div>
+        <span class="eyebrow">Защищённый кабинет</span>
+        <h1>Вход в систему</h1>
+        <p>Каждый сотрудник видит только разрешённые ему данные и действия.</p>
+      </div>
+      <form class="auth-form" id="loginForm">
+        <label>
+          <span>Логин</span>
+          <input name="login" autocomplete="username" required>
+        </label>
+        <label>
+          <span>Пароль</span>
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <div class="auth-error" id="authError" role="alert"></div>
+        <button class="button" type="submit">Войти в CRM</button>
+      </form>
+      <form class="auth-form" id="accessForm" hidden>
+        <label>
+          <span>Новый пароль</span>
+          <input name="password" type="password" autocomplete="new-password" minlength="10" required>
+        </label>
+        <label>
+          <span>Повтори пароль</span>
+          <input name="confirmPassword" type="password" autocomplete="new-password" minlength="10" required>
+        </label>
+        <div class="auth-error" id="accessError" role="alert"></div>
+        <button class="button" type="submit">Сохранить пароль</button>
+      </form>
+      <small class="auth-footnote">Доступ и действия записываются в журнал аудита.</small>
+    </div>
+  </section>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#owner" data-route="owner" aria-label="IQ Barakah CRM">
+        <span class="brand-mark">IQ</span>
+        <span>
+          <strong>IQ Barakah</strong>
+          <small>CRM</small>
+        </span>
+      </a>
+      <nav id="nav"></nav>
+      <section class="sidebar-card">
+        <span>Сегодня</span>
+        <strong id="todayFocus">Касса, лиды, задачи</strong>
+        <small>Открой красные зоны до планёрки.</small>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow" id="screenEyebrow">Кабинет собственника</span>
+          <h1 id="screenTitle">IQ Barakah CRM</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="api-status" id="apiStatus" data-status="loading">Подключение к базе...</span>
+          <div class="session-user" id="sessionUser">
+            <span id="sessionRole">Роль</span>
+            <strong id="sessionName">Пользователь</strong>
+          </div>
+          <label class="search">
+            <span>Поиск</span>
+            <input id="globalSearch" type="search" placeholder="Клиент, телефон, тариф, куратор">
+          </label>
+          <button class="button button-secondary" id="exportBtn" type="button">Экспорт</button>
+          <button class="button" id="quickTaskBtn" type="button">Задача</button>
+          <button class="icon-button logout-button" id="logoutBtn" type="button" aria-label="Выйти" title="Выйти">↪</button>
+        </div>
+      </header>
+
+      <section class="hero" id="hero"></section>
+      <section class="content" id="content"></section>
+    </main>
+  </div>
+
+  <dialog class="drawer" id="recordDrawer">
+    <div class="drawer-head">
+      <div>
+        <span id="drawerKicker">Карточка</span>
+        <h2 id="drawerTitle">Клиент</h2>
+      </div>
+      <button class="icon-button" id="drawerClose" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div id="drawerBody"></div>
+  </dialog>
+
+  <template id="emptyState">
+    <div class="empty-state">
+      <strong>Ничего не найдено</strong>
+      <span>Измени фильтр или поисковый запрос.</span>
+    </div>
+  </template>
+
+  <!-- Previous stable bundle: ./app.owner-qa-20260718d.js?v=site-qualified-leads-20260718d -->
+    <script src="./app.owner-qa-20260812a.js?v=pwa-users-dashboard-20260812a"></script>
+</body>
+</html>

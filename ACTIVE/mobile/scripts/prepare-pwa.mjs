@@ -20,6 +20,8 @@ html = html.replace(
     '</head>',
   ].join(''),
 )
+const startupGuard = await readFile(resolve(projectRoot, 'public/startup-guard.html'), 'utf8')
+html = html.replace('<div id="root"></div>', '<div id="root"></div>' + startupGuard)
 await writeFile(indexPath, html)
 await copyFile(resolve(projectRoot, 'assets/icon.png'), resolve(distDir, 'icon.png'))
 

@@ -1,3 +1,5 @@
+import { notifySessionExpired } from './session'
+
 const BASE = process.env.EXPO_PUBLIC_API_URL || 'https://pwa-api.iq-barakah.ru'
 const TOKEN_KEY = 'iq_mobile_jwt'
 
@@ -32,13 +34,26 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
   if (token) headers.Authorization = `Bearer ${token}`
 
-  const res = await fetch(`${BASE}${path}`, { ...options, headers })
-  if (!res.ok) {
-    const body = await res.text().catch(() => '')
-    throw new ApiError(res.status, path, body)
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 15_000)
+  try {
+    const res = await fetch(`${BASE}${path}`, { ...options, headers, signal: controller.signal })
+    if (!res.ok) {
+      // A delayed rejection from an old request must not erase a newer login.
+      // Auth endpoints can reject credentials without invalidating an existing session.
+      if (res.status === 401 && token && !path.startsWith('/mobile/auth/') &&
+          !path.startsWith('/auth/') && window.localStorage.getItem(TOKEN_KEY) === token) {
+        window.localStorage.removeItem(TOKEN_KEY)
+        notifySessionExpired()
+      }
+      const body = await res.text().catch(() => '')
+      throw new ApiError(res.status, path, body)
+    }
+    if (res.status === 204) return undefined as T
+    return await res.json() as T
+  } finally {
+    window.clearTimeout(timeout)
   }
-  if (res.status === 204) return undefined as T
-  return res.json() as Promise<T>
 }
 
 export const api = {
@@ -100,9 +115,9 @@ export const api = {
     }>(`/mobile/content/${encodeURIComponent(level)}/${week}`),
   weekAck: (level: string, week: number) =>
     api.post<{ ok: boolean; graduated: boolean }>('/mobile/week-ack', { level, week }),
-  tracker: (days = 30) =>
+  tracker: (days = 30, day?: string) =>
     api.get<{ date: string; habits: Record<string, Record<string, boolean>> }[]>(
-      `/mobile/tracker?days=${days}`,
+      `/mobile/tracker?days=${days}${day ? `&day=${encodeURIComponent(day)}` : ''}`,
     ),
   saveTracker: (date: string, habits: Record<string, unknown>) =>
     api.post('/mobile/tracker', { date, habits }),
@@ -153,6 +168,7 @@ export interface MobileProfile {
     is_active: boolean
     activated_at: string | null
     graduated_at: string | null
+    acknowledged_steps?: { level: string; week: number }[]
     weeks_completed: number
     tasks_completed: number
     tracker_days: number

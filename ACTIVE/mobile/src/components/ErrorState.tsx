@@ -15,7 +15,7 @@ export default function ErrorState({ message = 'Не удалось загруз
     <View style={styles.container}>
       <View style={styles.icon}><Ionicons name="cloud-offline-outline" size={31} color={colors.gold} /></View>
       <Text style={styles.message}>{message}</Text>
-      <Text style={styles.hint}>Проверьте интернет-соединение</Text>
+      <Text style={styles.hint}>Попробуйте ещё раз через несколько секунд</Text>
       <Pressable style={styles.button} onPress={onRetry}>
         <Text style={styles.buttonText}>Повторить</Text>
       </Pressable>

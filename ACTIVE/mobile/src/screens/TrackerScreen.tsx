@@ -1,6 +1,6 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import React, { useCallback, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
+import { ActivityIndicator, AppState, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import ScreenHeader from '../components/ScreenHeader'
 import { useTheme } from '../context/ThemeContext'
@@ -53,53 +53,91 @@ export default function TrackerScreen() {
   const [selectedDate, setSelectedDate] = useState(todayKey)
   const [habits, setHabits] = useState<Habits>(EMPTY_HABITS)
   const [stepTasks, setStepTasks] = useState<string[]>([])
-  const [step, setStep] = useState<{ level: string; week: number; globalWeek: number } | null>(null)
+  const [step, setStep] = useState<{ level: string; week: number; globalWeek: number; skill: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  const [saveError, setSaveError] = useState('')
+  const habitsRef = useRef(habits)
+  const generation = useRef(0)
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const reconcile = useRef(false)
+  const pending = useRef(0)
+  const selectedRef = useRef(selectedDate)
+  selectedRef.current = selectedDate
+
   const load = useCallback(async (date: string) => {
+    const request = ++generation.current
     setLoading(true)
     setError(false)
     try {
-      const [records, participant] = await Promise.all([api.tracker(30), api.participant()])
+      await queue.current
+      const [records, participant] = await Promise.all([api.tracker(366, date), api.participant()])
       const record = records.find((item) => item.date === date) as { habits?: Partial<Habits> } | undefined
-      setHabits({ ...EMPTY_HABITS, ...(record?.habits ?? {}) })
+
 
       const skill = (participant.vakt_level as 'I' | 'II' | 'III') || 'I'
       const content = await api.content(participant.level, participant.week)
+      if (request !== generation.current) return
+      habitsRef.current = { ...EMPTY_HABITS, ...(record?.habits ?? {}) }
+      setHabits(habitsRef.current)
       setStepTasks(content.tasks[skill] ?? [])
       setStep({
+        skill,
         level: participant.level,
         week: participant.week,
         globalWeek: globalWeekIndex(participant.level, participant.week),
       })
     } catch {
-      setError(true)
+      if (request === generation.current) setError(true)
     } finally {
-      setLoading(false)
+      if (request === generation.current) setLoading(false)
     }
   }, [])
 
   useFocusEffect(
     useCallback(() => {
       load(selectedDate)
+      const subscription = AppState.addEventListener('change', state => {
+        if (state === 'active') void load(selectedRef.current)
+      })
+      const visible = () => { if (!document.hidden) void load(selectedRef.current) }
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visible)
+      return () => {
+        generation.current += 1
+        subscription.remove()
+        if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visible)
+      }
     }, [load, selectedDate]),
   )
 
-  const toggle = async (bucket: keyof Habits, id: string) => {
-    const previous = habits
-    const next: Habits = { ...habits, [bucket]: { ...habits[bucket], [id]: !habits[bucket][id] } }
+  const toggle = (bucket: keyof Habits, id: string) => {
+    const date = selectedDate
+    const previous = !!habitsRef.current[bucket][id]
+    const value = !previous
+    const next = { ...habitsRef.current, [bucket]: { ...habitsRef.current[bucket], [id]: value } }
+    habitsRef.current = next
     setHabits(next)
+    setSaveError('')
+    pending.current += 1
     setSaving(true)
-    try {
-      await api.saveTracker(selectedDate, next)
-    } catch {
-      setHabits(previous)
-      Alert.alert('Не сохранилось', 'Проверьте интернет-соединение и попробуйте ещё раз.')
-    } finally {
-      setSaving(false)
-    }
+    queue.current = queue.current.then(async () => {
+      try {
+        // Send only the changed key; a stale screen cannot erase other devices.
+        await api.saveTracker(date, { [bucket]: { [id]: value } })
+      } catch {
+        reconcile.current = true
+        setSaveError('Отметка не сохранена. Проверьте соединение и повторите нажатие.')
+      } finally {
+        pending.current -= 1
+        setSaving(pending.current > 0)
+        if (pending.current === 0 && reconcile.current) {
+          reconcile.current = false
+          void load(selectedRef.current)
+        }
+      }
+    })
   }
 
   if (loading) {
@@ -107,7 +145,7 @@ export default function TrackerScreen() {
   }
   if (error) return <ErrorState message="Не удалось загрузить трекер" onRetry={() => load(selectedDate)} />
 
-  const taskIds = stepTasks.map((_, index) => String(index))
+  const taskIds = stepTasks.map((_, index) => `${step?.level}:${step?.week}:${step?.skill}:${index}`)
   const todayDone = countDone(habits.namaz, NAMAZ.map((item) => item.id))
     + countDone(habits.daily, DAILY.map((item) => item.id))
     + countDone(habits.tasks, taskIds)
@@ -162,7 +200,7 @@ export default function TrackerScreen() {
             title={`Задания шага ${step?.globalWeek ?? ''}`}
             icon="◇"
             bucket="tasks"
-            items={stepTasks.map((label, index) => ({ id: String(index), label, icon: '·' }))}
+            items={stepTasks.map((label, index) => ({ id: taskIds[index], label, icon: '·' }))}
             habits={habits}
             onToggle={toggle}
           />
@@ -194,6 +232,7 @@ export default function TrackerScreen() {
         <TrackerSection title="Каждый день" icon="☀︎" bucket="daily" items={DAILY} habits={habits} onToggle={toggle} />
         <TrackerSection title="На неделю" icon="□" bucket="weekly" items={WEEKLY} habits={habits} onToggle={toggle} />
         <TrackerSection title="Один раз" icon="◇" bucket="onetime" items={ONETIME} habits={habits} onToggle={toggle} />
+        {!!saveError && <Text accessibilityRole="alert" style={styles.savingHint}>{saveError}</Text>}
         {saving && <Text style={styles.savingHint}>Сохранение…</Text>}
       </View>
     </ScrollView>
