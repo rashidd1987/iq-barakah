@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { loginWithTelegramWebApp } from '../utils/auth'
+import { loginWithTelegramWebApp, resumePendingTelegramLogin } from '../utils/auth'
 import { api, clearToken, getToken } from '../utils/api'
 import { onSessionExpired } from '../utils/session'
 import { lsGet, lsSet } from '../utils/storage'
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         let token = await getToken()
         if (!token) {
-          const loggedViaWebApp = await loginWithTelegramWebApp()
+          const loggedViaWebApp = await resumePendingTelegramLogin() || await loginWithTelegramWebApp()
           if (loggedViaWebApp) token = await getToken()
         }
         if (token) await api.profile()
@@ -62,8 +62,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (alive && revision === initialRevision) setIsLoading(false)
       }
     }
+    const resume = () => {
+      const initialRevision = revision
+      void resumePendingTelegramLogin().then(restored => {
+        if (restored && alive && revision === initialRevision) setIsLoggedIn(true)
+      })
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pageshow', resume)
+      window.addEventListener('focus', resume)
+    }
     void bootstrapAuth()
-    return () => { alive = false; unsubscribe() }
+    return () => {
+      alive = false; unsubscribe()
+      if (typeof window !== 'undefined' && window.removeEventListener) {
+        window.removeEventListener('pageshow', resume)
+        window.removeEventListener('focus', resume)
+      }
+    }
   }, [])
 
   useEffect(() => {
