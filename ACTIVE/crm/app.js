@@ -14000,10 +14000,33 @@ const TRACKER_TASK_NAMES = {"А:1:I:0": "🕐 Практика дня: Один 
 function trackerHistoryName(bucket, key) {
   const names = {"fajr": "Фаджр", "zuhr": "Зухр", "asr": "Аср", "maghrib": "Магриб", "isha": "Иша", "azkar_m": "Утреннее поминание", "dhuhr": "Обеденный намаз", "azkar_e": "Вечернее поминание", "quran": "Коран", "deed": "Доброе дело", "muhasaba": "Самоотчёт", "lesson": "Урок недели", "call": "Живой созвон", "guest": "Пятничный гость", "mirror": "Зеркало прогресса", "letter": "Письмо себе", "anchor": "Брат/сестра по пути"};
   if (bucket === 'tasks') {
-    if (/^\d+$/.test(key)) return `Задание ${Number(key) + 1} · архив: урок не сохранён`;
+    if (/^\d+$/.test(key)) return `Неоднозначно · Задание ${Number(key) + 1} · архив: урок не сохранён`;
     return TRACKER_TASK_NAMES[key] || 'Архивное задание · название недоступно';
   }
   return names[key] || key;
+}
+const TRACKER_LESSON_NAMES = {"А:1":"Намерение (Ният)","А:2":"Утро","А:3":"Ритм — планировать день вокруг ритма, а не хаоса","А:4":"Внимание — ослабить власть телефона и рассеивания","А:5":"Вечерний отчёт — благодарность, пробоина, следующий шаг","А:6":"Постоянство — закрепить систему и выбрать следующий уровень","Б:1":"Тайный разговор (Ният — продолжение)","Б:2":"Возвращение домой (Фитра)","Б:3":"Среда формирует","Б:4":"Фокус (Ихсан)","Б:5":"Детокс (Таваккуль)","Б:6":"Порядок (Тахара)","Б:7":"Тело (Аманат)","Б:8":"Тауба (Генеральная уборка души)","В:1":"Петля привычки (Триггер → Действие)","В:2":"Наслоение (Постоянство малого)","В:3":"Нафс и корни (Джихад с источником)","В:4":"Характер (Ахляк)","В:5":"Команда (Справедливость)","В:6":"Договор (Самый длинный аят)","В:7":"Закят (Партнёрство с Аллахом)","В:8":"Делегирование (Синдром Атланта)","Г:1":"Целостность (Ключи от Рая)","Г:2":"Супруга (Сакина)","Г:3":"Дети (Тарбия примером)","Г:4":"Род (Узы родства)","Г:5":"Зрелость (Король без короны)","Г:6":"Служение (Река и болото)","Г:7":"Миссия (Открытый счёт)","Г:8":"Истикама (Договор с будущим)"};
+function taskTitleEvidence(entry = {}) {
+  const prefix = `${entry.level}:${entry.week}:`;
+  const index = String(entry.taskIndex);
+  const key = `${prefix}${entry.skill}:${index}`;
+  if (entry.skill && TRACKER_TASK_NAMES[key]) return {confirmed:true, titles:[TRACKER_TASK_NAMES[key]], reason:"урок, сложность и задание сохранены"};
+  const titles = [...new Set(Object.entries(TRACKER_TASK_NAMES).filter(([id]) => id.startsWith(prefix) && id.split(':')[3] === index).map(([,title]) => title))];
+  return {confirmed:titles.length === 1, titles, reason:titles.length === 1 ? "название одинаково для всех уровней сложности" : "сложность задания в истории не сохранена"};
+}
+function clientLearningHistory(data = {}) {
+  const history = data.learningHistory || [];
+  if (!data.learningHistoryAvailable) return "<p>История завершений пока недоступна.</p>";
+  const rows = history.map(entry => {
+    const step = clientGlobalStep({level:entry.level,week:entry.week});
+    const lessonName = TRACKER_LESSON_NAMES[`${entry.level}:${entry.week}`] || 'Название урока недоступно';
+    const context = `Шаг ${step} · ${lessonName} · ${entry.level}/${entry.week} · ${String(entry.at).slice(0,19).replace('T',' ')}`;
+    if (entry.kind === 'lesson') return `<li>✓ Урок завершён · ${escapeAttribute(context)} <small>(week_acks)</small></li>`;
+    const evidence = taskTitleEvidence(entry);
+    return `<li><strong>${evidence.confirmed ? 'Подтверждённое название' : 'Неоднозначное название'}</strong> · ${escapeAttribute(context)} · задание ${Number(entry.taskIndex)+1}<br>${escapeAttribute(evidence.reason)}${evidence.titles.length ? `<ul>${evidence.titles.map(title=>`<li>${escapeAttribute(title)}</li>`).join('')}</ul>` : '<p>Названия в каталоге не найдены.</p>'}<small>task_completions · ${escapeAttribute(entry.level)}:${entry.week}:${escapeAttribute(entry.skill || '?')}:${entry.taskIndex}</small></li>`;
+  }).join('');
+  const legacy = (data.trackerRecords || []).flatMap(record => Object.keys(record.habits?.tasks || {}).filter(key=>/^\d+$/.test(key)).map(key=>({date:record.date,key})));
+  return `<details><summary>История завершения уроков и заданий · ${history.length} записей</summary><p>Источники: подтверждения уроков и отдельные завершения заданий. Снятые задания удалялись из истории завершений; это не полный журнал действий.</p><ul>${rows || '<li>Записей завершений нет.</li>'}</ul></details><details><summary>Неоднозначные старые отметки · ${legacy.length}</summary><p>Цифровой индекс не сохранял урок и сложность. Дата отметки могла быть выбрана задним числом. Совпадение даты с завершением урока само по себе не подтверждает название.</p><ul>${legacy.map(row=>`<li>${escapeAttribute(row.date)} · задание ${Number(row.key)+1} · требуется подтверждение урока и сложности</li>`).join('')}</ul></details>`;
 }
 function clientTrackerDetails(data = {}) {
   const records = data.trackerRecords || [];
@@ -14028,6 +14051,7 @@ function clientAccountPanel(client, progress) {
       <article><span>Дни трекера</span><strong>${data.trackerDays ?? (data.trackerRecords || []).length}</strong><small>последняя запись: ${dateText(data.trackerLastDate)}</small></article>
       <article><span>Мухасаба</span><strong>${data.muhasabaAvailable ? short.format(data.muhasabaCount || 0) : "Нет данных"}</strong><small>последняя: ${dateText(data.muhasabaLastAt)}</small></article>
     </div>
+    ${clientLearningHistory(data)}
     ${clientTrackerDetails(data)}
     <p><strong>Колесо баланса</strong> · ${wheelText}</p>
     ${savedWheel ? `<p>Сохранено: ${dateText(data.wheelUpdatedAt)}</p>` : ""}

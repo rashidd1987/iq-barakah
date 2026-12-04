@@ -3224,6 +3224,34 @@ def bot_learning_rows(database: Database, table: str, date_column: str) -> dict[
     }
 
 
+def bot_learning_history(database: Database) -> dict[str, dict]:
+    """Read evidence only; never infer a historical skill from today's enrollment."""
+    result: dict[str, dict] = {}
+    for table, stamp, kind in (("week_acks", "acked_at", "lesson"),
+                               ("task_completions", "completed_at", "task")):
+        required = {"user_id", "level", "week", stamp}
+        if kind == "task":
+            required.add("task_index")
+        if not bot_table_ready(database, table, required):
+            continue
+        columns = table_columns(database, table)
+        skill_column = "skill" if "skill" in columns else None
+        select = "user_id, level, week, " + stamp
+        if kind == "task":
+            select += ", task_index"
+        if skill_column:
+            select += ", skill"
+        for row in database.execute(f"SELECT {select} FROM {table} ORDER BY {stamp}, level, week").fetchall():
+            evidence = {"kind": kind, "level": str(row["level"]),
+                        "week": nonnegative_int(row["week"]), "at": str(row[stamp] or ""),
+                        "source": table}
+            if kind == "task":
+                evidence["taskIndex"] = nonnegative_int(row["task_index"])
+                evidence["skill"] = str(row["skill"] or "") if skill_column else ""
+            result.setdefault(str(row["user_id"]), {"learningHistory": []})["learningHistory"].append(evidence)
+    return result
+
+
 def stored_progress_by_client(database: Database) -> dict[str, dict]:
     result: dict[str, dict] = {}
     for row in read_collection(database, "learning_progress"):
@@ -3386,6 +3414,7 @@ def sync_bot_records(database: Database) -> dict:
         else {}
     )
     tracker_by_user = bot_tracker_rows(database)
+    history_by_user = bot_learning_history(database)
     tracker_available = bot_table_ready(database, "tracker_records", {"user_id", "date", "habits"})
     activity_by_user = bot_account_activity(database)
     wheel_available = bot_table_ready(database, "wheel_records", {"user_id", "scores", "created_at"})
@@ -3431,6 +3460,8 @@ def sync_bot_records(database: Database) -> dict:
     synced_pending_payments = 0
     for row in user_rows:
         telegram_id = str(row["telegram_id"])
+        history = history_by_user.get(telegram_id, {"learningHistory": []})
+        history = {**history, "learningHistoryAvailable": has_week_acks and has_task_completions}
         tracker = tracker_by_user.get(telegram_id, {"trackerRecords": [], "trackerMarks": 0, "trackerLastDate": ""})
         level_value = row["level"] if has_participants and "level" in row.keys() else ""
         level = str(level_value or "I")
@@ -3511,6 +3542,7 @@ def sync_bot_records(database: Database) -> dict:
             "progress": progress_score,
             "tasksDone": tasks_done,
             **tracker,
+            **history,
             **activity,
             "quranPages": quran_pages,
             "deeds": deeds,
@@ -3551,6 +3583,7 @@ def sync_bot_records(database: Database) -> dict:
                 "seasonProgress": round(season_lessons / total_weeks * 100),
                 "tasksDone": tasks_done,
                 **tracker,
+                **history,
                 **activity,
                 "quranPages": quran_pages,
                 "deeds": deeds,

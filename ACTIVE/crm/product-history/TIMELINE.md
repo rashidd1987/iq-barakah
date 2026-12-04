@@ -6130,3 +6130,6 @@ Added read-only expandable daily tracker states including explicit unchecks. Rem
 
 ## 2026-12-03 — Read-only tracker history and task names
 PWA/miniapp expose retained projected history including explicit false and original bucket/key identity. CRM resolves scoped task names from the curriculum. Legacy numeric keys have no saved lesson/skill: display a numbered archival assignment with explicit missing-context notice; never infer a historical title from current enrollment. Original records remain unchanged. Current verification and publication status are recorded in events.
+
+## 2026-12-04 — Evidence for learning completion and historical names
+Client account panel reads individual week acknowledgements and task completions through existing scoped CRM projection. Task titles are confirmed only with saved lesson/skill/index or identical candidates across every skill; otherwise candidate texts and missing evidence are explicit. Numeric legacy marks are separated as ambiguous because backdated editing prevents date-based attribution. No tracker values, acknowledgements or participant progress are written by evidence collection. Deleted completions are not represented as a full action log.
