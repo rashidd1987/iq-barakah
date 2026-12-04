@@ -705,7 +705,7 @@ async def analytics(batch: AnalyticsBatch):
 
 LEVEL_WEEKS = {'А': 6, 'Б': 8, 'В': 8, 'Г': 8}
 
-from iqb_shared.tracker import project_tracker
+from iqb_shared.tracker import project_tracker, count_task_marks
 from iqb_shared.quiz import quiz_passed
 
 CONTENT_DIR = Path(__file__).parent / 'content'
@@ -1175,6 +1175,10 @@ async def mobile_profile(tg_id: int = Depends(verify_mobile_token)):
                     referral_code, tg_id,
                 )
 
+            task_records = await conn.fetch(
+                'SELECT date, habits FROM tracker_records WHERE user_id=$1', tg_id
+            )
+            task_marks_completed = count_task_marks(task_records)
             current = await _current_program(conn, tg_id)
             acknowledged_steps = await conn.fetch('SELECT level, week FROM week_acks WHERE user_id=$1 ORDER BY level, week', tg_id)
             progress = await conn.fetchrow(
@@ -1255,7 +1259,8 @@ async def mobile_profile(tg_id: int = Depends(verify_mobile_token)):
             'graduated_at': current['graduated_at'].isoformat() if current and current['graduated_at'] else None,
             'weeks_completed': min(30, int(progress['weeks_completed'] or 0)),
             'acknowledged_steps': [dict(row) for row in acknowledged_steps],
-            'tasks_completed': int(progress['tasks_completed'] or 0),
+            'tasks_completed': task_marks_completed,
+            'legacy_tasks_completed': int(progress['tasks_completed'] or 0),
             'tracker_days': int(progress['tracker_days'] or 0),
             'muhasaba_count': int(progress['muhasaba_count'] or 0),
             'diagnostics_count': int(progress['diagnostics_count'] or 0),

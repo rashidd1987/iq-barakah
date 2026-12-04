@@ -59,6 +59,25 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   return await self.pool.fetchval('INSERT INTO participants(user_id,level,week,vakt_level,is_active) VALUES($1,$2,$3,\'III\',$4) RETURNING id',self.uid,level,week,active)
  async def ack(self,level='Б',week=2):
   return await self.client.post('/mobile/week-ack',json={'level':level,'week':week,'answers':[q['correct'] for q in (api._load_quiz(level,week) or {}).get('III',[])]})
+ async def test_task_counter_uses_all_retained_marks_not_legacy_events(self):
+  await self.participant()
+  await self.pool.execute('INSERT INTO task_completions(user_id) VALUES($1),($1)', self.uid)
+  # Old date deliberately outside default 30-day client history window.
+  await self.pool.execute("INSERT INTO tracker_records(user_id,date,habits) VALUES($1,'2026-01-01',$2)",self.uid,{'tasks':{'0':True,'1':False,'Б:2:III:0':True},'daily':{'quran':True}})
+  await self.pool.execute("INSERT INTO tracker_records(user_id,date,habits) VALUES($1,'2026-12-01',$2)",self.uid,{'tasks':{'Б:2:III:0':True}})
+  await self.pool.execute("INSERT INTO tracker_records(user_id,date,habits) VALUES(90002,'2026-01-01',$1)",{'tasks':{'0':True}})
+  before=await self.pool.fetch('SELECT user_id,date,habits FROM tracker_records ORDER BY user_id,date')
+  p=(await self.client.get('/mobile/profile')).json()['program']
+  self.assertEqual(p['tasks_completed'],3)
+  self.assertEqual(p['legacy_tasks_completed'],2)
+  self.assertEqual(await self.pool.fetch('SELECT user_id,date,habits FROM tracker_records ORDER BY user_id,date'),before)
+  response=await self.client.post('/mobile/tracker',json={'date':'2026-12-01','habits':{'tasks':{'Б:2:III:0':False}}})
+  self.assertEqual(response.status_code,200)
+  p=(await self.client.get('/mobile/profile')).json()['program']
+  self.assertEqual(p['tasks_completed'],2)
+  self.assertEqual(p['legacy_tasks_completed'],2)
+  self.assertEqual(p['weeks_completed'],0)
+
  async def test_profile_and_participant_choose_same_active_then_latest(self):
   await self.participant('А',6,False);chosen=await self.participant();await self.participant('В',1,False)
   for _ in range(2):

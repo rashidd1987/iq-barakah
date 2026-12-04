@@ -1875,11 +1875,13 @@ class BotProgressSyncTest(unittest.TestCase):
                 self.assertTrue(result["tables"]["task_completions"])
                 self.assertEqual(client["progress"], 10)
                 self.assertEqual(client["step"], 3)
-                self.assertEqual(client["tasksDone"], 4)
+                self.assertEqual(client["tasksDone"], 0)
+                self.assertEqual(client["legacyTasksDone"], 4)
                 self.assertEqual(progress["progress"], 10)
                 self.assertEqual(progress["step"], 3)
                 self.assertEqual(progress["lessonsDone"], 3)
-                self.assertEqual(progress["tasksDone"], 4)
+                self.assertEqual(progress["tasksDone"], 0)
+                self.assertEqual(progress["legacyTasksDone"], 4)
 
                 client["progress"] = 63
                 server.upsert_record(database, "clients", client)
@@ -2350,7 +2352,7 @@ class AuthRBACTest(unittest.TestCase):
         self.assertTrue(assets["allVersionedAssetsMatchCanonical"])
         self.assertIn("index.html", assets["index"])
         asset_names = {asset["name"] for asset in assets["assets"]}
-        self.assertIn("app.login-startup-20261204a.js", asset_names)
+        self.assertIn("app.task-marks-20261204a.js", asset_names)
         self.assertIn("styles.account-parity-20261203a.css", asset_names)
         for asset in assets["assets"]:
             self.assertNotIn("token", json.dumps(asset).lower())
@@ -3148,7 +3150,7 @@ class AuthRBACTest(unittest.TestCase):
         result_audit = next(
             row
             for row in owner_state_after_task_result["audit"]
-            if row["entityId"] == "task-late-1"
+            if row.get("entityId") == "task-late-1"
             and "результат:" in row["detail"]
         )
         self.assertIn("Клиенту написали", result_audit["detail"])

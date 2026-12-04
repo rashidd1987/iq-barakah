@@ -1196,6 +1196,7 @@ textarea:focus { border-color: var(--g2); }
         <div class="stat"><div class="stat-e">✅</div><div class="stat-v" id="sv-weeks">0</div><div class="stat-l" data-i18n="weeksDone">недель сдано</div></div>
         <div class="stat"><div class="stat-e">🙏</div><div class="stat-v" id="sv-deeds">0</div><div class="stat-l" data-i18n="goodDeeds">добрых дел</div></div>
         <div class="stat"><div class="stat-e">⭐</div><div class="stat-v" id="sv-xp">0</div><div class="stat-l" data-i18n="barakahPoints">баракат-баллов</div></div>
+        <div class="stat" style="grid-column:1/-1"><div class="stat-e">📋</div><div class="stat-v" id="sv-tasks">—</div><div class="stat-l">отметок заданий</div></div>
       </div>
     </div></div>
     <div id="badges-strip" style="display:none;overflow-x:auto;gap:8px;margin-bottom:14px;-webkit-overflow-scrolling:touch;"></div>
@@ -6855,6 +6856,8 @@ function initHome() {
   document.getElementById('sv-weeks').textContent  = weeksDone
   document.getElementById('sv-deeds').textContent  = U.deeds
   document.getElementById('sv-xp').textContent     = U.xp
+  const taskMarksEl = document.getElementById('sv-tasks')
+  if (taskMarksEl) taskMarksEl.textContent = U.completedTaskMarks ?? '—'
 
   // Streak fire animation
   const streakEl = document.getElementById('sv-streak')
@@ -8337,6 +8340,7 @@ async function syncRealProgress() {
   U.currentWeek = (offset[program.level] || 0) + program.week
   U.skill = program.vakt_level || 'I'
   U.isActive = !!program.is_active
+  U.completedTaskMarks = program.tasks_completed
   U.completedSteps = program.weeks_completed
   U.acknowledgedSteps = program.acknowledged_steps || []
   U.name = data.user?.name || 'Участник'
