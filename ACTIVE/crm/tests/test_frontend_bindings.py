@@ -16,7 +16,7 @@ SMOKE_COPY_BUTTONS_JS = (ROOT / "scripts" / "smoke-copy-buttons.js").read_text(e
 SMOKE_AI_SALES_TELEGRAM_JS = (ROOT / "scripts" / "smoke-ai-sales-telegram.js").read_text(encoding="utf-8")
 SMOKE_TELEGRAM_BRIDGE_WORKER_PY = (ROOT / "scripts" / "smoke-telegram-bridge-worker.py").read_text(encoding="utf-8")
 CLIENTS_IMPORT_TEMPLATE = (ROOT / "clients-import-template.csv").read_text(encoding="utf-8")
-VERSIONED_APP_JS = ROOT / "app.tracker-history-20261203c.js"
+VERSIONED_APP_JS = ROOT / "app.learning-evidence-20261204a.js"
 VERSIONED_STYLES_CSS = ROOT / "styles.account-parity-20261203a.css"
 
 
@@ -35,8 +35,8 @@ class FrontendBindingTest(unittest.TestCase):
                 self.assertIn(snippet, APP_JS)
 
     def test_index_asset_versions_are_current_for_owner_qa(self):
-        self.assertIn("./app.tracker-history-20261203c.js?v=tracker-history-20261203c", INDEX_HTML)
-        self.assertIn("./styles.account-parity-20261203a.css?v=tracker-history-20261203c", INDEX_HTML)
+        self.assertIn("./app.learning-evidence-20261204a.js?v=learning-evidence-20261204a", INDEX_HTML)
+        self.assertIn("./styles.account-parity-20261203a.css?v=learning-evidence-20261204a", INDEX_HTML)
         self.assertNotIn("auth-stable-20260626", INDEX_HTML)
         self.assertNotIn("./app.js?v=", INDEX_HTML)
         self.assertNotIn("./styles.css?v=", INDEX_HTML)
@@ -1333,8 +1333,8 @@ class FrontendBindingTest(unittest.TestCase):
                 self.assertIn(snippet, APP_JS)
 
         self.assertIn("[hidden] { display: none !important; }", STYLES_CSS)
-        self.assertIn("app.tracker-history-20261203c.js?v=tracker-history-20261203c", INDEX_HTML)
-        self.assertIn("styles.account-parity-20261203a.css?v=tracker-history-20261203c", INDEX_HTML)
+        self.assertIn("app.learning-evidence-20261204a.js?v=learning-evidence-20261204a", INDEX_HTML)
+        self.assertIn("styles.account-parity-20261203a.css?v=learning-evidence-20261204a", INDEX_HTML)
         self.assertNotIn("qa-20260624-2", INDEX_HTML)
 
     def test_owner_navigation_is_calm_and_primary(self):

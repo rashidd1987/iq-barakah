@@ -28,6 +28,27 @@ class AccountSyncTest(unittest.TestCase):
             self.db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,?)',
                             (uid,'Synthetic','qa','ru','2026-01-01',code,parent))
 
+    def test_learning_history_is_read_only_and_never_infers_skill(self):
+        self.db.connection.executescript("""
+          CREATE TABLE week_acks(user_id INTEGER,level TEXT,week INTEGER,acked_at TEXT);
+          CREATE TABLE task_completions(user_id INTEGER,level TEXT,week INTEGER,task_index INTEGER,completed_at TEXT);
+          INSERT INTO week_acks VALUES(900001,'А',6,'2026-07-31');
+          INSERT INTO task_completions VALUES(900001,'А',6,0,'2026-07-31');
+        """)
+        self.db.execute('INSERT INTO tracker_records VALUES(?,?,?)', (900001,'2026-07-31',json.dumps({'tasks':{'0':False}})))
+        before=self.db.execute('SELECT habits FROM tracker_records').fetchone()['habits']
+        history=self.server.bot_learning_history(self.db)['900001']['learningHistory']
+        self.assertEqual(len(history),2)
+        task=next(row for row in history if row['kind']=='task')
+        self.assertEqual(task['skill'],'')
+        self.assertEqual((task['level'],task['week'],task['taskIndex']),('А',6,0))
+        self.assertEqual(self.db.execute('SELECT habits FROM tracker_records').fetchone()['habits'],before)
+        self.db.execute("ALTER TABLE task_completions ADD COLUMN skill TEXT")
+        self.db.execute("UPDATE task_completions SET skill='II'")
+        task=next(row for row in self.server.bot_learning_history(self.db)['900001']['learningHistory'] if row['kind']=='task')
+        self.assertEqual(task['skill'],'II')
+        self.assertNotIn('900002', self.server.bot_learning_history(self.db))
+
     def clients(self):
         return {str(c['id']): c for c in self.server.read_collection(self.db,'clients')}
 

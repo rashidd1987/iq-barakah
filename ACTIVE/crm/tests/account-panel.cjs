@@ -8,7 +8,8 @@ const context = {short:new Intl.NumberFormat('ru'),panel:(title,subtitle,body)=>
   escapeAttribute:s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),
   state:{clients:[]}, totalPaid:rows=>rows.reduce((n,x)=>n+x.paid,0)};
 vm.runInNewContext(source.match(/const TRACKER_TASK_NAMES = .*;/)[0], context);
-for (const node of ast.statements) if (ts.isFunctionDeclaration(node) && ['trackerHistoryName','clientAccountPanel','clientTrackerDetails','clientGlobalStep','clientLearningStep','referralStats'].includes(node.name.text)) vm.runInNewContext(node.getText(ast),context);
+vm.runInNewContext(source.match(/const TRACKER_LESSON_NAMES = .*;/)[0], context);
+for (const node of ast.statements) if (ts.isFunctionDeclaration(node) && ['taskTitleEvidence','clientLearningHistory','trackerHistoryName','clientAccountPanel','clientTrackerDetails','clientGlobalStep','clientLearningStep','referralStats'].includes(node.name.text)) vm.runInNewContext(node.getText(ast),context);
 const parent={id:1,telegramId:'1',referralCode:'CURRENT',referralAliases:['OLD']};
 context.state.clients=[parent,{id:2,referredBy:'CURRENT',paid:100,deeds:2},{id:3,referredBy:'OLD',paid:0,deeds:0},{...parent,referredBy:'CURRENT'}];
 assert.equal(context.referralStats(parent).count,2);
@@ -30,3 +31,10 @@ assert.match(marks,/✓ Выполнено/);assert.match(marks,/○ Снято/
 assert.match(context.trackerHistoryName('tasks','0'), /Задание 1.*урок не сохранён/);
 assert.match(context.trackerHistoryName('tasks','Б:2:III:0'), /фитр/);
 assert.equal(context.trackerHistoryName('weekly','mirror'),'Зеркало прогресса');
+
+assert.equal(context.taskTitleEvidence({level:'А',week:6,taskIndex:0}).confirmed,false);
+const confirmed=context.taskTitleEvidence({level:'А',week:6,taskIndex:0,skill:'I'});
+assert.equal(confirmed.confirmed,true);assert.match(confirmed.titles[0],/Три изменения/);
+const evidenceHtml=context.clientLearningHistory({learningHistoryAvailable:true,learningHistory:[{kind:'lesson',level:'Б',week:2,at:'2026-12-01'},{kind:'task',level:'А',week:6,taskIndex:0,at:'2026-07-01'}],trackerRecords:[{date:'2026-07-01',habits:{tasks:{0:false}}}]});
+assert.match(evidenceHtml,/Урок завершён/);assert.match(evidenceHtml,/Неоднозначное название/);assert.match(evidenceHtml,/Неоднозначные старые отметки · 1/);
+assert.doesNotMatch(evidenceHtml,/Подтверждённое название/);
