@@ -1482,3 +1482,6 @@ Client account panel reads individual week acknowledgements and task completions
 
 ## 2026-12-04 — Fail-closed CRM login startup
 Published login form could fall back to native GET when its application script did not run. The same application executes locally; production resource/startup cause remains under investigation. Login now uses POST fallback, starts disabled and is enabled only after handlers bind. A small independent bootstrap shows load/startup failures. Fresh physical app asset avoids reusing a potentially stale cached response. No credentials or personal learning records are modified.
+
+## 2026-12-04 — Единый счётчик отметок заданий
+API tasks_completed и CRM tasksDone считают только true в tasks исходных tracker_records по всем датам. Общая функция iqb_shared.tracker.count_task_marks исключает false, не изменяет записи и не прибавляет неоднозначные task_completions. Отдельные прежние завершения сохранены как legacy_tasks_completed/legacyTasksDone и в истории. Единица измерения — сохранённая галочка задания за дату, не число уникальных упражнений или пройденных уроков. PWA и miniapp показывают «отметок заданий». Миграции, изменения галочек, подтверждений уроков и прогресса не выполняются.

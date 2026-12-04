@@ -3270,7 +3270,7 @@ def stored_progress_by_client(database: Database) -> dict[str, dict]:
 # server.py also runs from ACTIVE/crm under the deployment command.
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from iqb_shared.tracker import project_tracker
+from iqb_shared.tracker import project_tracker, count_task_marks
 
 
 def bot_tracker_rows(database: Database) -> dict[str, dict]:
@@ -3295,6 +3295,7 @@ def bot_tracker_rows(database: Database) -> dict[str, dict]:
             'trackerMarks': sum(v is True for r in snapshots for items in r['habits'].values() for v in items.values()),
             'trackerLastDate': snapshots[0]['date'] if snapshots else '',
             'trackerDays': len(records),
+            'trackerTasksDone': count_task_marks(records),
             'trackerDeeds': sum(isinstance(r['habits'].get('daily'), dict) and r['habits']['daily'].get('deed') is True for r in records),
         }
     return result
@@ -3479,7 +3480,7 @@ def sync_bot_records(database: Database) -> dict:
         # Confirmed acknowledgements only, over the same 30-step path as PWA.
         completed_weeks = min(30, all_acks.get(telegram_id, 0))
         progress_score = round(completed_weeks / 30 * 100)
-        tasks_done = all_tasks.get(telegram_id, 0)
+        tasks_done = tracker_by_user.get(telegram_id, {}).get('trackerTasksDone', 0)
         season_lessons = min(total_weeks, nonnegative_int(week_ack.get("total")))
         quran_pages = max(
             nonnegative_int(previous_client.get("quranPages")),
@@ -3541,6 +3542,7 @@ def sync_bot_records(database: Database) -> dict:
             "paid": paid,
             "progress": progress_score,
             "tasksDone": tasks_done,
+            "legacyTasksDone": all_tasks.get(telegram_id, 0),
             **tracker,
             **history,
             **activity,
@@ -3582,6 +3584,7 @@ def sync_bot_records(database: Database) -> dict:
                 "seasonLessonsDone": season_lessons,
                 "seasonProgress": round(season_lessons / total_weeks * 100),
                 "tasksDone": tasks_done,
+            "legacyTasksDone": all_tasks.get(telegram_id, 0),
                 **tracker,
                 **history,
                 **activity,

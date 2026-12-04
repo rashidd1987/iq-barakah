@@ -920,7 +920,7 @@ function dashboardHeroStats() {
     return [
       ["Ученики", `${clients.length}`],
       ["В риске", `${risk}`],
-      ["Задания", short.format(clients.reduce((sum, client) => sum + Number(client.tasksDone || 0), 0))],
+      ["Отметки заданий", short.format(clients.reduce((sum, client) => sum + Number(client.tasksDone || 0), 0))],
       ["Задачи", `${openTasks} открыто`],
     ];
   }
@@ -947,7 +947,7 @@ function dashboardMetrics() {
       ["Ученики", clients.length, activeRole().label],
       ["Активные", activeClients(), "в обучении"],
       ["В риске", clients.filter(client => client.risk).length, "нужна поддержка"],
-      ["Задания", clients.reduce((sum, client) => sum + Number(client.tasksDone || 0), 0), "выполнено"],
+      ["Отметки заданий", clients.reduce((sum, client) => sum + Number(client.tasksDone || 0), 0), "сохранено"],
       ["Коран", clients.reduce((sum, client) => sum + Number(client.quranPages || 0), 0), "страниц"],
       ["Уведомления", scopedAlerts().length, "требуют реакции"],
     ];
@@ -14263,7 +14263,7 @@ function client360(client, lead, payments, progress, tasks) {
       <article><span>Первый источник</span><strong>${lead?.source || client.source}</strong><small>${lead?.utmCampaign || client.utmCampaign}</small></article>
       <article><span>Страница</span><strong>${lead?.page || "/iq-barakah.html"}</strong><small>${lead?.utmMedium || "organic"}</small></article>
       <article><span>Оплаты</span><strong>${payments.length}</strong><small>${payments.map(payment => `${money.format(payment.amount)} ${payment.status}`).join(" · ")}</small></article>
-      <article><span>Обучение</span><strong>${progress?.lessonsDone || 0} уроков</strong><small>${progress?.tasksDone || 0} заданий · ${progress?.quranPages || 0} стр. Корана · ${progress?.deeds || 0} дел</small></article>
+      <article><span>Обучение</span><strong>${progress?.lessonsDone || 0} уроков</strong><small>${progress?.tasksDone || 0} отметок заданий · ${progress?.quranPages || 0} стр. Корана · ${progress?.deeds || 0} дел</small></article>
       <article><span>Реферал</span><strong>${escapeAttribute(client.referralCode)}</strong><small>${client.referredBy ? `пришёл от ${client.referredBy}` : "можно выдать ссылку"}</small></article>
       <article><span>Задачи</span><strong>${tasks.length}</strong><small>${tasks.map(task => task.title).join(" · ") || "нет открытых задач"}</small></article>
       <article><span>Первый вход в бот</span><strong>${client.botUtmSource || "нет"}</strong><small>не перезаписывается</small></article>

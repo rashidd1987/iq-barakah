@@ -340,7 +340,7 @@ export default function ProfileScreen() {
         <View style={[styles.card, styles.journeyCard]}>
           <View style={styles.metricGrid}>
             <Metric icon="checkmark-done" value={completedSteps} label="шагов пройдено" colors={colors} />
-            <Metric icon="list" value={profile?.program.tasks_completed ?? 0} label="заданий выполнено" colors={colors} />
+            <Metric icon="list" value={profile?.program.tasks_completed ?? 0} label="отметок заданий" colors={colors} />
             <Metric icon="calendar" value={profile?.program.tracker_days ?? 0} label="дней трекера" colors={colors} />
             <Metric icon="moon" value={profile?.program.muhasaba_count ?? 0} label="мухасаба" colors={colors} />
           </View>

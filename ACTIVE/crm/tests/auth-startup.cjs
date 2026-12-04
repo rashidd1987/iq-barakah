@@ -25,5 +25,5 @@ assert.equal(prevented,false);
 f.handlers.timeout();assert.equal(f.button.disabled,false);
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 assert.match(html, /id="loginForm" method="post" action="\/api\/auth\/login"/);
-assert.ok(html.indexOf('auth-startup-20261204a.js')<html.indexOf('app.login-startup-20261204a.js'));
+assert.ok(html.indexOf('auth-startup-20261204a.js')<html.indexOf('app.task-marks-20261204a.js'));
 console.log('PASS blocked native submission before app load, explicit load error, normal login enabled after binding, POST fallback');

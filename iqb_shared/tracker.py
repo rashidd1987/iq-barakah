@@ -28,3 +28,16 @@ def project_tracker(records, selected_day=None):
         onetime.update(habits['onetime'])
         result.append({'date': key, 'habits': {**habits, 'weekly': dict(weekly), 'onetime': dict(onetime)}})
     return result
+
+
+def count_task_marks(records):
+    """Count retained daily task checkmarks, never legacy completion events.
+
+    Date + stored task key is the identity. Explicit false removes a mark from
+    the total; absent/invalid data is not a completion. No source data is changed.
+    """
+    by_date = {str(record['date']): record.get('habits') for record in records}
+    return sum(value is True
+               for habits in by_date.values() if isinstance(habits, dict)
+               and isinstance(habits.get('tasks'), dict)
+               for value in habits['tasks'].values())

@@ -28,6 +28,30 @@ class AccountSyncTest(unittest.TestCase):
             self.db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,?)',
                             (uid,'Synthetic','qa','ru','2026-01-01',code,parent))
 
+    def test_task_counter_matches_tracker_and_clears_stale_legacy_total(self):
+        self.db.connection.executescript("""
+          CREATE TABLE task_completions(user_id INTEGER,level TEXT,week INTEGER,task_index INTEGER,completed_at TEXT);
+          INSERT INTO task_completions VALUES(900001,'А',1,0,'2026-06-01');
+          INSERT INTO task_completions VALUES(900001,'А',1,3,'2026-06-01');
+        """)
+        for uid,day,habits in [(900001,'2026-01-01',{'tasks':{'0':True,'1':False,'Б:2:III:0':True}}),
+                               (900001,'2026-12-01',{'tasks':{'Б:2:III:0':True}}),
+                               (900002,'2026-01-01',{'tasks':{'0':True}})]:
+            self.db.execute('INSERT INTO tracker_records VALUES(?,?,?)',(uid,day,json.dumps(habits)))
+        before=[dict(r) for r in self.db.execute('SELECT * FROM tracker_records ORDER BY user_id,date').fetchall()]
+        self.server.sync_bot_records(self.db)
+        client=self.clients()['900001']
+        self.assertEqual(client['tasksDone'],3)
+        self.assertEqual(client['legacyTasksDone'],2)
+        progress=next(p for p in self.server.read_collection(self.db,'learning_progress') if str(p['clientId'])=='900001')
+        self.assertEqual(progress['tasksDone'],3)
+        self.assertEqual([dict(r) for r in self.db.execute('SELECT * FROM tracker_records ORDER BY user_id,date').fetchall()],before)
+        self.db.execute("UPDATE tracker_records SET habits=? WHERE user_id=900001",(json.dumps({'tasks':{'0':False}}),))
+        self.server.sync_bot_records(self.db)
+        self.assertEqual(self.clients()['900001']['tasksDone'],0)
+        self.assertEqual(self.clients()['900001']['legacyTasksDone'],2)
+        self.assertEqual(self.clients()['900001']['progress'],client['progress'])
+
     def test_learning_history_is_read_only_and_never_infers_skill(self):
         self.db.connection.executescript("""
           CREATE TABLE week_acks(user_id INTEGER,level TEXT,week INTEGER,acked_at TEXT);
