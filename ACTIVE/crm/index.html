@@ -25,7 +25,7 @@
         <h1>Вход в систему</h1>
         <p>Каждый сотрудник видит только разрешённые ему данные и действия.</p>
       </div>
-      <form class="auth-form" id="loginForm">
+      <form class="auth-form" id="loginForm" method="post" action="/api/auth/login">
         <label>
           <span>Логин</span>
           <input name="login" autocomplete="username" required>
@@ -35,7 +35,7 @@
           <input name="password" type="password" autocomplete="current-password" required>
         </label>
         <div class="auth-error" id="authError" role="alert"></div>
-        <button class="button" type="submit">Войти в CRM</button>
+        <button class="button" type="submit" disabled>Загружаю CRM...</button>
       </form>
       <form class="auth-form" id="accessForm" hidden>
         <label>
@@ -116,6 +116,7 @@
   </template>
 
   <!-- Previous stable bundle: ./app.owner-qa-20260718d.js?v=site-qualified-leads-20260718d -->
-    <script src="./app.learning-evidence-20261204a.js?v=learning-evidence-20261204a"></script>
+    <script src="./auth-startup-20261204a.js"></script>
+    <script src="./app.login-startup-20261204a.js?v=login-startup-20261204a"></script>
 </body>
 </html>

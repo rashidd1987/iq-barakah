@@ -488,6 +488,7 @@ function filteredClients() {
 async function init() {
   sanitizeAuthQuery();
   bindAuthEvents();
+  document.dispatchEvent(new Event("crm:auth-ready"));
   configureAccessForm();
   const authenticated = await restoreSession();
   if (!authenticated) {

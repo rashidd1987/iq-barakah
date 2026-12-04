@@ -1479,3 +1479,6 @@ PWA/miniapp expose retained projected history including explicit false and origi
 
 ## 2026-12-04 — Evidence for learning completion and historical names
 Client account panel reads individual week acknowledgements and task completions through existing scoped CRM projection. Task titles are confirmed only with saved lesson/skill/index or identical candidates across every skill; otherwise candidate texts and missing evidence are explicit. Numeric legacy marks are separated as ambiguous because backdated editing prevents date-based attribution. No tracker values, acknowledgements or participant progress are written by evidence collection. Deleted completions are not represented as a full action log.
+
+## 2026-12-04 — Fail-closed CRM login startup
+Published login form could fall back to native GET when its application script did not run. The same application executes locally; production resource/startup cause remains under investigation. Login now uses POST fallback, starts disabled and is enabled only after handlers bind. A small independent bootstrap shows load/startup failures. Fresh physical app asset avoids reusing a potentially stale cached response. No credentials or personal learning records are modified.
