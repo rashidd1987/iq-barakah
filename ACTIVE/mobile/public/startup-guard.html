@@ -2,8 +2,9 @@
 <script>
 (function(){
  var box=document.getElementById('iq-startup'),root=document.getElementById('root'),failed=false;
- function show(code){failed=true;box.style.display='flex';document.getElementById('iq-startup-message').textContent='Не удалось запустить приложение';document.getElementById('iq-startup-code').textContent='Код проверки: '+code;document.getElementById('iq-startup-retry').hidden=false;}
+ function show(code){failed=code!=='WAIT';box.style.display='flex';document.getElementById('iq-startup-message').textContent='Не удалось запустить приложение';document.getElementById('iq-startup-code').textContent='Код проверки: '+code;document.getElementById('iq-startup-retry').hidden=false;}
  window.addEventListener('error',function(e){var src=e.target&&e.target.src;if(src&&src.indexOf('/_expo/')!==-1)show('LOAD');else if(e.filename&&e.filename.indexOf('/_expo/')!==-1)show('JS-'+((e.error&&e.error.name)||'Error'));},true);
- var count=0,timer=setInterval(function(){count++;if(root&&root.children.length&&!failed){box.style.display='none';clearInterval(timer);}else if(count>=100){clearInterval(timer);if(!failed)show('WAIT');}},200);
+ // A slow mount is recoverable; keep watching after WAIT. Real script errors stay visible.
+ var count=0,timer=setInterval(function(){if(failed){clearInterval(timer);return;}count++;if(root&&root.children.length&&!failed){box.style.display='none';clearInterval(timer);}else if(count===100&&!failed){show('WAIT');}},200);
 })();
 </script>
