@@ -1,10 +1,55 @@
 <div id="iq-startup" style="position:fixed;inset:0;z-index:99999;background:#f7f5ef;color:#173d2a;display:flex;align-items:center;justify-content:center;text-align:center;font:18px system-ui;padding:24px"><div><strong>IQ Barakah</strong><p id="iq-startup-message">Загружаем приложение…</p><p id="iq-startup-code" style="font-size:13px"></p><button id="iq-startup-retry" hidden onclick="location.reload()" style="padding:12px 20px">Повторить</button></div></div>
 <script>
-(function(){
- var box=document.getElementById('iq-startup'),root=document.getElementById('root'),failed=false;
- function show(code){failed=code!=='WAIT';box.style.display='flex';document.getElementById('iq-startup-message').textContent='Не удалось запустить приложение';document.getElementById('iq-startup-code').textContent='Код проверки: '+code;document.getElementById('iq-startup-retry').hidden=false;}
- window.addEventListener('error',function(e){var src=e.target&&e.target.src;if(src&&src.indexOf('/_expo/')!==-1)show('LOAD');else if(e.filename&&e.filename.indexOf('/_expo/')!==-1)show('JS-'+((e.error&&e.error.name)||'Error'));},true);
- // A slow mount is recoverable; keep watching after WAIT. Real script errors stay visible.
- var count=0,timer=setInterval(function(){if(failed){clearInterval(timer);return;}count++;if(root&&root.children.length&&!failed){box.style.display='none';clearInterval(timer);}else if(count===100&&!failed){show('WAIT');}},200);
+(function () {
+  var box = document.getElementById('iq-startup'), root = document.getElementById('root');
+  var backup, primaryFailed = false, backupFailed = false;
+  function stop() {
+    clearInterval(watch);
+    clearTimeout(retry);
+    clearTimeout(deadline);
+    window.removeEventListener('error', onError, true);
+  }
+  function show(code, recoverable) {
+    if (!recoverable) stop();
+    box.style.display = 'flex';
+    document.getElementById('iq-startup-message').textContent = recoverable
+      ? 'Загрузка занимает больше времени. Продолжаем подключение…'
+      : 'Не удалось запустить приложение';
+    document.getElementById('iq-startup-code').textContent = 'Код проверки: ' + code;
+    document.getElementById('iq-startup-retry').hidden = false;
+  }
+  function tryBackup() {
+    var primary = document.getElementById('iq-main');
+    if (backup || window.__iqbStarted || !primary || root.children.length) return;
+    backup = document.createElement('script');
+    backup.integrity = primary.integrity;
+    backup.src = primary.dataset.fallback;
+    document.head.appendChild(backup);
+  }
+  function onError(event) {
+    var primary = document.getElementById('iq-main');
+    if (primary && event.target === primary) {
+      primaryFailed = true;
+      tryBackup();
+    } else if (backup && event.target === backup) {
+      backupFailed = true;
+    } else if (event.filename && ((primary && event.filename === primary.src) ||
+               (backup && event.filename === backup.src))) {
+      show('JS-' + ((event.error && event.error.name) || 'Error'), false);
+    }
+    if (primaryFailed && backupFailed) show('LOAD', false);
+  }
+  window.addEventListener('error', onError, true);
+  var retry = setTimeout(tryBackup, 12000);
+  var deadline = setTimeout(function () {
+    if (!root.children.length) show(window.__iqbStarted ? 'WAIT-APP' : 'WAIT-NET', true);
+  }, 20000);
+  // Keep watching after a soft timeout, including on a backgrounded iPhone.
+  var watch = setInterval(function () {
+    if (root.children.length) {
+      box.style.display = 'none';
+      stop();
+    }
+  }, 200);
 })();
 </script>
