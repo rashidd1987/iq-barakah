@@ -33,6 +33,7 @@ from bot_v2.keyboards import (
 from bot_v2.config import Config
 from bot_v2.services.i18n import normalize_lang, t, SUPPORTED_LANGS
 from bot_v2.services.program import TARIFFS
+from bot_v2.services.pwa_login import confirm_pwa_request
 
 router = Router(name="start")
 
@@ -74,6 +75,12 @@ async def msg_cabinet(message: Message, session: AsyncSession, config: Config):
 async def cmd_start(message: Message, session: AsyncSession, config: Config, state: FSMContext):
     await state.clear()
     user = message.from_user
+    parts = (message.text or "").split()
+    payload = parts[1] if len(parts) > 1 else ""
+    if payload.startswith("pwa_"):
+        await message.answer(await confirm_pwa_request(user, payload[4:], config))
+        return
+
     repo = UserRepo(session)
     db_user, created = await repo.get_or_create(
         user_id=user.id,
@@ -85,27 +92,8 @@ async def cmd_start(message: Message, session: AsyncSession, config: Config, sta
     lang = db_user.language_code or normalize_lang(user.language_code)
     participant = await _get_participant(session, db_user.id)
 
-    # Парсим deep link payload: /start quiz_a_22
-    payload = ""
-    parts = message.text.split() if message.text else []
-    if len(parts) > 1:
-        payload = parts[1]
-
     if payload == "cabinet":
         await msg_cabinet(message, session, config)
-        return
-
-    # PWA Telegram Login: /start pwa_<session_id>
-    if payload.startswith("pwa_"):
-        from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-        session_id = payload[4:]
-        kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="✅ Подтвердить вход в IQ Barakah", callback_data=f"pwa_confirm_{session_id}")
-        ]])
-        await message.answer(
-            "🔐 Подтвердите вход в IQ Barakah PWA\n\nНажмите кнопку ниже — вы будете авторизованы на сайте.",
-            reply_markup=kb
-        )
         return
 
     # UTM deep link utm__<source>__<campaign>__...
@@ -1643,30 +1631,10 @@ def _source_key(text: str) -> str | None:
 
 # ── PWA Telegram Login ────────────────────────────────────────────────────────
 
+
 @router.callback_query(F.data.startswith("pwa_confirm_"))
 async def cb_pwa_confirm(call: CallbackQuery, config: Config):
-    """Пользователь нажал «Подтвердить вход в PWA»."""
+    """Keep already-issued confirmation buttons working."""
     await call.answer()
-    session_id = call.data.removeprefix("pwa_confirm_")
-    tg_user = call.from_user
-    import aiohttp
-    try:
-        async with aiohttp.ClientSession() as http:
-            resp = await http.post(
-                f"{config.pwa_api_url}/auth/tg-confirm",
-                json={
-                    "session_id": session_id,
-                    "tg_id": tg_user.id,
-                    "tg_name": tg_user.full_name or tg_user.first_name or "Участник",
-                    "secret": config.pwa_bot_secret,
-                },
-                timeout=aiohttp.ClientTimeout(total=10),
-            )
-            if resp.status == 200:
-                await call.message.edit_text(
-                    "✅ Вы вошли в IQ Barakah!\n\nВернитесь на сайт — страница автоматически откроется.",
-                )
-            else:
-                await call.message.edit_text("❌ Ошибка подтверждения. Попробуйте снова.")
-    except Exception as e:
-        await call.message.edit_text(f"❌ Ошибка соединения: {e}")
+    text = await confirm_pwa_request(call.from_user, call.data.removeprefix("pwa_confirm_"), config)
+    await call.message.edit_text(text)
