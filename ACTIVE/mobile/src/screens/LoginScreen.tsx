@@ -1,16 +1,17 @@
 import * as Application from 'expo-application'
 import { Ionicons } from '@expo/vector-icons'
 import React, { useMemo, useState } from 'react'
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
-import { LoginStatus, loginWithTelegram } from '../utils/auth'
+import { LoginStatus, loginWithTelegram, loginWithTelegramWebApp } from '../utils/auth'
 import { ApiError, api, setToken } from '../utils/api'
 
 const STATUS_LABEL: Record<LoginStatus, string> = {
   opening_telegram: 'Открываем Telegram…',
-  waiting_confirmation: 'Подтвердите вход в Telegram-боте',
+  waiting_confirmation: 'Нажмите «Старт» в Telegram и вернитесь сюда.',
+  registration_required: 'Сначала зарегистрируйтесь через Telegram.',
   success: 'Готово!',
   timeout: 'Время ожидания истекло. Попробуйте снова.',
   not_active: 'Доступ к программе ещё не активирован куратором.',
@@ -21,8 +22,10 @@ const STATUS_LABEL: Record<LoginStatus, string> = {
 export default function LoginScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
-  const { markLoggedIn } = useAuth()
-  const [status, setStatus] = useState<LoginStatus | null>(null)
+  const { markLoggedIn, loginStatus: status, setLoginStatus: setStatus } = useAuth()
+  const waiting = status === 'not_active'
+  const registering = status === 'registration_required'
+  const [checked, setChecked] = useState(false)
   const [busy, setBusy] = useState(false)
   const [emailMode, setEmailMode] = useState(false)
   const [email, setEmail] = useState('')
@@ -33,6 +36,16 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     setBusy(true)
     try {
+      if (waiting) {
+        setChecked(true)
+        let answered = false
+        const restored = await loginWithTelegramWebApp(next => {
+          answered = true
+          setStatus(next)
+        })
+        if (restored) { markLoggedIn(); return }
+        if (answered) return
+      }
       const ok = await loginWithTelegram({ onStatus: setStatus })
       if (ok) markLoggedIn()
     } catch {
@@ -90,14 +103,40 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.logo}><Ionicons name="leaf" size={35} color={colors.gold} /></View>
-      <Text style={styles.eyebrow}>ПУТЬ К ПОСТОЯНСТВУ</Text>
-      <Text style={styles.title}>IQ Barakah</Text>
-      <Text style={styles.subtitle}>Малые и постоянные шаги{`\n`}к осознанной жизни</Text>
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled">
+      <View style={styles.logo}><Ionicons name={waiting ? 'hourglass-outline' : registering ? 'person-add-outline' : 'leaf'} size={35} color={colors.g2} /></View>
+      <Text style={styles.eyebrow}>{waiting || registering ? 'IQ BARAKAH' : 'ПУТЬ К ПОСТОЯНСТВУ'}</Text>
+      <Text accessibilityRole="header" style={styles.title}>
+        {waiting ? 'Ожидается активация' : registering ? 'Регистрация' : 'IQ Barakah'}
+      </Text>
+      <Text style={styles.subtitle}>
+        {waiting ? 'Аккаунт уже есть. Куратор откроет доступ к программе.'
+          : registering ? 'Создайте аккаунт IQ Barakah через Telegram.'
+          : 'Малые и постоянные шаги\nк осознанной жизни'}
+      </Text>
 
       <View style={styles.loginCard}>
-        {emailMode ? (
+        {waiting || registering ? (
+          <>
+            <Text style={styles.instructions} accessibilityLiveRegion="polite">
+              {waiting
+                ? checked ? 'Доступ пока не открыт. Проверьте его ещё раз после активации.'
+                  : 'После активации нажмите «Проверить доступ». Используйте тот же аккаунт Telegram.'
+                : 'Нажмите «Старт» в боте и вернитесь сюда. Мы используем имя и профиль Telegram для регистрации. Доступ к программе откроет куратор.'}
+            </Text>
+            <Pressable accessibilityRole="button" style={[styles.button, busy && styles.buttonDisabled]}
+              onPress={handleLogin} disabled={busy}>
+              {busy ? <ActivityIndicator color={colors.onPrimary} /> : (
+                <Text style={styles.buttonText}>{waiting ? 'Проверить доступ' : 'Продолжить в Telegram'}</Text>
+              )}
+            </Pressable>
+            <Pressable accessibilityRole="button" style={styles.textAction} disabled={busy}
+              onPress={() => { setStatus(null); setChecked(false); setEmailMode(false) }}>
+              <Text style={styles.actionLabel}>Другие способы входа</Text>
+            </Pressable>
+          </>
+        ) : emailMode ? (
         <>
           <Text style={styles.emailTitle}>Вход по email</Text>
           <TextInput
@@ -145,7 +184,7 @@ export default function LoginScreen() {
         </>
         ) : (
           <>
-            <Pressable style={[styles.button, busy && styles.buttonDisabled]} onPress={handleLogin} disabled={busy}>
+            <Pressable accessibilityRole="button" style={[styles.button, busy && styles.buttonDisabled]} onPress={handleLogin} disabled={busy}>
               {busy ? (
                 <ActivityIndicator color={colors.onPrimary} />
               ) : (
@@ -160,9 +199,12 @@ export default function LoginScreen() {
               <Text style={styles.emailButtonText}>Войти по email</Text>
             </Pressable>
 
-            <Text style={styles.hint}>
-              Первый вход и активация — через Telegram. После привязки email можно входить без Telegram.
-            </Text>
+            <View style={styles.divider} />
+            <Text style={styles.hint}>Впервые в IQ Barakah?</Text>
+            <Pressable accessibilityRole="button" style={styles.textAction} disabled={busy}
+              onPress={() => { setChecked(false); setStatus('registration_required') }}>
+              <Text style={styles.actionLabel}>Начать регистрацию</Text>
+            </Pressable>
           </>
         )}
       </View>
@@ -170,7 +212,7 @@ export default function LoginScreen() {
       {Platform.OS !== 'web' && Application.nativeBuildVersion ? (
         <Text style={styles.buildTag}>build {Application.nativeBuildVersion}</Text>
       ) : null}
-    </View>
+    </ScrollView>
   )
 }
 
@@ -178,26 +220,26 @@ const createStyles = (colors: ThemeColors) => {
   const shadow = makeShadow(colors)
   return StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  logo: { width: 76, height: 76, borderRadius: 26, backgroundColor: colors.goldpale, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.3, color: colors.gold, marginBottom: 7 },
-  title: { fontSize: 31, fontWeight: '800', color: colors.text, marginBottom: 7 },
-  subtitle: { fontSize: 15, lineHeight: 22, color: colors.sub, marginBottom: 28, textAlign: 'center' },
+  logo: { width: 76, height: 76, borderRadius: 26, backgroundColor: colors.gpale, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.3, color: colors.g2, marginBottom: 7 },
+  title: { textAlign: 'center', fontSize: 29, fontWeight: '800', color: colors.text, marginBottom: 7 },
+  subtitle: { maxWidth: 340, fontSize: 15, lineHeight: 22, color: colors.sub, marginBottom: 28, textAlign: 'center' },
   loginCard: { width: '100%', maxWidth: 380, backgroundColor: colors.card, borderRadius: radius.card, padding: 18, ...shadow.card },
   button: {
     backgroundColor: colors.g2,
     paddingVertical: 14,
-    paddingHorizontal: 28,
+    paddingHorizontal: 12,
     borderRadius: radius.button,
     minHeight: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9,
   },
   buttonDisabled: { opacity: 0.75 },
-  buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '600' },
+  buttonText: { flexShrink: 1, textAlign: 'center', color: colors.onPrimary, fontSize: 16, fontWeight: '600' },
   emailTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 12, textAlign: 'center' },
   input: {
     minHeight: 50, borderWidth: 1, borderColor: colors.border, borderRadius: radius.button,
@@ -210,7 +252,11 @@ const createStyles = (colors: ThemeColors) => {
   emailButtonText: { color: colors.g2, fontSize: 15, fontWeight: '600' },
   link: { marginTop: 14, color: colors.g2, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   status: { marginTop: 16, color: colors.sub, textAlign: 'center' },
-  hint: { marginTop: 22, color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', paddingHorizontal: 8 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border, marginVertical: 18 },
+  hint: { color: colors.sub, fontSize: 14, textAlign: 'center' },
+  instructions: { color: colors.text, fontSize: 15, lineHeight: 23, marginBottom: 18 },
+  textAction: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  actionLabel: { color: colors.g2, fontWeight: '700', fontSize: 15, textAlign: 'center' },
   buildTag: { marginTop: 16, color: colors.border, fontSize: 11 },
   })
 }

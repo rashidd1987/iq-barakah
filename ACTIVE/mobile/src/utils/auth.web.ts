@@ -5,7 +5,7 @@ const PENDING_SESSION_KEY = 'iq_mobile_tg_pending'
 const TELEGRAM_SDK_TIMEOUT_MS = 4_000
 const TELEGRAM_AUTH_TIMEOUT_MS = 8_000
 
-export type LoginStatus = 'opening_telegram' | 'waiting_confirmation' | 'success' | 'timeout' | 'not_active' | 'expired' | 'error'
+export type LoginStatus = 'opening_telegram' | 'waiting_confirmation' | 'success' | 'timeout' | 'not_active' | 'registration_required' | 'expired' | 'error'
 
 interface LoginOptions {
   onStatus?: (status: LoginStatus) => void
@@ -87,7 +87,17 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
   }
 }
 
-export async function loginWithTelegramWebApp(): Promise<boolean> {
+// A missing account and a missing login session both use HTTP 404.
+function rejection(error: ApiError, webApp = false): LoginStatus {
+  if (error.status === 403) return 'not_active'
+  if (error.status === 404 && (webApp || error.code === 'registration_required')) return 'registration_required'
+  if (error.status === 404 || error.status === 410) return 'expired'
+  return 'error'
+}
+
+let pollingSession: string | null = null
+
+export async function loginWithTelegramWebApp(onStatus?: LoginOptions['onStatus']): Promise<boolean> {
   const webApp = await ensureTelegramWebApp()
   const initData = webApp?.initData
   if (!initData) return false
@@ -101,7 +111,8 @@ export async function loginWithTelegramWebApp(): Promise<boolean> {
     )
     await setToken(result.access_token)
     return true
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError && [403, 404].includes(error.status)) onStatus?.(rejection(error, true))
     return false
   }
 }
@@ -116,12 +127,13 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
     `https://t.me/${BOT_USERNAME}?start=pwa_${encodeURIComponent(session_id)}`,
     '_blank',
   )
+  onStatus?.('waiting_confirmation')
   if (!telegramWindow) {
     window.location.assign(`https://t.me/${BOT_USERNAME}?start=pwa_${encodeURIComponent(session_id)}`)
     return false
   }
 
-  onStatus?.('waiting_confirmation')
+  pollingSession = session_id
   const deadline = Date.now() + timeoutMs
 
   return new Promise<boolean>((resolve) => {
@@ -134,16 +146,21 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
       settled = true
       if (timer) clearTimeout(timer)
       document.removeEventListener('visibilitychange', checkWhenVisible)
-      window.localStorage.removeItem(PENDING_SESSION_KEY)
+      if (pollingSession === session_id) pollingSession = null
+      if (window.localStorage.getItem(PENDING_SESSION_KEY) === session_id) {
+        window.localStorage.removeItem(PENDING_SESSION_KEY)
+      }
       resolve(result)
     }
 
     const checkOnce = async () => {
       if (settled || inFlight) return
+      if (window.localStorage.getItem(PENDING_SESSION_KEY) !== session_id) return finish(false)
       inFlight = true
       if (timer) clearTimeout(timer)
       try {
         const result = await withTimeout(api.tgCheck(session_id), TELEGRAM_AUTH_TIMEOUT_MS)
+        if (window.localStorage.getItem(PENDING_SESSION_KEY) !== session_id) return finish(false)
         if (result.status === 'ok' && result.access_token) {
           await setToken(result.access_token)
           onStatus?.('success')
@@ -152,8 +169,7 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
         }
       } catch (error) {
         if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-          onStatus?.(error.status === 403 ? 'not_active' :
-            error.status === 404 || error.status === 410 ? 'expired' : 'error')
+          if (window.localStorage.getItem(PENDING_SESSION_KEY) === session_id) onStatus?.(rejection(error))
           finish(false)
           return
         }
@@ -163,7 +179,6 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
       }
       if (Date.now() >= deadline) {
         onStatus?.('timeout')
-        window.localStorage.removeItem(PENDING_SESSION_KEY)
         finish(false)
         return
       }
@@ -180,23 +195,33 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
 }
 
 // Safari may navigate away or restore the login page from its back/forward cache.
-let pendingRecovery: Promise<boolean> | null = null
-export function resumePendingTelegramLogin(): Promise<boolean> {
-  if (pendingRecovery) return pendingRecovery
+let pendingRecovery: { id: string; request: Promise<boolean> } | null = null
+export function resumePendingTelegramLogin(onStatus?: LoginOptions['onStatus']): Promise<boolean> {
   const session = window.localStorage.getItem(PENDING_SESSION_KEY)
-  if (!session) return Promise.resolve(false)
-  pendingRecovery = (async () => {
+  if (!session || session === pollingSession) return Promise.resolve(false)
+  if (pendingRecovery?.id === session) return pendingRecovery.request
+  const current = () => window.localStorage.getItem(PENDING_SESSION_KEY) === session
+  const request = (async () => {
     try {
       const result = await withTimeout(api.tgCheck(session), TELEGRAM_AUTH_TIMEOUT_MS)
-      if (window.localStorage.getItem(PENDING_SESSION_KEY) !== session) return false
-      if (result.status !== 'ok' || !result.access_token) return false
+      if (!current()) return false
+      if (result.status !== 'ok' || !result.access_token) {
+        onStatus?.('waiting_confirmation')
+        return false
+      }
       await setToken(result.access_token)
       window.localStorage.removeItem(PENDING_SESSION_KEY)
       return true
     } catch (error) {
-      if (error instanceof ApiError && [403,404,410].includes(error.status) && window.localStorage.getItem(PENDING_SESSION_KEY) === session) window.localStorage.removeItem(PENDING_SESSION_KEY)
+      if (current() && error instanceof ApiError && [403,404,410].includes(error.status)) {
+        window.localStorage.removeItem(PENDING_SESSION_KEY)
+        onStatus?.(rejection(error))
+      }
       return false
-    } finally { pendingRecovery = null }
-  })()
-  return pendingRecovery
+    }
+  })().finally(() => {
+    if (pendingRecovery?.id === session) pendingRecovery = null
+  })
+  pendingRecovery = { id: session, request }
+  return request
 }

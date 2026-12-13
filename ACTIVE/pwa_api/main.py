@@ -653,11 +653,20 @@ async def tg_confirm(req: TgConfirmReq):
     if not db_pool:
         raise HTTPException(500, 'База данных не подключена')
     async with db_pool.acquire() as conn:
-        await conn.execute(
-            'UPDATE pwa_tg_sessions SET tg_id=$1, tg_name=$2, confirmed=TRUE WHERE session_id=$3',
-            req.tg_id, req.tg_name, req.session_id
+        # Only a live request can be confirmed. A repeat by the same account
+        # is harmless, but another account cannot replace the first one.
+        row = await conn.fetchrow(
+            '''UPDATE pwa_tg_sessions
+               SET tg_id=$1, tg_name=$2, confirmed=TRUE
+               WHERE session_id=$3 AND created_at >= $4
+                 AND (confirmed=FALSE OR tg_id=$1)
+               RETURNING EXISTS(SELECT 1 FROM participants WHERE user_id=$1) AS enrolled''',
+            req.tg_id, req.tg_name, req.session_id, datetime.utcnow() - timedelta(minutes=10),
         )
-    return {'ok': True}
+    if not row:
+        raise HTTPException(410, 'Ссылка входа недействительна или устарела')
+    return {'ok': True, 'awaiting_activation': not row['enrolled']}
+
 
 @app.get('/debug/db')
 async def debug_db():
@@ -773,11 +782,19 @@ async def mobile_tg_init():
         )
     return {'session_id': session_id}
 
+def _registration_required():
+    # Keep the legacy HTTP status and detail. Session 404s have no such code.
+    return JSONResponse(status_code=404, content={
+        'code': 'registration_required',
+        'detail': 'Пользователь не найден в системе IQ Barakah',
+    })
+
+
 @app.get('/mobile/auth/tg-check')
 async def mobile_tg_check(session_id: str):
     """Поллинг из мобильного приложения. В отличие от /auth/tg-check (PWA), не создаёт
-    нового пользователя — ищет существующего ученика бота по tg_id и требует активной
-    записи в participants (иначе куратор ещё не подключил его к программе)."""
+    нового пользователя — ищет существующего ученика бота по tg_id и требует
+    записи в participants, в том числе для выпускника."""
     if not db_pool:
         raise HTTPException(500, 'База данных не подключена')
     async with db_pool.acquire() as conn:
@@ -794,7 +811,7 @@ async def mobile_tg_check(session_id: str):
 
         user = await conn.fetchrow('SELECT id FROM users WHERE id=$1', row['tg_id'])
         if not user:
-            raise HTTPException(404, 'Пользователь не найден в системе IQ Barakah')
+            return _registration_required()
         # Выпускники сохраняются в participants с is_active=FALSE. Это означает
         # завершение текущей программы, а не отзыв доступа к приложению.
         participant = await conn.fetchrow(
@@ -1810,7 +1827,7 @@ async def mobile_telegram_webapp_auth(req: MiniappParticipantReq):
     async with db_pool.acquire() as conn:
         user = await conn.fetchrow('SELECT id FROM users WHERE id=$1', tg_id)
         if not user:
-            raise HTTPException(404, 'Пользователь не найден в системе IQ Barakah')
+            return _registration_required()
         participant = await conn.fetchrow(
             'SELECT id FROM participants WHERE user_id=$1',
             tg_id,

@@ -10,7 +10,7 @@ async function scenario(errorStatus) {
  const api={tgInit:async()=>({session_id:'test'}),tgCheck:async()=>{checks++; await new Promise(r=>setTimeout(r,5));if(errorStatus)throw new ApiError(errorStatus);return {status:'ok',access_token:'test-token'}}};
  const exports={};
  const context={exports,require:()=>({api,ApiError,setToken:async t=>{stored=t}}),process:{env:{}},setTimeout,clearTimeout,Date,
- window:{setTimeout,clearTimeout,open:()=>({}),localStorage:{setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}},
+ window:{setTimeout,clearTimeout,open:()=>({}),localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}},
  document:{visibilityState:'visible',addEventListener:(name,fn)=>{listener=fn},removeEventListener:()=>{listener=null}}};
  vm.runInNewContext(js,context);
  const pending=exports.loginWithTelegram({onStatus:s=>statuses.push(s),timeoutMs:20,pollIntervalMs:1});

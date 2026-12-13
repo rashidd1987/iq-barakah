@@ -12,6 +12,7 @@ export type LoginStatus =
   | 'success'
   | 'timeout'
   | 'not_active'
+  | 'registration_required'
   | 'expired'
   | 'error'
 
@@ -21,7 +22,7 @@ interface LoginOptions {
   pollIntervalMs?: number
 }
 
-export async function loginWithTelegramWebApp(): Promise<boolean> {
+export async function loginWithTelegramWebApp(_onStatus?: LoginOptions['onStatus']): Promise<boolean> {
   return false
 }
 
@@ -46,6 +47,10 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
     } catch (error) {
       if (error instanceof ApiError && [403, 404, 410].includes(error.status)) {
         await SecureStore.deleteItemAsync(PENDING_SESSION_KEY)
+        if (error.status === 403 || error.code === 'registration_required') {
+          onStatus?.(error.status === 403 ? 'not_active' : 'registration_required')
+          return false
+        }
         sessionId = null
       }
     }
@@ -106,7 +111,7 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
         }
         if (error instanceof ApiError && [404, 410].includes(error.status)) {
           await SecureStore.deleteItemAsync(PENDING_SESSION_KEY)
-          onStatus?.('expired')
+          onStatus?.(error.code === 'registration_required' ? 'registration_required' : 'expired')
           finish(false)
           return
         }
@@ -136,4 +141,4 @@ export async function loginWithTelegram(options: LoginOptions = {}): Promise<boo
   })
 }
 
-export async function resumePendingTelegramLogin(): Promise<boolean> { return false }
+export async function resumePendingTelegramLogin(_onStatus?: LoginOptions['onStatus']): Promise<boolean> { return false }

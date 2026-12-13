@@ -4,12 +4,17 @@ const BASE = process.env.EXPO_PUBLIC_API_URL || 'https://pwa-api.iq-barakah.ru'
 const TOKEN_KEY = 'iq_mobile_jwt'
 
 export class ApiError extends Error {
+  readonly code?: string
   constructor(
     public readonly status: number,
     public readonly path: string,
     body: string,
   ) {
-    super(`API ${status} ${path}: ${body}`)
+    super(`API ${status} ${path.split('?')[0]}: ${body}`)
+    try {
+      const parsed = JSON.parse(body)
+      if (typeof parsed?.code === 'string') this.code = parsed.code
+    } catch { /* Non-JSON error responses have no application code. */ }
     this.name = 'ApiError'
   }
 }

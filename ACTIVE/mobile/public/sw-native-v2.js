@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iq-barakah-native-web-v4-webkit-start-20261213'
+const CACHE_NAME = 'iq-barakah-native-web-v4-registration-20261213'
 const APP_SHELL = ['/pwa/', '/pwa/manifest.webmanifest', '/pwa/icon.png']
 
 self.addEventListener('install', (event) => {
