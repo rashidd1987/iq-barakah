@@ -3,7 +3,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import React, { useMemo } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator, Platform, View } from 'react-native'
+import { firstLessonLink, listRoute } from './lessons'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import ActivityFeedScreen from '../screens/ActivityFeedScreen'
@@ -42,7 +43,7 @@ const stackHeaderOptions = (colors: ReturnType<typeof useTheme>['colors']) => ({
 function LessonsNavigator() {
   const { colors } = useTheme()
   return (
-    <LessonsStack.Navigator screenOptions={stackHeaderOptions(colors)}>
+    <LessonsStack.Navigator initialRouteName="LessonsList" screenOptions={stackHeaderOptions(colors)}>
       <LessonsStack.Screen name="LessonsList" component={LessonsScreen} options={{ headerShown: false }} />
       <LessonsStack.Screen
         name="LessonDetail"
@@ -66,8 +67,11 @@ function HomeNavigator() {
 
 function Tabs() {
   const { colors } = useTheme()
+  const linkedLesson = useMemo(() => Platform.OS === 'web' && typeof window !== 'undefined'
+    ? firstLessonLink(window.location.search) : undefined, [])
   return (
     <Tab.Navigator
+      initialRouteName={linkedLesson ? 'Lessons' : 'Home'}
       screenOptions={({ route }) => ({
         headerTintColor: colors.g2,
         tabBarActiveTintColor: colors.gold,
@@ -91,7 +95,19 @@ function Tabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeNavigator} options={{ title: 'Главная', headerShown: false }} />
-      <Tab.Screen name="Lessons" component={LessonsNavigator} options={{ title: 'Уроки', headerShown: false }} />
+      <Tab.Screen
+        name="Lessons"
+        component={LessonsNavigator}
+        initialParams={linkedLesson}
+        options={{ title: 'Уроки', headerShown: false }}
+        listeners={({ navigation }) => ({
+          tabPress: event => {
+            // An explicit tap on the book always opens the list, even from Home.
+            event.preventDefault()
+            navigation.navigate('Lessons', listRoute())
+          },
+        })}
+      />
       <Tab.Screen name="Tracker" component={TrackerScreen} options={{ title: 'Трекер', headerShown: false }} />
       <Tab.Screen name="Wheel" component={WheelScreen} options={{ title: 'Баланс', headerShown: false }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Профиль', headerShown: false }} />

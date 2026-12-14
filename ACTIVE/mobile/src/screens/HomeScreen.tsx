@@ -9,7 +9,9 @@ import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
 import { reminderForDate } from '../data/reminders'
 import { LEVEL_ICONS, LEVEL_LABELS, TOTAL_STEPS, WEEKS, globalWeekIndex } from '../data/weeks'
-import { HomeStackParamList } from '../navigation/types'
+import { HomeStackParamList, RootTabParamList } from '../navigation/types'
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
+import { lessonRoute, listRoute } from '../navigation/lessons'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
 import { computeDeeds, computeStreak, computeXP } from '../utils/stats'
@@ -154,12 +156,12 @@ export default function HomeScreen({ navigation }: Props) {
   ]
   const trackerDone = trackerItems.filter((item) => item.done).length
 
+  const tabs = navigation.getParent<BottomTabNavigationProp<RootTabParamList>>()
   const openLesson = () => {
     if (!position) return
-    navigation.getParent<any>()?.navigate('Lessons', {
-      screen: 'LessonDetail',
-      params: { level: position.level, week: position.week, globalWeek: position.globalWeek },
-    })
+    tabs?.navigate('Lessons', lessonRoute({
+      level: position.level, week: position.week, globalWeek: position.globalWeek,
+    }))
   }
 
   const openExtra = (id: (typeof EXTRA_LINKS)[number]['id']) => {
@@ -240,7 +242,7 @@ export default function HomeScreen({ navigation }: Props) {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Ваш путь</Text>
-          <Pressable onPress={() => navigation.getParent<any>()?.navigate('Lessons')} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => tabs?.navigate('Lessons', listRoute())} hitSlop={8}>
             <Text style={styles.sectionLink}>Все шаги ›</Text>
           </Pressable>
         </View>

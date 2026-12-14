@@ -18,7 +18,13 @@ function lessonParagraphs(text: string): string[] {
   return text.split(/\n\s*\n|\n/).map((part) => part.trim()).filter(Boolean)
 }
 
-export default function LessonDetailScreen({ route, navigation }: Props) {
+export default function LessonDetailScreen(props: Props) {
+  const { globalWeek, autoStartQuiz } = props.route.params
+  // Reusing a detail route must not show another lesson's text or quiz.
+  return <LessonBody key={globalWeek + (autoStartQuiz ? '-quiz' : '-read')} {...props} />
+}
+
+function LessonBody({ route, navigation }: Props) {
   const { colors } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
   const { level, week, globalWeek } = route.params
@@ -57,7 +63,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
     try {
       const result = await api.weekAck(level, week, answers)
       if (Platform.OS === 'web') {
-        navigation.navigate('LessonsList')
+        navigation.navigate('LessonsList', undefined, { pop: true })
         return
       }
       const shareStep = () => Share.share({ message: `Я прошёл Шаг ${globalWeek} программы IQ Barakah. Альхамдулиллях.` }).catch(() => {})
@@ -67,7 +73,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
           'Все шаги этого уровня пройдены. Следующий сезон откроется после активации куратором в боте.',
           [
             { text: 'Поделиться', onPress: shareStep },
-            { text: 'К карте пути', onPress: () => navigation.navigate('LessonsList') },
+            { text: 'К карте пути', onPress: () => navigation.navigate('LessonsList', undefined, { pop: true }) },
           ],
         )
       } else {
@@ -76,7 +82,7 @@ export default function LessonDetailScreen({ route, navigation }: Props) {
           `Шаг ${globalWeek} сохранён в вашем прогрессе. Продолжайте путь в своём темпе.`,
           [
             { text: 'Поделиться', onPress: shareStep },
-            { text: 'К карте пути', onPress: () => navigation.navigate('LessonsList') },
+            { text: 'К карте пути', onPress: () => navigation.navigate('LessonsList', undefined, { pop: true }) },
           ],
         )
       }
