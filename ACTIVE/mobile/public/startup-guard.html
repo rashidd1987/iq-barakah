@@ -1,9 +1,55 @@
-<div id="iq-startup" style="position:fixed;inset:0;z-index:99999;background:#f7f5ef;color:#173d2a;display:flex;align-items:center;justify-content:center;text-align:center;font:18px system-ui;padding:24px"><div><strong>IQ Barakah</strong><p id="iq-startup-message">Загружаем приложение…</p><p id="iq-startup-code" style="font-size:13px"></p><button id="iq-startup-retry" hidden onclick="location.reload()" style="padding:12px 20px">Повторить</button></div></div>
+<div id="iq-startup" style="position:fixed;inset:0;z-index:99999;background:#f7f5ef;color:#173d2a;display:flex;align-items:center;justify-content:center;text-align:center;font:18px system-ui;padding:24px"><div><strong>IQ Barakah</strong><p id="iq-startup-message">Загружаем приложение…</p><p id="iq-startup-code" style="font-size:13px"></p><button id="iq-startup-retry" hidden style="padding:12px 20px">Повторить</button></div></div>
 <script>
 (function () {
   var box = document.getElementById('iq-startup'), root = document.getElementById('root');
   var backup, primaryFailed = false, backupFailed = false;
+  // The marker survives a WebKit navigation even when storage is unavailable.
+  var key = '__iqb_retry', previous = new URL(window.location.href).searchParams.get(key);
+  var recovery, navigating = false;
+  function pageUrl() {
+    var url = new URL(window.location.href);
+    // Don't re-encode signed launch parameters or change the Telegram fragment.
+    url.search = url.search.slice(1).split('&').filter(function (part) {
+      return part.split('=')[0] !== key;
+    }).join('&');
+    return url;
+  }
+  function cancelRecovery() {
+    clearTimeout(recovery);
+    document.removeEventListener('visibilitychange', recover);
+    window.removeEventListener('online', recover);
+    window.removeEventListener('pageshow', recover);
+  }
+  function refresh() {
+    if (navigating) return;
+    cancelRecovery();
+    var url = pageUrl();
+    var stamp = Date.now();
+    if (String(stamp) === previous) stamp++;
+    url.search += (url.search ? '&' : '?') + key + '=' + stamp;
+    navigating = true;
+    try { window.location.replace(url.href); }
+    catch (_) { navigating = false; }
+  }
+  function recover() {
+    if (root.children.length || navigating) return cancelRecovery();
+    if (document.hidden || window.navigator.onLine === false) {
+      document.addEventListener('visibilitychange', recover);
+      window.addEventListener('online', recover);
+      window.addEventListener('pageshow', recover);
+      return;
+    }
+    refresh();
+  }
+  function scheduleRecovery(ms) {
+    if (previous === null && !navigating && !root.children.length) {
+      cancelRecovery();
+      recovery = setTimeout(recover, ms);
+    }
+  }
+  document.getElementById('iq-startup-retry').onclick = refresh;
   function stop() {
+    cancelRecovery();
     clearInterval(watch);
     clearTimeout(retry);
     clearTimeout(deadline);
@@ -23,7 +69,7 @@
     if (backup || window.__iqbStarted || !primary || root.children.length) return;
     backup = document.createElement('script');
     backup.integrity = primary.integrity;
-    backup.src = primary.dataset.fallback;
+    backup.src = primary.dataset.fallback + (previous === null ? '' : '?' + key + '=' + Date.now());
     document.head.appendChild(backup);
   }
   function onError(event) {
@@ -37,10 +83,20 @@
                (backup && event.filename === backup.src))) {
       show('JS-' + ((event.error && event.error.name) || 'Error'), false);
     }
-    if (primaryFailed && backupFailed) show('LOAD', false);
+    if (primaryFailed && backupFailed) {
+      show('LOAD', false);
+      if (previous === null && !root.children.length) {
+        document.getElementById('iq-startup-message').textContent = window.navigator.onLine === false
+          ? 'Повторим загрузку, когда появится интернет.'
+          : 'Пробуем загрузить приложение ещё раз…';
+        scheduleRecovery(1500);
+      }
+    }
   }
   window.addEventListener('error', onError, true);
-  var retry = setTimeout(tryBackup, 12000);
+  var retry = setTimeout(tryBackup, previous === null ? 12000 : 2000);
+  // Allow genuinely slow downloads to finish before replacing a stalled page.
+  scheduleRecovery(32000);
   var deadline = setTimeout(function () {
     if (!root.children.length) show(window.__iqbStarted ? 'WAIT-APP' : 'WAIT-NET', true);
   }, 20000);
@@ -49,6 +105,10 @@
     if (root.children.length) {
       box.style.display = 'none';
       stop();
+      if (previous !== null) {
+        try { window.history.replaceState(window.history.state, '', pageUrl().href); }
+        catch (_) { /* A restricted WebView can keep the one-shot marker. */ }
+      }
     }
   }, 200);
 })();
