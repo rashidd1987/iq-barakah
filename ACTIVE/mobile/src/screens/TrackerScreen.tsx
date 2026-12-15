@@ -6,6 +6,9 @@ import ScreenHeader from '../components/ScreenHeader'
 import { useTheme } from '../context/ThemeContext'
 import { DAILY, HabitDef, NAMAZ, ONETIME, WEEKLY } from '../data/habits'
 import { globalWeekIndex } from '../data/weeks'
+import { lessonRoute } from '../navigation/lessons'
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
+import type { RootTabParamList } from '../navigation/types'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
 import taskNames from '../data/trackerTaskNames.json'
@@ -56,7 +59,7 @@ function trackerHistoryName(bucket: string, key: string) {
 }
 
 export default function TrackerScreen() {
-  const navigation = useNavigation<any>()
+  const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>()
   const { colors } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
   const weekDates = useMemo(currentWeekDates, [])
@@ -233,7 +236,7 @@ export default function TrackerScreen() {
             {step && (
               <Pressable
                 style={styles.primaryButton}
-                onPress={() => navigation.navigate('Lessons', { screen: 'LessonDetail', params: { ...step, autoStartQuiz: true } })}
+                onPress={() => navigation.navigate('Lessons', lessonRoute({ ...step, autoStartQuiz: true }))}
               >
                 <Text style={styles.primaryButtonText}>Пройти тест шага</Text>
               </Pressable>

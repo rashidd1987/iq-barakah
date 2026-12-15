@@ -1,15 +1,14 @@
-import { useFocusEffect } from '@react-navigation/native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import ScreenHeader from '../components/ScreenHeader'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
-import { GlobalWeek, PHASE_LABELS, TOTAL_STEPS, WEEKS, globalWeekIndex, weekToLevelIndex } from '../data/weeks'
+import { GlobalWeek, TOTAL_STEPS, WEEKS } from '../data/weeks'
 import { LessonsStackParamList } from '../navigation/types'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
-import { api } from '../utils/api'
+import { lessonParams } from '../navigation/lessons'
 
 type Props = NativeStackScreenProps<LessonsStackParamList, 'LessonsList'>
 type PhaseFilter = 'all' | GlobalWeek['phase']
@@ -90,7 +89,14 @@ export default function LessonsScreen({ navigation }: Props) {
                   const current = currentGlobalWeek !== null && globalIndex === currentGlobalWeek
                   const locked = currentGlobalWeek === null || globalIndex > currentGlobalWeek
                   return (
-                    <View key={week.id} style={styles.pathRow}>
+                    <Pressable
+                      key={week.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: locked }}
+                      disabled={locked}
+                      style={styles.pathRow}
+                      onPress={() => navigation.navigate('LessonDetail', lessonParams(globalIndex))}
+                    >
                       <View style={styles.rail}>
                         {index > 0 && <View style={[styles.railLineTop, (done || current) && styles.railLineActive]} />}
                         <View style={[styles.node, done && styles.nodeDone, current && styles.nodeCurrent]}>
@@ -101,16 +107,7 @@ export default function LessonsScreen({ navigation }: Props) {
                         {index < phaseWeeks.length - 1 && <View style={[styles.railLineBottom, done && styles.railLineActive]} />}
                       </View>
 
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled: locked }}
-                        disabled={locked}
-                        style={[styles.lessonCard, done && styles.lessonCardDone, current && styles.lessonCardCurrent, locked && styles.lessonCardLocked]}
-                        onPress={() => {
-                          const { level, levelWeekIndex } = weekToLevelIndex(globalIndex)
-                          navigation.navigate('LessonDetail', { level, week: levelWeekIndex, globalWeek: globalIndex })
-                        }}
-                      >
+                      <View style={[styles.lessonCard, done && styles.lessonCardDone, current && styles.lessonCardCurrent, locked && styles.lessonCardLocked]}>
                         <View style={styles.lessonTopRow}>
                           <Text style={[styles.lessonNumber, current && styles.lessonNumberCurrent]}>{week.num}</Text>
                           {(done || acknowledged) && <Text style={styles.doneBadge}>{acknowledged ? 'Завершён' : 'Доступен'}</Text>}
@@ -119,9 +116,9 @@ export default function LessonsScreen({ navigation }: Props) {
                         </View>
                         <Text style={[styles.lessonTitle, locked && styles.lessonTextLocked]}>{week.title}</Text>
                         <Text style={[styles.lessonSub, locked && styles.lessonTextLocked]}>{week.sub}</Text>
-                        {current && <Text style={styles.continueText}>Продолжить ›</Text>}
-                      </Pressable>
-                    </View>
+                        {!locked && <Text style={styles.continueText}>{current ? 'Продолжить ›' : 'Открыть урок ›'}</Text>}
+                      </View>
+                    </Pressable>
                   )
                 })}
               </View>
