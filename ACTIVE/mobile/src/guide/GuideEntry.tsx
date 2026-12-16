@@ -1,4 +1,7 @@
 import type { Lesson } from './learningGuide'
+import type { TravellerProps } from './traveller'
+
+export function Traveller(_props: TravellerProps) { return null }
 
 export interface GuideEntryProps {
   lesson: Lesson | null

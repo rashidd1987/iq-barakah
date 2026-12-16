@@ -2,6 +2,17 @@ import { useIsFocused } from '@react-navigation/native'
 import React, { useEffect, useRef } from 'react'
 import type { GuideEntryProps } from './GuideEntry'
 import { mountLearningGuide } from './learningGuide'
+import { renderTraveller, type TravellerProps } from './traveller'
+
+const sprite = './guide/jarvas-traveller.webp'
+
+export function Traveller({ kind, step, current, task, answer, graduated }: TravellerProps) {
+  const host = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (host.current) renderTraveller(host.current, sprite, { kind, step, current, task, answer, graduated })
+  }, [kind, step, current, task, answer, graduated])
+  return <div ref={host} />
+}
 
 export default function GuideEntry(props: GuideEntryProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -12,7 +23,7 @@ export default function GuideEntry(props: GuideEntryProps) {
     if (!host.current || !focused) return
     const guide = mountLearningGuide(host.current, {
       platform: 'pwa',
-      sprite: './guide/jarvas-mentor.webp',
+      sprite,
       backdrop: './guide/dawn.webp',
       getLesson: () => latest.current.lesson,
       openLesson: () => latest.current.openLesson(),

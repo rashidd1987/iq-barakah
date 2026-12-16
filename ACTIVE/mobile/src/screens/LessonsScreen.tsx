@@ -1,7 +1,8 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
+import { Traveller } from '../guide/GuideEntry'
 import ScreenHeader from '../components/ScreenHeader'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
@@ -29,11 +30,18 @@ function compactPhaseLabel(phase: GlobalWeek['phase']): string {
   return 'Сезон 3 · Наследие'
 }
 
-export default function LessonsScreen({ navigation }: Props) {
+export default function LessonsScreen({ navigation, route }: Props) {
   const { colors } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
   const program = useProgramProgress()
   const [filter, setFilter] = useState<PhaseFilter>('all')
+  const map = useRef<ScrollView>(null)
+  const saved = route.params?.savedStep
+  useEffect(() => {
+    if (!saved) return
+    map.current?.scrollTo({ y: 0, animated: false })
+    return navigation.addListener('blur', () => navigation.setParams({ savedStep: undefined }))
+  }, [navigation, saved])
   if (program.error) return <ErrorState onRetry={program.refresh} />
   if (!program.snapshot) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка прогресса" color={colors.gold} /></View>
   const currentGlobalWeek = program.snapshot.globalWeek
@@ -42,7 +50,7 @@ export default function LessonsScreen({ navigation }: Props) {
   const visiblePhases = filter === 'all' ? PHASE_ORDER : [filter]
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView ref={map} style={styles.container} contentContainerStyle={styles.content}>
       <ScreenHeader badge="Обучение" title="Ваш путь" subtitle="30 последовательных шагов">
         <View style={styles.headerProgressRow}>
           <Text style={styles.headerProgressText}>{completed} из {TOTAL_STEPS} завершено</Text>
@@ -52,6 +60,9 @@ export default function LessonsScreen({ navigation }: Props) {
       </ScreenHeader>
 
       <View style={styles.body}>
+        {saved && (
+          <Traveller kind="saved" step={saved.step} graduated={saved.graduated} />
+        )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {FILTERS.map((item) => {
             const selected = filter === item.key

@@ -18,13 +18,15 @@ def image(name):
 def build():
     src = (MOBILE / "src/guide/learningGuide.js").read_text(encoding="utf-8")
     src = src.replace("export function mountLearningGuide", "function mountLearningGuide", 1)
+    companion = (MOBILE / "src/guide/traveller.js").read_text(encoding="utf-8")
+    src += "\n" + companion.replace("export function ", "function ")
     if "</script" in src.lower():
         raise ValueError("Guide cannot contain an inline script terminator")
     block = f"""{START}
 <script>
 {src}
 const nurImages = {{
-  sprite: '{image("jarvas-mentor.webp")}',
+  sprite: '{image("jarvas-traveller.webp")}',
   backdrop: '{image("dawn.webp")}',
 }}
 </script>
