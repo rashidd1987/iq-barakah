@@ -8,6 +8,10 @@ on:
         description: Exact main commit to approve for Reports bot production
         required: true
         type: string
+      check_address_only:
+        description: Check the configured Reports address without requesting approval
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,13 +25,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
+      - name: Check Reports approval endpoint
+        if: ${{ inputs.check_address_only }}
+        env:
+          APPROVAL_API_URL: ${{ secrets.APPROVAL_API_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          url = urlsplit(os.environ.get("APPROVAL_API_URL", "").strip())
+          if url.hostname == "mizan-reports-bot-rashidiq.amvera.io":
+              print("Reports endpoint: OLD")
+          elif url.hostname == "mizan-reports-bot-rashidiq.msk1.amvera.tech" and url.scheme == "https" and not url.path.rstrip("/") and not url.query and not url.fragment:
+              print("Reports endpoint: NEW")
+          else:
+              print("Reports endpoint: MISSING_OR_OTHER")
+          PY
+
       - name: Checkout approval client
+        if: ${{ !inputs.check_address_only }}
         uses: actions/checkout@v5
         with:
           ref: ${{ inputs.commit_sha }}
           persist-credentials: false
 
       - name: Validate approved commit
+        if: ${{ !inputs.check_address_only }}
         env:
           COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
@@ -37,6 +61,7 @@ jobs:
           fi
 
       - name: Request owner approval in Telegram
+        if: ${{ !inputs.check_address_only }}
         env:
           APPROVAL_API_URL: ${{ secrets.APPROVAL_API_URL }}
           APPROVAL_API_SECRET: ${{ secrets.APPROVAL_API_SECRET }}
