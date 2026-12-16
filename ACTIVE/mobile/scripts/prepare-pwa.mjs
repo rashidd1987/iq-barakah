@@ -7,7 +7,7 @@ const distDir = resolve(projectRoot, 'dist-pwa')
 const indexPath = resolve(distDir, 'index.html')
 const requestedBasePath = process.env.PWA_BASE_PATH || '/pwa'
 const basePath = `/${requestedBasePath.replace(/^\/+|\/+$/g, '')}`
-const releaseMarker = 'nur-20261216'
+const releaseMarker = 'jarvas-20261216'
 
 let html = await readFile(indexPath, 'utf8')
 html = html.replace(

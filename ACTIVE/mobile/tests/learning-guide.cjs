@@ -20,6 +20,13 @@ test('Telegram embeds the same guide and illustrations as the web build', () => 
   assert.equal(html.match(/id="nur-entry"/g).length, 1)
 })
 
+test('Jarvas introduces himself by the same name on the home card and every guide page', () => {
+  assert.match(inline, /Джарвас покажет на примере/)
+  assert.match(inline, /Я Джарвас\./)
+  assert.match(inline, /Джарвас\s+·\s+/)
+  assert.doesNotMatch(inline, /Нур/)
+})
+
 test('the guide quota of two answers out of three matches every lesson and skill', () => {
   let count = 0
   for (const level of ['А','Б','В','Г']) {

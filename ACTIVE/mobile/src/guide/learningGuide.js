@@ -11,7 +11,7 @@ export function mountLearningGuide(host, options) {
   launch.className = 'nur-launch'
   launch.setAttribute('aria-haspopup', 'dialog')
   launch.innerHTML = `<span aria-hidden="true" class="nur-figure"></span>
-    <span><strong>Как проходить обучение</strong><small>Нур покажет на примере</small></span>
+    <span><strong>Как проходить обучение</strong><small>Джарвас покажет на примере</small></span>
     <span aria-hidden="true" class="nur-chevron">›</span>`
   launch.style.setProperty('--nur-sprite', 'url("' + options.sprite + '")')
   host.appendChild(launch)
@@ -89,7 +89,7 @@ export function mountLearningGuide(host, options) {
       const title = lesson ? lesson.title : 'Намерение (Ният)'
       const practice = mini ? 'Задания шага' : 'Практика'
       const slides = [
-        ['Ас-саляму алейкум!', 'Я Нур. Покажу, как пройти урок, применить его в жизни и открыть следующий шаг.', 'Начать знакомство'],
+        ['Ас-саляму алейкум!', 'Я Джарвас. Покажу, как пройти урок, применить его в жизни и открыть следующий шаг.', 'Начать знакомство'],
         ['Откройте свой урок', mini
           ? 'На главной нажмите карточку с номером шага. Чтобы повторить первый урок, откройте «Уроки» → «IQ Barakah Старт» → «Намерение (Ният)».'
           : 'На главной нажмите «Продолжить». Чтобы повторить первый урок, откройте «Уроки» → «Старт» → «Намерение (Ният)».', 'К практике'],
@@ -107,7 +107,7 @@ export function mountLearningGuide(host, options) {
       Array.from(meter.children).forEach((dot,i) => dot.classList.toggle('filled', i <= page))
       select('.nur-back').disabled = page === 0
       select('.nur-skip').textContent = page === last ? 'Закрыть' : 'Пропустить'
-      select('.nur-phase').textContent = 'Нур  ·  ' + phases[page] + '  ·  ' + (page + 1) + ' из ' + phases.length
+      select('.nur-phase').textContent = 'Джарвас  ·  ' + phases[page] + '  ·  ' + (page + 1) + ' из ' + phases.length
       select('h2').textContent = heading
       select('.nur-speech').textContent = text
       next.textContent = button
