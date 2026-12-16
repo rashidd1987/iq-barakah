@@ -5,6 +5,7 @@ export function Traveller(_props: TravellerProps) { return null }
 
 export interface PracticeProps {
   step: number
+  completed: number
   skill: 'I' | 'II' | 'III'
 }
 

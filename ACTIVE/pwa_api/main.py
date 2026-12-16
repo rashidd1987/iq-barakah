@@ -730,7 +730,7 @@ async def analytics(batch: AnalyticsBatch):
 
 LEVEL_WEEKS = {'А': 6, 'Б': 8, 'В': 8, 'Г': 8}
 
-from iqb_shared.tracker import project_tracker, count_task_marks
+from iqb_shared.tracker import BUCKETS, project_tracker, count_task_marks
 from iqb_shared.quiz import quiz_passed
 
 CONTENT_DIR = Path(__file__).parent / 'content'
@@ -1523,6 +1523,20 @@ async def _save_practice(conn, tg_id: int, today, req: MobilePracticeReq):
     if saved is None:
         raise HTTPException(409, 'Запись изменилась. Обновите практику перед сохранением.')
 
+def _program_step(level, week) -> Optional[int]:
+    if level in LEVEL_OFFSET and week and 1 <= week <= LEVEL_WEEKS[level]:
+        return LEVEL_OFFSET[level] + week
+    return None
+
+def _practice_position(p) -> Tuple[int, str, bool]:
+    if not p:
+        raise HTTPException(404, 'Участник не найден')
+    step = _program_step(p['level'], p['week'])
+    if step is None:
+        raise HTTPException(409, 'Текущий шаг программы недоступен')
+    skill = p['vakt_level'] if p['vakt_level'] in ('I', 'II', 'III') else 'I'
+    return step, skill, bool(p['is_active'])
+
 async def _practice_snapshot(tg_id: int, req: Optional[MobilePracticeReq] = None):
     if not db_pool:
         raise HTTPException(503, 'База данных не подключена')
@@ -1530,14 +1544,8 @@ async def _practice_snapshot(tg_id: int, req: Optional[MobilePracticeReq] = None
         async with conn.transaction(readonly=req is None):
             # Serialize edits with lesson completion, without advancing the lesson.
             p = await _current_program(conn, tg_id, lock=req is not None)
-            if not p:
-                raise HTTPException(404, 'Участник не найден')
+            step, skill, active = _practice_position(p)
             level, week = p['level'], p['week']
-            if level not in LEVEL_OFFSET or not week or not 1 <= week <= LEVEL_WEEKS[level]:
-                raise HTTPException(409, 'Текущий шаг программы недоступен')
-            step = LEVEL_OFFSET[level] + week
-            skill = p['vakt_level'] if p['vakt_level'] in ('I', 'II', 'III') else 'I'
-            active = bool(p['is_active'])
             # One calendar day for both clients, including across a midnight lock wait.
             today = await conn.fetchval("SELECT (clock_timestamp() AT TIME ZONE 'Europe/Moscow')::date")
             if req is not None:
@@ -1570,6 +1578,74 @@ async def mobile_save_practice(req: MobilePracticeReq, tg_id: int = Depends(veri
             or req.status == 'stuck' and req.reason is None):
         raise HTTPException(422, 'Укажите результат, следующее действие или причину затруднения.')
     return await _practice_snapshot(tg_id, req)
+
+@app.get('/mobile/journey')
+async def mobile_journey(tg_id: int = Depends(verify_mobile_token)):
+    """Private snapshot of the current step, recorded credits and daily activity."""
+    if not db_pool:
+        raise HTTPException(503, 'База данных не подключена')
+    async with db_pool.acquire() as conn:
+        async with conn.transaction(isolation='repeatable_read', readonly=True):
+            step, skill, active = _practice_position(await _current_program(conn, tg_id))
+            today = await conn.fetchval("SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date")
+            start = today - timedelta(days=13)
+            acks = await conn.fetch('SELECT level, week FROM week_acks WHERE user_id=$1', tg_id)
+            records = await conn.fetch('SELECT date, habits FROM tracker_records WHERE user_id=$1', tg_id)
+            practice = await conn.fetch(
+                '''SELECT date, status, COUNT(*) AS total FROM mobile_practice
+                   WHERE user_id=$1 AND date BETWEEN $2 AND $3 GROUP BY date, status''',
+                tg_id, start, today,
+            )
+            # Legacy timestamps are UTC without an offset. Explicit timestamptz casts
+            # under UTC preserve both those values and the newer timezone-aware ones.
+            await conn.execute("SET LOCAL TIME ZONE 'UTC'")
+            reflections = await conn.fetch(
+                '''SELECT (created_at::timestamptz AT TIME ZONE 'Europe/Moscow')::date AS date,
+                          COUNT(*) AS total FROM muhasaba_logs WHERE user_id=$1 GROUP BY 1''',
+                tg_id,
+            )
+            # Filter invalid legacy scores before LIMIT so a malformed save
+            # cannot displace a previous assessment or invent a score.
+            wheel = await conn.fetch(
+                '''SELECT (w.created_at::timestamptz AT TIME ZONE 'Europe/Moscow')::date AS date,
+                          valid.scores
+                   FROM wheel_records w
+                   CROSS JOIN LATERAL (
+                       SELECT jsonb_object_agg(key, value) AS scores
+                       FROM jsonb_each(CASE WHEN jsonb_typeof(w.scores)='object' THEN w.scores ELSE '{}'::jsonb END)
+                       WHERE jsonb_typeof(value)='number' AND value BETWEEN '1'::jsonb AND '10'::jsonb
+                   ) valid
+                   WHERE w.user_id=$1 AND w.created_at IS NOT NULL AND valid.scores IS NOT NULL
+                   ORDER BY w.created_at DESC, w.id DESC LIMIT 2''',
+                tg_id,
+            )
+
+    completed = {_program_step(row['level'], row['week']) for row in acks}
+    completed.discard(None)
+    fields = (*BUCKETS, 'reflections', 'done', 'continuing', 'stuck')
+    days = {start + timedelta(days=i): dict.fromkeys(fields, 0) for i in range(14)}
+    # Count retained checks on their own date. Projecting weekly or lifetime
+    # habits forward would count the same mark again on every subsequent day.
+    for row in records:
+        if row['date'] not in days or not isinstance(row['habits'], dict):
+            continue
+        for key in BUCKETS:
+            marks = row['habits'].get(key)
+            if isinstance(marks, dict):
+                days[row['date']][key] = sum(value is True for value in marks.values())
+    for row in practice:
+        days[row['date']][row['status']] = row['total']
+    for row in reflections:
+        if row['date'] in days:
+            days[row['date']]['reflections'] = row['total']
+    return JSONResponse({
+        'today': today.isoformat(), 'step': step, 'skill': skill, 'active': active,
+        'completed': sorted(completed), 'tasks': count_task_marks(records),
+        'reflections': sum(row['total'] for row in reflections),
+        'tracker_days': len({row['date'] for row in records if row['date'] is not None}),
+        'days': [{'date': day.isoformat(), **counts} for day, counts in days.items()],
+        'wheel': [{'date': row['date'].isoformat(), 'scores': row['scores']} for row in wheel],
+    }, headers={'Cache-Control': 'private, no-store'})
 
 @app.get('/mobile/activity-feed')
 async def mobile_activity_feed(limit: int = 20, tg_id: int = Depends(verify_mobile_token)):

@@ -8,17 +8,24 @@ import { renderTraveller, type TravellerProps } from './traveller'
 
 const sprite = './guide/jarvas-traveller.webp'
 
-export function PracticeEntry({ step, skill }: PracticeProps) {
+export function PracticeEntry({ step, skill, completed }: PracticeProps) {
   const host = useRef<HTMLDivElement>(null)
   const focused = useIsFocused()
   useEffect(() => {
     if (!host.current || !focused) return
     const session = localStorage.getItem('iq_mobile_jwt')
     if (!session) return
+    function checkSession() {
+      if (localStorage.getItem('iq_mobile_jwt') !== session) throw new Error('Session changed')
+    }
     const practice = mountPractice(host.current, {
-      step, skill, sprite, backdrop: './guide/dawn.webp',
+      step, skill, completed, sprite, backdrop: './guide/dawn.webp',
+      journey: async () => {
+        checkSession()
+        return api.get('/mobile/journey')
+      },
       request: async entry => {
-        if (localStorage.getItem('iq_mobile_jwt') !== session) throw new Error('Session changed')
+        checkSession()
         const path = '/mobile/practice'
         return entry ? api.post(path, entry) : api.get(path)
       },
@@ -31,7 +38,7 @@ export function PracticeEntry({ step, skill }: PracticeProps) {
       window.removeEventListener('storage', onStorage)
       practice.destroy()
     }
-  }, [focused, step, skill])
+  }, [focused, step, skill, completed])
   return <div ref={host} />
 }
 

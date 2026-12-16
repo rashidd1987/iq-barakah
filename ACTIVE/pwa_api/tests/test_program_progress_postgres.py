@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
+from unittest.mock import patch
 import uuid
 
 import asyncpg
@@ -31,7 +32,8 @@ CREATE TABLE week_acks(id SERIAL PRIMARY KEY,user_id BIGINT REFERENCES users(id)
  acked_at TIMESTAMPTZ,CONSTRAINT uq_week_ack UNIQUE(user_id,level,week));
 CREATE TABLE task_completions(id SERIAL,user_id BIGINT);
 CREATE TABLE tracker_records(id SERIAL,user_id BIGINT,date DATE,habits JSONB DEFAULT '{}'::jsonb,updated_at TIMESTAMP,CONSTRAINT uq_tracker_day UNIQUE(user_id,date));
-CREATE TABLE muhasaba_logs(id SERIAL,user_id BIGINT);
+CREATE TABLE muhasaba_logs(id SERIAL,user_id BIGINT,created_at TIMESTAMPTZ);
+CREATE TABLE wheel_records(id SERIAL,user_id BIGINT,scores JSONB,created_at TIMESTAMPTZ);
 CREATE TABLE diag_results(id SERIAL,user_id BIGINT);
 CREATE TABLE bot_payments(id SERIAL,user_id BIGINT,status TEXT,amount INT,tariff_id TEXT,yoo_payment_id TEXT);
 '''
@@ -220,6 +222,95 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
    self.assertEqual((await self.client.get(f'/mobile/{route}/В/8')).status_code,403)
    self.assertEqual((await self.client.get(f'/mobile/{route}/Б/2')).status_code,200)
    self.assertEqual((await self.client.get(f'/mobile/{route}/А/1')).status_code,200)
+
+
+ async def test_journey_private_read_only_history_and_calendar(self):
+  await api._run_migrations()
+  await self.participant('В',8)
+  await self.participant('Г',8,False)
+  today=await self.pool.fetchval("SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date")
+  yesterday=today-timedelta(days=1)
+  first=today-timedelta(days=13)
+  other=self.uid+1
+  await self.pool.execute("INSERT INTO users(id) VALUES($1)",other)
+  await self.pool.execute("UPDATE users SET referral_code=NULL WHERE id=$1",self.uid)
+  await self.pool.execute("""INSERT INTO week_acks(user_id,level,week) VALUES
+   ($1,'В',1),($1,'А',1),($1,'Б',8),($1,'А',7),($1,'Д',1),($1,'Г',9),($1,'Б',0),($2,'Г',8)""",self.uid,other)
+  await self.pool.executemany('INSERT INTO tracker_records(user_id,date,habits) VALUES($1,$2,$3)',[
+   (self.uid,first-timedelta(days=1),{'tasks':{'0':True,'1':False}}),
+   (self.uid,first,{'weekly':{'a':True},'onetime':{'b':True},'tasks':{'0':True}}),
+   (self.uid,yesterday,{'namaz':{'1':False},'tasks':{'0':False}}),
+   (self.uid,today,{'namaz':{'1':True,'2':True,'3':False},'daily':{'quran':True,'extra':1},
+                    'weekly':['invalid'],'onetime':None,'tasks':{'В:8:III:0':True,'0':False,'1':'true'}}),
+   (other,today,{'tasks':{'0':True}})])
+  await self.pool.execute("""INSERT INTO mobile_practice(user_id,date,step,skill,variant,status,answer,obstacle,next)
+   VALUES ($1,$3,22,'III',0,'continuing','','private','secret'),($1,$3,20,'III',0,'done','private','',''),
+          ($1,$3,21,'III',0,'done','secret','',''),($1,$4,12,'I',1,'stuck','','private',''),
+          ($1,$4::date-1,11,'I',1,'done','old','',''),($1,$3::date+1,8,'II',0,'done','future','',''),
+          ($2,$3,1,'I',0,'done','other','','')""",self.uid,other,today,first)
+  await self.pool.execute("""INSERT INTO muhasaba_logs(user_id,created_at) VALUES
+   ($1,($3::date + TIME '20:59:59') AT TIME ZONE 'UTC'),($1,($3::date + TIME '21:00') AT TIME ZONE 'UTC'),
+   ($1,($3::date + TIME '22:00') AT TIME ZONE 'UTC'),($1,NOW()-INTERVAL '40 days'),($2,NOW())""",self.uid,other,yesterday)
+  await self.pool.execute("""INSERT INTO wheel_records(user_id,created_at,scores) VALUES
+   ($1,NOW()-INTERVAL '50 days','{"old":1}'),($1,($3::date+TIME '20:59:59') AT TIME ZONE 'UTC','{"Намаз":7}'),
+   ($1,($3::date+TIME '21:00') AT TIME ZONE 'UTC','{"Намаз":8,"Семья":10,"invalid":true}'),
+   ($1,NOW(),'{"bad":11,"other":"5"}'),($1,NOW(),'[]'),($2,NOW(),'{"other":3}')""",
+   self.uid,other,yesterday)
+  tables=('users','participants','week_acks','tracker_records','muhasaba_logs','mobile_practice','wheel_records')
+  async def snapshot():
+   return [await self.pool.fetch('SELECT * FROM '+table) for table in tables]
+  before=await snapshot()
+  r=await self.client.get('/mobile/journey',params={'user_id':other,'tg_id':other})
+  self.assertEqual(r.status_code,200,r.text)
+  self.assertEqual(r.headers['cache-control'],'private, no-store')
+  days=[dict(date=(first+timedelta(days=i)).isoformat(),namaz=0,daily=0,weekly=0,onetime=0,
+             tasks=0,reflections=0,done=0,continuing=0,stuck=0) for i in range(14)]
+  days[0].update(weekly=1,onetime=1,tasks=1,stuck=1)
+  days[-2].update(reflections=1)
+  days[-1].update(namaz=2,daily=1,tasks=1,reflections=2,done=2,continuing=1)
+  self.assertEqual(r.json(),dict(today=today.isoformat(),step=22,active=True,skill='III',completed=[1,14,15],
+                                 tasks=3,tracker_days=4,reflections=4,days=days,
+                                 wheel=[dict(date=today.isoformat(),scores={'Намаз':8,'Семья':10}),
+                                        dict(date=yesterday.isoformat(),scores={'Намаз':7})]))
+  self.assertEqual(await snapshot(),before)
+
+ async def test_journey_auth_inactive_and_legacy_utc(self):
+  async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app),base_url='http://test') as anonymous:
+   for headers in [{},{'Authorization':'Bearer '+api.make_token(self.uid,'qa@example.org')}]:
+    self.assertIn((await anonymous.get('/mobile/journey',headers=headers)).status_code,[401,403])
+  self.assertEqual((await self.client.get('/mobile/journey')).status_code,404)
+  await api._run_migrations()
+  await self.participant('Г',8,False)
+  await self.pool.execute("""ALTER TABLE muhasaba_logs ALTER COLUMN created_at TYPE TIMESTAMP;
+   ALTER TABLE wheel_records ALTER COLUMN created_at TYPE TIMESTAMP;""")
+  today=await self.pool.fetchval("SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date")
+  yesterday=today-timedelta(days=1)
+  await self.pool.execute("""INSERT INTO muhasaba_logs(user_id,created_at)
+   VALUES($1,$2::date+TIME '20:59:59'),($1,$2::date+TIME '21:00')""",self.uid,yesterday)
+  await self.pool.execute("""INSERT INTO wheel_records(user_id,created_at,scores)
+   VALUES($1,$2::date+TIME '21:00','{"iman":9}')""",self.uid,yesterday)
+  data=(await self.client.get('/mobile/journey')).json()
+  self.assertEqual((data['step'],data['active'],data['completed'],data['tracker_days']),(30,False,[],0))
+  self.assertEqual(data['wheel'],[dict(date=today.isoformat(),scores={'iman':9})])
+  self.assertEqual([d['reflections'] for d in data['days']],[0]*12+[1,1])
+
+ async def test_journey_uses_one_read_only_snapshot_during_concurrent_changes(self):
+  await api._run_migrations()
+  await self.participant('А',1)
+  current=api._current_program
+  async def concurrent_ack(conn,user_id):
+   p=await current(conn,user_id)
+   self.assertEqual(await conn.fetchval("SHOW transaction_read_only"),'on')
+   self.assertEqual(await conn.fetchval("SHOW transaction_isolation"),'repeatable read')
+   async with self.pool.acquire() as writer, writer.transaction():
+    await writer.execute("INSERT INTO week_acks(user_id,level,week) VALUES($1,'А',1)",self.uid)
+    await writer.execute("UPDATE participants SET week=2 WHERE user_id=$1",self.uid)
+   return p
+  with patch.object(api,'_current_program',concurrent_ack):
+   before=(await self.client.get('/mobile/journey')).json()
+  after=(await self.client.get('/mobile/journey')).json()
+  self.assertEqual((before['step'],before['completed'],before['wheel']),(1,[],[]))
+  self.assertEqual((after['step'],after['completed']),(2,[1]))
 
  async def practice_entry(self):
   await api._run_migrations()
