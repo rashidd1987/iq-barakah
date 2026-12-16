@@ -20,6 +20,10 @@ def build():
     src = src.replace("export function mountLearningGuide", "function mountLearningGuide", 1)
     companion = (MOBILE / "src/guide/traveller.js").read_text(encoding="utf-8")
     src += "\n" + companion.replace("export function ", "function ")
+    prompts = (MOBILE / "src/guide/practicePrompts.js").read_text(encoding="utf-8")
+    practice = (MOBILE / "src/guide/practice.js").read_text(encoding="utf-8")
+    src += "\n" + prompts.replace("export const practicePrompts", "const practicePrompts")
+    src += "\n" + practice.replace("import { practicePrompts } from './practicePrompts.js'", "").replace("export function ", "function ")
     if "</script" in src.lower():
         raise ValueError("Guide cannot contain an inline script terminator")
     block = f"""{START}

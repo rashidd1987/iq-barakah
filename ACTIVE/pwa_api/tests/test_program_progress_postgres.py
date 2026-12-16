@@ -1,5 +1,6 @@
 """Run against a disposable PostgreSQL cluster, never a production database."""
 import asyncio
+from datetime import date, timedelta
 import importlib.util
 import os
 from pathlib import Path
@@ -219,3 +220,104 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
    self.assertEqual((await self.client.get(f'/mobile/{route}/В/8')).status_code,403)
    self.assertEqual((await self.client.get(f'/mobile/{route}/Б/2')).status_code,200)
    self.assertEqual((await self.client.get(f'/mobile/{route}/А/1')).status_code,200)
+
+ async def practice_entry(self):
+  await api._run_migrations()
+  await self.participant()
+  today=await self.pool.fetchval("SELECT (clock_timestamp() AT TIME ZONE 'Europe/Moscow')::date")
+  return dict(date=today.isoformat(),step=8,skill='III',revision=0,variant=0,status='stuck',
+              reason=0,answer='',obstacle='',next='')
+
+ async def test_practice_is_private_and_does_not_touch_progress_or_marks(self):
+  entry=await self.practice_entry()
+  await self.pool.execute("INSERT INTO week_acks(user_id,level,week,acked_at) VALUES($1,'А',3,NOW())",self.uid)
+  await self.pool.execute("INSERT INTO tracker_records(user_id,date,habits,updated_at) VALUES($1,CURRENT_DATE,$2,NOW())",
+                          self.uid,{'tasks':{'Б:2:III:0':True,'0':False},'daily':{'quran':False}})
+  tables=('users','participants','week_acks','tracker_records','muhasaba_logs','task_completions','diag_results')
+  async def snapshot():
+   return [await self.pool.fetch('SELECT * FROM '+table) for table in tables]
+  before=await snapshot()
+  r=await self.client.post('/mobile/practice',json=entry)
+  self.assertEqual(r.status_code,200,r.text)
+  self.assertIn('no-store',r.headers['cache-control'])
+  self.assertEqual(r.json()['entries'],[{**entry,'revision':1}])
+  await api._run_migrations()  # Idempotent restart.
+  for revision,fields in [(1,dict(status='continuing',next='Поговорю после смены')),
+                          (2,dict(status='done',answer='Договорились',obstacle='Границы',reason=None))]:
+   data={**entry,**fields,'revision':revision}
+   response=await self.client.post('/mobile/practice',json=data)
+   self.assertEqual(response.status_code,200,response.text)
+   self.assertEqual(response.json()['entries'],[{**data,'revision':revision+1}])
+  second=await self.client.get('/mobile/practice')
+  self.assertEqual(response.json(),second.json())
+  self.assertIn('no-store',second.headers['cache-control'])
+  self.assertEqual(before,await snapshot())
+  await self.pool.execute('INSERT INTO users(id) VALUES($1)',self.uid+1)
+  await self.pool.execute("INSERT INTO participants(user_id,level,week,is_active) VALUES($1,'А',1,TRUE)",self.uid+1)
+  other={'Authorization':'Bearer '+api.make_mobile_token(self.uid+1)}
+  other_read=await self.client.get('/mobile/practice',headers=other,params={'user_id':self.uid})
+  self.assertEqual(other_read.json()['entries'],[])
+  self.assertEqual(other_read.json()['skill'],'I')
+  self.assertEqual((await self.client.post('/mobile/practice',headers=other,json=entry)).status_code,409)
+  # Deleting the owner also removes private practice through the foreign key.
+  await self.pool.execute('DELETE FROM participants WHERE user_id=$1',self.uid)
+  await self.pool.execute('DELETE FROM week_acks WHERE user_id=$1',self.uid)
+  await self.pool.execute('DELETE FROM users WHERE id=$1',self.uid)
+  self.assertEqual(await self.pool.fetchval('SELECT count(*) FROM mobile_practice'),0)
+
+ async def test_practice_seven_calendar_days_include_earlier_lessons_and_exclude_future(self):
+  entry=await self.practice_entry()
+  day=date.fromisoformat(entry['date'])
+  await self.pool.executemany(
+   """INSERT INTO mobile_practice(user_id,date,step,skill,variant,status,answer,obstacle,next)
+      VALUES($1,$2,7,'II',0,'done','Итог','','')""",
+   [(self.uid,day+timedelta(days=i)) for i in (-7,-6,-1,1)])
+  rows=(await self.client.post('/mobile/practice',json=entry)).json()['entries']
+  self.assertEqual([(r['date'],r['step']) for r in rows],
+                   [(entry['date'],8),((day-timedelta(days=1)).isoformat(),7),((day-timedelta(days=6)).isoformat(),7)])
+  await self.pool.execute("UPDATE participants SET week=3 WHERE user_id=$1",self.uid)
+  self.assertEqual((await self.client.post('/mobile/practice',json=entry)).status_code,409)
+  updated=await self.client.post('/mobile/practice',json={**entry,'step':9})
+  self.assertEqual([r['step'] for r in updated.json()['entries']],[9,8,7,7])
+
+ async def test_practice_rejects_wrong_scope_stale_day_or_lesson_and_invalid_data(self):
+  self.assertEqual((await self.client.get('/mobile/practice')).status_code,404)
+  entry=await self.practice_entry()
+  async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app),base_url='http://test') as anonymous:
+   for headers in [{},{'Authorization':'Bearer '+api.make_token(self.uid,'qa@example.org')}]:
+    self.assertIn((await anonymous.get('/mobile/practice',headers=headers)).status_code,[401,403])
+    self.assertIn((await anonymous.post('/mobile/practice',headers=headers,json=entry)).status_code,[401,403])
+  for fields in [dict(date='2000-01-01'),dict(date='2999-01-01'),dict(step=7),dict(step=9),dict(skill='I'),dict(revision=1)]:
+   self.assertEqual((await self.client.post('/mobile/practice',json={**entry,**fields})).status_code,409)
+  for fields in [dict(tg_id=self.uid+1),dict(step=True),dict(skill='IV'),dict(revision=-1),dict(variant=2),
+                 dict(reason=None),dict(reason=False),dict(status='done',answer='   '),dict(status='continuing'),
+                 dict(status='unknown'),dict(answer='a'*301),dict(obstacle='a'*301),dict(next='a'*301),dict(next='\0')]:
+   reply=await self.client.post('/mobile/practice',json={**entry,**fields})
+   self.assertEqual(reply.status_code,422,fields)
+  await self.pool.execute('UPDATE participants SET is_active=FALSE WHERE user_id=$1',self.uid)
+  self.assertEqual((await self.client.post('/mobile/practice',json=entry)).status_code,403)
+  inactive=(await self.client.get('/mobile/practice')).json()
+  self.assertFalse(inactive['active'])
+  self.assertEqual((inactive['task'],inactive['entries']),('',[]))
+
+ async def test_practice_concurrent_creation_and_update_never_clobber_another_client(self):
+  entry=await self.practice_entry()
+  for revision in (0,1):
+   attempts=[{**entry,'revision':revision,'status':'done','answer':str(i)} for i in range(8)]
+   results=await asyncio.gather(*(self.client.post('/mobile/practice',json=a) for a in attempts))
+   self.assertEqual(sorted(r.status_code for r in results),[200]+[409]*7)
+   winner=next(r for r in results if r.status_code==200)
+   latest=(await self.client.get('/mobile/practice')).json()
+   self.assertEqual(winner.json(),latest)
+   self.assertEqual(latest['entries'],[{**attempts[results.index(winner)],'revision':revision+1}])
+
+
+class PracticeTaskTest(unittest.TestCase):
+ def test_real_task_selection_for_every_step_and_skill(self):
+  for level,number in api.LEVEL_WEEKS.items():
+   for week in range(1,number+1):
+    for skill in ('I','II','III'):
+     tasks=api._load_lesson_content(level,week)['tasks'][skill]
+     index=1 if api.LEVEL_OFFSET[level]+week==22 and skill=='II' else 0
+     self.assertEqual(api._practice_task(level,week,skill),tasks[index])
+  self.assertEqual(api._practice_task('А',1,'missing'),'')
