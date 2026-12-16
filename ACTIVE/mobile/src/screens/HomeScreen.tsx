@@ -224,7 +224,7 @@ export default function HomeScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        {position && weekData && <PracticeEntry step={currentWeek} skill={position.skill} />}
+        {position && weekData && <PracticeEntry step={currentWeek} skill={position.skill} completed={snapshot.completedSteps} />}
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Трекер на сегодня</Text>

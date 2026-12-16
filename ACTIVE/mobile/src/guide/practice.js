@@ -1,6 +1,7 @@
 // One DOM renderer for Expo web and the generated Telegram page.
-// The host provides an authenticated transport restricted to /mobile/practice.
+// The host provides an authenticated transport for practice and the read-only journey.
 import { practicePrompts } from './practicePrompts.js'
+import { showJourney, journeyStyles } from './journey.js'
 
 const practiceLabels = { continuing: 'Продолжаю', stuck: 'Застрял', done: 'Сделал' }
 const practiceDay = day => day.slice(8) + '.' + day.slice(5, 7)
@@ -38,7 +39,7 @@ export function mountPractice(host, options) {
   if (!document.getElementById('iq-practice-style')) {
     const css = document.createElement('style')
     css.id = 'iq-practice-style'
-    css.textContent = practiceStyles
+    css.textContent = practiceStyles + journeyStyles
     document.head.appendChild(css)
   }
   const shell = document.createElement('section')
@@ -61,6 +62,7 @@ export function mountPractice(host, options) {
   function home() {
     const status = week.current?.status
     const label = snapshot.active ? (status ? practiceLabels[status] : 'Выбрать действие') : 'Мои записи'
+    const count = Math.min(30, Math.max(0, Math.trunc(options.completed) || 0))
     shell.innerHTML = `<div class="jp-home">
       <button type="button" class="jp-open" data-practice="open" aria-haspopup="dialog">
         <span class="jp-avatar ${status === 'done' ? 'jp-star' : ''}" aria-hidden="true"></span>
@@ -68,6 +70,10 @@ export function mountPractice(host, options) {
         <span aria-hidden="true">›</span>
       </button>
       <button class="jp-week" type="button" data-practice="week" aria-haspopup="dialog">Обзор за 7 дней <span>→</span></button>
+      <button class="jm-home" type="button" data-practice="journey" aria-haspopup="dialog">
+        <span>Мой прогресс</span><span>Зачтено ${count} из 30</span><span aria-hidden="true">→</span>
+        <span class="jm-strip" aria-hidden="true"><i style="width:${count * 100 / 30}%"></i></span>
+      </button>
     </div>`
   }
 
@@ -135,6 +141,12 @@ export function mountPractice(host, options) {
     // A second device can save a result without this tab losing focus.
     dialog.querySelector('.jp-body').innerHTML = '<div class="jp-content" id="jp-heading" role="status">Проверяем записи…</div>'
     try {
+      if (target === 'journey') {
+        const journey = await options.journey()
+        if (stopped || !dialog || ticket !== generation) return
+        showJourney(dialog.querySelector('.jp-body'), journey, practicePrompts)
+        return
+      }
       const data = await request()
       if (stopped || !dialog || ticket !== generation) return
       accept(data)
@@ -315,7 +327,11 @@ export function mountPractice(host, options) {
     const action = target.dataset.practice
     if (action === 'close') return dismiss()
     if (action === 'reload') return window.location.reload()
-    if (action === 'refresh') { dismiss(); return refresh() }
+    if (action === 'refresh') {
+      const retryMap = dialog && opener === 'journey'
+      dismiss()
+      return retryMap ? open('journey') : refresh()
+    }
     if (!dialog) return open(action)
     if (action === 'save') return save()
     if (action === 'time0' || action === 'time1') {

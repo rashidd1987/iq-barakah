@@ -21,8 +21,11 @@ def build():
     companion = (MOBILE / "src/guide/traveller.js").read_text(encoding="utf-8")
     src += "\n" + companion.replace("export function ", "function ")
     prompts = (MOBILE / "src/guide/practicePrompts.js").read_text(encoding="utf-8")
+    journey = (MOBILE / "src/guide/journey.js").read_text(encoding="utf-8")
     practice = (MOBILE / "src/guide/practice.js").read_text(encoding="utf-8")
     src += "\n" + prompts.replace("export const practicePrompts", "const practicePrompts")
+    src += "\n" + journey.replace("export function ", "function ").replace("export const journeyStyles", "const journeyStyles")
+    practice = practice.replace("import { showJourney, journeyStyles } from './journey.js'", "")
     src += "\n" + practice.replace("import { practicePrompts } from './practicePrompts.js'", "").replace("export function ", "function ")
     if "</script" in src.lower():
         raise ValueError("Guide cannot contain an inline script terminator")
