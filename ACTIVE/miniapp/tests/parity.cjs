@@ -8,16 +8,27 @@ const ast=ts.createSourceFile('mini.js',script,ts.ScriptTarget.Latest,true,ts.Sc
 function add(c,names){for(const st of ast.statements)if(ts.isFunctionDeclaration(st)&&names.includes(st.name.text))vm.runInNewContext(st.getText(ast),c);}
 const tick=()=>new Promise(setImmediate);
 (async()=>{
- const nodes={};const document={getElementById:id=>nodes[id]??=( {style:{},textContent:'',onclick:null})};
+ const nodes={};const document={getElementById:id=>nodes[id]??=( {style:{},textContent:'',onclick:null,replaceChildren(){}})};
  const notices=[],requests=[],saved=[];let fail=false;
- const c={_stAns:[1,1,1],URLSearchParams,window:{location:{search:''}},U:{level:'Б',currentWeek:8,skill:'I'},tg:{initData:'synthetic'},document,showToast:x=>notices.push(x),haptic(){},closeSheet(){},renderLessons(){},initHome(){},renderTracker(){},rerenderCurrentScreen(){},setCurrentWeek:x=>c.currentWeek=x,_syncDebug(){},lsSet:(...x)=>saved.push(x),_rvSave:(...x)=>saved.push(x),
+ const notes=[];
+ const c={nurImages:{sprite:'fixture'},renderTraveller:(_el,_sprite,state)=>notes.push(state.kind),_stAns:[1,1,1],URLSearchParams,window:{location:{search:''}},U:{level:'Б',currentWeek:8,skill:'I'},tg:{initData:'synthetic'},document,showToast:x=>notices.push(x),haptic(){},closeSheet(){},renderLessons(){},initHome(){},renderTracker(){},rerenderCurrentScreen(){},setCurrentWeek:x=>c.currentWeek=x,_syncDebug(){},lsSet:(...x)=>saved.push(x),_rvSave:(...x)=>saved.push(x),
  trackerRequest:async(path,data)=>{requests.push({path,data});if(fail)throw Error('network');if(path==='/mobile/profile')return{user:{name:'QA'},program:{level:'Б',week:2,vakt_level:'III',is_active:false,weeks_completed:3,tasks_completed:7,acknowledged_steps:[{level:'А',week:1}],muhasaba_count:4}};if(path==='/mobile/wheel')return{scores:{Намаз:8}};return{ok:true}}};
  add(c,['confirmedCompletedSteps','stepIsAcknowledged','canonicalTaskId','readUrlParams','weekToLevelIndex','syncRealProgress','_unlockNextStep','_showStepResult','saveWheel','syncWheel','saveMuhasaba']);
  c.initHome=()=>c.readUrlParams();
  await c.syncRealProgress();assert.equal(c.U.completedTaskMarks,7);assert.equal(c.U.skill,'III');assert.equal(c.U.isActive,false);assert.equal(c.confirmedCompletedSteps(),3);assert.equal(c.stepIsAcknowledged(1),true);assert.equal(c.stepIsAcknowledged(2),false);assert.equal(c.canonicalTaskId('Б',2,0),'Б:2:III:0');
  fail=true;await assert.rejects(c._unlockNextStep(8));assert.equal(c.U.currentWeek,8);assert.equal(c.U.completedSteps,3);
  c._stScore=3;c._stQs=[1,2,3];await c._showStepResult(8);assert.match(nodes['st-res-title'].textContent,/не подтверждён/);assert.equal(nodes['st-next-btn'].textContent,'Повторить сохранение');
- fail=false;await c._showStepResult(8);assert.match(nodes['st-res-sub'].textContent,/сохранён/);assert.equal(requests.filter(r=>r.path==='/mobile/week-ack').at(-1).data.week,2);
+ assert.equal(notes.at(-1),'error');
+ const originalRequest=c.trackerRequest;
+ c.trackerRequest=async()=>({ok:false});await c._showStepResult(8);assert.equal(notes.at(-1),'error');
+ c._stScore=1;const before=requests.length;await c._showStepResult(8);
+ assert.equal(requests.length,before);assert.equal(notes.at(-1),'retry');
+ c._stScore=3;c.trackerRequest=originalRequest;
+ fail=false;await c._showStepResult(8);assert.equal(notes.at(-1),'saved');assert.match(nodes['st-res-sub'].textContent,/сохранён/);assert.equal(requests.filter(r=>r.path==='/mobile/week-ack').at(-1).data.week,2);
+ assert.equal(nodes['st-next-btn'].style.display,'none'); // stale map cannot promise access
+ c.trackerRequest=async path=>{if(path==='/mobile/profile')throw Error('network');return {ok:true}};
+ await c._showStepResult(8);assert.equal(notes.at(-1),'saved');assert.match(nodes['st-res-sub'].textContent,/Обновите/);
+ c.trackerRequest=originalRequest;
  c.SECTORS=[{name:'Намаз',val:5}];c.drawWheel=()=>{};c.buildSliders=()=>{};await c.syncWheel();assert.equal(c.SECTORS[0].val,8);await c.saveWheel();assert.match(notices.at(-1),/сохранена/);
  fail=true;await c.saveWheel();assert.match(notices.at(-1),/не сохранена/);await assert.rejects(c.saveMuhasaba('a','b','c'));fail=false;await c.saveMuhasaba('a','b','c');assert.equal(requests.at(-1).path,'/mobile/muhasaba');assert.equal(requests.at(-1).data.answers.length,3);
  // Actual published stat functions, with all false days and a fixed local clock.

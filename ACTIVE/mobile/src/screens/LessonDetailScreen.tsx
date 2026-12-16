@@ -1,6 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Traveller } from '../guide/GuideEntry'
 import ErrorState from '../components/ErrorState'
 import { useTheme } from '../context/ThemeContext'
 import { TOTAL_STEPS } from '../data/weeks'
@@ -29,6 +30,8 @@ function LessonBody({ route, navigation }: Props) {
   const styles = useMemo(() => createStyles(colors), [colors])
   const { level, week, globalWeek } = route.params
   const [skill, setSkill] = useState<SkillLevel | null>(null)
+  const quizScroll = useRef<ScrollView>(null)
+  const [current, setCurrent] = useState(false)
   const [content, setContent] = useState<Awaited<ReturnType<typeof api.content>> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -49,6 +52,7 @@ function LessonBody({ route, navigation }: Props) {
     Promise.all([api.content(level, week), api.participant()])
       .then(([lessonContent, participant]) => {
         setContent(lessonContent)
+        setCurrent(participant.is_active && participant.level === level && participant.week === week)
         setSkill((participant.vakt_level as SkillLevel) || 'I')
       })
       .catch(() => setError(true))
@@ -62,8 +66,9 @@ function LessonBody({ route, navigation }: Props) {
     setFinishError(null)
     try {
       const result = await api.weekAck(level, week, answers)
+      if (result?.ok !== true) throw new Error('Unconfirmed lesson')
       if (Platform.OS === 'web') {
-        navigation.navigate('LessonsList', undefined, { pop: true })
+        navigation.navigate('LessonsList', { savedStep: { step: globalWeek, graduated: result.graduated === true } }, { pop: true })
         return
       }
       const shareStep = () => Share.share({ message: `Я прошёл Шаг ${globalWeek} программы IQ Barakah. Альхамдулиллях.` }).catch(() => {})
@@ -96,6 +101,7 @@ function LessonBody({ route, navigation }: Props) {
 
   const startQuiz = useCallback(async () => {
     if (!skill) return
+    setFinishError(null)
     setQuizLoading(true)
     try {
       const quiz = await api.quiz(level, week)
@@ -111,11 +117,12 @@ function LessonBody({ route, navigation }: Props) {
       setAnswers([])
       setQuizStarted(true)
     } catch {
-      Alert.alert('Не удалось загрузить тест', 'Проверьте интернет-соединение и попробуйте снова.')
+      if (Platform.OS === 'web') setFinishError('Не удалось загрузить тест. Проверьте связь и попробуйте ещё раз.')
+      else Alert.alert('Не удалось загрузить тест', 'Проверьте интернет-соединение и попробуйте снова.')
     } finally {
       setQuizLoading(false)
     }
-  }, [finishStep, level, skill, week])
+  }, [level, skill, week])
 
   useEffect(() => {
     if (route.params.autoStartQuiz && !autoStartDone && !loading && !error && skill && content) {
@@ -142,6 +149,16 @@ function LessonBody({ route, navigation }: Props) {
     }
   }
 
+  // Keep feedback and its action together on small phones. Start each new question at the top.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !quizStarted) return
+    const frame = requestAnimationFrame(() => {
+      if (selectedAnswer === null) quizScroll.current?.scrollTo({ y: 0, animated: false })
+      else quizScroll.current?.scrollToEnd({ animated: false })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [quizStarted, quizIndex, selectedAnswer, finishError])
+
   if (loading) return <View style={styles.center}><ActivityIndicator color={colors.gold} /></View>
   if (error || !content || !skill) return <ErrorState message="Не удалось загрузить урок" onRetry={load} />
 
@@ -149,10 +166,16 @@ function LessonBody({ route, navigation }: Props) {
     const question = questions[quizIndex]
     const answered = selectedAnswer !== null
     const answerCorrect = selectedAnswer === question.correct
+    const lastQuestion = quizIndex + 1 === questions.length
+    const canFinish = correctCount * 3 >= questions.length * 2
+    const actionLabel = !lastQuestion ? 'Следующий вопрос'
+      : !canFinish ? 'Повторить тест'
+      : finishError ? 'Повторить сохранение' : 'Завершить шаг'
+    const showCompanion = Platform.OS === 'web' && (!answerCorrect || (lastQuestion && !canFinish))
     const quizProgress = ((quizIndex + (answered ? 1 : 0)) / questions.length) * 100
 
     return (
-      <ScrollView style={styles.container} contentContainerStyle={styles.quizContent}>
+      <ScrollView key="quiz" ref={quizScroll} style={styles.container} contentContainerStyle={styles.quizContent}>
         <View style={styles.quizHeader}>
           <View style={styles.quizHeaderTop}>
             <Pressable onPress={() => setQuizStarted(false)} hitSlop={10}><Text style={styles.closeQuiz}>‹ Урок</Text></Pressable>
@@ -190,21 +213,32 @@ function LessonBody({ route, navigation }: Props) {
           })}
         </View>
 
-        {finishError && <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>}
-        {answered && (
+        {finishError && (Platform.OS === 'web' && canFinish
+          ? <Traveller kind="error" step={globalWeek} />
+          : <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>)}
+        {answered && showCompanion && !finishError && (
+          <View>
+            <Traveller kind={lastQuestion && !canFinish ? 'retry' : 'wrong'} step={globalWeek}
+              answer={answerCorrect ? undefined : question.opts[question.correct]} />
+            <Text style={styles.scoreText}>Правильных ответов: {correctCount} из {quizIndex + 1}</Text>
+          </View>
+        )}
+        {answered && !showCompanion && !finishError && (
           <View style={[styles.feedbackCard, answerCorrect ? styles.feedbackCorrect : styles.feedbackWrong]}>
             <Text style={[styles.feedbackTitle, !answerCorrect && styles.feedbackTitleWrong]}>{answerCorrect ? 'Верно' : 'Стоит повторить'}</Text>
             <Text style={styles.feedbackText}>
-              {answerCorrect ? 'Ответ закреплён. Переходите дальше.' : `Правильный ответ: ${question.opts[question.correct]}`}
+              {answerCorrect
+                ? lastQuestion && canFinish ? 'Нажмите «Завершить шаг» и дождитесь подтверждения.' : 'Ответ закреплён. Переходите дальше.'
+                : `Правильный ответ: ${question.opts[question.correct]}`}
             </Text>
             <Text style={styles.scoreText}>Правильных ответов: {correctCount} из {quizIndex + 1}</Text>
           </View>
         )}
 
         {answered && (
-          <Pressable style={styles.primaryButton} onPress={nextQuestion} disabled={finishing}>
+          <Pressable style={styles.primaryButton} onPress={nextQuestion} disabled={finishing || quizLoading}>
             {finishing ? <ActivityIndicator color={colors.onPrimary} /> : (
-              <Text style={styles.primaryButtonText}>{quizIndex + 1 < questions.length ? 'Следующий вопрос' : correctCount * 3 >= questions.length * 2 ? 'Завершить шаг' : 'Повторить тест'}</Text>
+              <Text style={styles.primaryButtonText}>{actionLabel}</Text>
             )}
           </Pressable>
         )}
@@ -229,6 +263,7 @@ function LessonBody({ route, navigation }: Props) {
       </View>
 
       {finishError && <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>}
+      <Traveller kind="lesson" step={globalWeek} current={current} task={tasks[0]} />
       <View style={styles.skillCard}>
         <Text style={styles.sectionEyebrow}>ВАШ УРОВЕНЬ</Text>
         <View style={styles.skillRow}>
@@ -279,7 +314,7 @@ function LessonBody({ route, navigation }: Props) {
       <View style={styles.finishCard}>
         <Text style={styles.finishEyebrow}>ГОТОВЫ ЗАКРЕПИТЬ УРОК?</Text>
         <Text style={styles.finishTitle}>Короткая проверка понимания</Text>
-        <Text style={styles.finishSub}>Ответьте на вопросы, после чего шаг сохранится в общем прогрессе.</Text>
+        <Text style={styles.finishSub}>Для зачёта нужны два верных ответа из трёх. В конце нажмите «Завершить шаг».</Text>
         <Pressable style={styles.primaryButton} onPress={() => void startQuiz()} disabled={quizLoading}>
           {quizLoading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryButtonText}>Начать тест</Text>}
         </Pressable>

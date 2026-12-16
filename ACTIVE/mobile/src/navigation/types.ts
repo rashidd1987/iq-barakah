@@ -1,7 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native'
 
 export type LessonsStackParamList = {
-  LessonsList: undefined
+  LessonsList: { savedStep?: { step: number; graduated: boolean } } | undefined
   LessonDetail: { level: string; week: number; globalWeek: number; autoStartQuiz?: boolean }
 }
 

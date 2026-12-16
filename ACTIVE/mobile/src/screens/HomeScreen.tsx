@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
+import GuideEntry from '../guide/GuideEntry'
 import ScreenHeader from '../components/ScreenHeader'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
@@ -193,6 +194,13 @@ export default function HomeScreen({ navigation }: Props) {
       </ScreenHeader>
 
       <View style={styles.body}>
+        <GuideEntry
+          lesson={position && weekData && snapshot.participant.is_active
+            ? { step: currentWeek, title: weekData.title } : null}
+          introductory={snapshot.participant.is_active && currentWeek === 1 && snapshot.completedSteps === 0}
+          openLesson={openLesson}
+          openList={() => tabs?.navigate('Lessons', listRoute())}
+        />
         <View style={styles.lessonCard}>
           <View style={styles.lessonEyebrowRow}>
             <Text style={styles.lessonEyebrow}>

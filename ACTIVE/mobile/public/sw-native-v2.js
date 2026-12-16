@@ -1,6 +1,6 @@
 const BASE = '/pwa/'
 const CACHE_PREFIX = 'iq-barakah-native-web-' + BASE
-const CACHE_NAME = CACHE_PREFIX + 'v5-lessons-20261214'
+const CACHE_NAME = CACHE_PREFIX + 'v5-traveller-20261217'
 const APP_SHELL = [BASE, BASE + 'manifest.webmanifest', BASE + 'icon.png']
 
 self.addEventListener('install', (event) => {

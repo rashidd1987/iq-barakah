@@ -1,0 +1,14 @@
+import type { Lesson } from './learningGuide'
+import type { TravellerProps } from './traveller'
+
+export function Traveller(_props: TravellerProps) { return null }
+
+export interface GuideEntryProps {
+  lesson: Lesson | null
+  introductory: boolean
+  openLesson: () => void
+  openList: () => void
+}
+
+// The native app doesn't have a DOM. Metro uses GuideEntry.web for the PWA.
+export default function GuideEntry(_props: GuideEntryProps) { return null }
