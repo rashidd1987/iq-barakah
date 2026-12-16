@@ -2,9 +2,9 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, EmailStr, StrictInt
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt
 from datetime import datetime, timedelta
-from typing import Optional, List, Dict, Any, Literal, Tuple
+from typing import Annotated, Optional, List, Dict, Any, Literal, Tuple
 from collections import defaultdict
 from pathlib import Path
 import jwt, bcrypt, os, asyncpg, time, secrets, json, hashlib, hmac, asyncio, smtplib, ssl
@@ -156,6 +156,22 @@ async def _run_migrations():
             expo_token TEXT NOT NULL,
             platform TEXT NOT NULL,
             updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+        )''',
+        # A private daily reflection is independent of tracker marks and course credits.
+        '''CREATE TABLE IF NOT EXISTS mobile_practice (
+            user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            date DATE NOT NULL,
+            step SMALLINT NOT NULL CHECK (step BETWEEN 1 AND 30),
+            skill TEXT NOT NULL CHECK (skill IN ('I', 'II', 'III')),
+            variant SMALLINT NOT NULL CHECK (variant IN (0, 1)),
+            status TEXT NOT NULL CHECK (status IN ('stuck', 'continuing', 'done')),
+            reason SMALLINT CHECK (reason IN (0, 1)),
+            answer VARCHAR(300) NOT NULL,
+            obstacle VARCHAR(300) NOT NULL,
+            next VARCHAR(300) NOT NULL,
+            revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (user_id, date, step, skill)
         )''',
     ]
     async with db_pool.acquire() as conn:
@@ -1456,6 +1472,104 @@ async def mobile_cohort_count(tg_id: int = Depends(verify_mobile_token)):
     return {'count': row['cnt']}
 
 LEVEL_OFFSET = {'А': 0, 'Б': 6, 'В': 14, 'Г': 22}
+
+# ── Private practice shared by PWA and Telegram ────────────────────────────────
+
+PracticeText = Annotated[str, Field(max_length=300, pattern=r'^[^\x00]*$')]
+
+class MobilePracticeReq(BaseModel):
+    model_config = ConfigDict(strict=True, extra='forbid', str_strip_whitespace=True)
+
+    date: str = Field(pattern=r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+    step: int = Field(ge=1, le=30)
+    skill: Literal['I', 'II', 'III']
+    revision: int = Field(ge=0, lt=2**31 - 1)
+    variant: int = Field(ge=0, le=1)
+    status: Literal['stuck', 'continuing', 'done']
+    reason: Optional[int] = Field(ge=0, le=1)
+    answer: PracticeText
+    obstacle: PracticeText
+    next: PracticeText
+
+def _practice_task(level: str, week: int, skill: str) -> str:
+    lesson = _load_lesson_content(level, week) or {}
+    tasks = lesson.get('tasks', {}).get(skill, [])
+    # For the intermediate delegation lesson, task 1 is the priority matrix.
+    index = 1 if level == 'В' and week == 8 and skill == 'II' else 0
+    return tasks[index] if len(tasks) > index else ''
+
+async def _save_practice(conn, tg_id: int, today, req: MobilePracticeReq):
+    # Revision zero can only create an entry. A stale update cannot insert a
+    # missing entry or overwrite a newer answer from the other client.
+    values = (tg_id, today, req.step, req.skill, req.variant, req.status,
+              req.reason, req.answer, req.obstacle, req.next)
+    if req.revision == 0:
+        saved = await conn.fetchval(
+            '''INSERT INTO mobile_practice
+                   (user_id, date, step, skill, variant, status, reason, answer, obstacle, next)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+               ON CONFLICT DO NOTHING RETURNING revision''',
+            *values,
+        )
+    else:
+        saved = await conn.fetchval(
+            '''UPDATE mobile_practice
+               SET variant=$5, status=$6, reason=$7, answer=$8, obstacle=$9, next=$10,
+                   revision=revision+1, updated_at=clock_timestamp()
+               WHERE user_id=$1 AND date=$2 AND step=$3 AND skill=$4 AND revision=$11
+               RETURNING revision''',
+            *values, req.revision,
+        )
+    if saved is None:
+        raise HTTPException(409, 'Запись изменилась. Обновите практику перед сохранением.')
+
+async def _practice_snapshot(tg_id: int, req: Optional[MobilePracticeReq] = None):
+    if not db_pool:
+        raise HTTPException(503, 'База данных не подключена')
+    async with db_pool.acquire() as conn:
+        async with conn.transaction(readonly=req is None):
+            # Serialize edits with lesson completion, without advancing the lesson.
+            p = await _current_program(conn, tg_id, lock=req is not None)
+            if not p:
+                raise HTTPException(404, 'Участник не найден')
+            level, week = p['level'], p['week']
+            if level not in LEVEL_OFFSET or not week or not 1 <= week <= LEVEL_WEEKS[level]:
+                raise HTTPException(409, 'Текущий шаг программы недоступен')
+            step = LEVEL_OFFSET[level] + week
+            skill = p['vakt_level'] if p['vakt_level'] in ('I', 'II', 'III') else 'I'
+            active = bool(p['is_active'])
+            # One calendar day for both clients, including across a midnight lock wait.
+            today = await conn.fetchval("SELECT (clock_timestamp() AT TIME ZONE 'Europe/Moscow')::date")
+            if req is not None:
+                if not active:
+                    raise HTTPException(403, 'Доступ к программе не активен')
+                if (req.date, req.step, req.skill) != (today.isoformat(), step, skill):
+                    raise HTTPException(409, 'День или урок изменился. Обновите практику.')
+                await _save_practice(conn, tg_id, today, req)
+            rows = await conn.fetch(
+                '''SELECT date, step, skill, revision, variant, status, reason, answer, obstacle, next
+                   FROM mobile_practice
+                   WHERE user_id=$1 AND date BETWEEN $2 AND $3
+                   ORDER BY date DESC, updated_at DESC, step DESC, skill DESC''',
+                tg_id, today - timedelta(days=6), today,
+            )
+    return JSONResponse({
+        'today': today.isoformat(), 'step': step, 'skill': skill, 'active': active,
+        'task': _practice_task(level, week, skill) if active else '',
+        'entries': [{**row, 'date': row['date'].isoformat()} for row in rows],
+    }, headers={'Cache-Control': 'private, no-store'})
+
+@app.get('/mobile/practice')
+async def mobile_practice(tg_id: int = Depends(verify_mobile_token)):
+    return await _practice_snapshot(tg_id)
+
+@app.post('/mobile/practice')
+async def mobile_save_practice(req: MobilePracticeReq, tg_id: int = Depends(verify_mobile_token)):
+    if (req.status == 'done' and not req.answer
+            or req.status == 'continuing' and not req.next
+            or req.status == 'stuck' and req.reason is None):
+        raise HTTPException(422, 'Укажите результат, следующее действие или причину затруднения.')
+    return await _practice_snapshot(tg_id, req)
 
 @app.get('/mobile/activity-feed')
 async def mobile_activity_feed(limit: int = 20, tg_id: int = Depends(verify_mobile_token)):

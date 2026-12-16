@@ -3,6 +3,13 @@ import type { TravellerProps } from './traveller'
 
 export function Traveller(_props: TravellerProps) { return null }
 
+export interface PracticeProps {
+  step: number
+  skill: 'I' | 'II' | 'III'
+}
+
+export function PracticeEntry(_props: PracticeProps) { return null }
+
 export interface GuideEntryProps {
   lesson: Lesson | null
   introductory: boolean

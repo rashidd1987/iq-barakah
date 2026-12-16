@@ -1,10 +1,39 @@
 import { useIsFocused } from '@react-navigation/native'
 import React, { useEffect, useRef } from 'react'
-import type { GuideEntryProps } from './GuideEntry'
+import type { GuideEntryProps, PracticeProps } from './GuideEntry'
+import { api } from '../utils/api'
+import { mountPractice } from './practice'
 import { mountLearningGuide } from './learningGuide'
 import { renderTraveller, type TravellerProps } from './traveller'
 
 const sprite = './guide/jarvas-traveller.webp'
+
+export function PracticeEntry({ step, skill }: PracticeProps) {
+  const host = useRef<HTMLDivElement>(null)
+  const focused = useIsFocused()
+  useEffect(() => {
+    if (!host.current || !focused) return
+    const session = localStorage.getItem('iq_mobile_jwt')
+    if (!session) return
+    const practice = mountPractice(host.current, {
+      step, skill, sprite, backdrop: './guide/dawn.webp',
+      request: async entry => {
+        if (localStorage.getItem('iq_mobile_jwt') !== session) throw new Error('Session changed')
+        const path = '/mobile/practice'
+        return entry ? api.post(path, entry) : api.get(path)
+      },
+    })
+    function onStorage(e: StorageEvent) {
+      if (!e.key || e.key === 'iq_mobile_jwt') practice.destroy()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      practice.destroy()
+    }
+  }, [focused, step, skill])
+  return <div ref={host} />
+}
 
 export function Traveller({ kind, step, current, task, answer, graduated }: TravellerProps) {
   const host = useRef<HTMLDivElement>(null)

@@ -1149,7 +1149,8 @@ textarea:focus { border-color: var(--g2); }
       </div>
       <div class="cw-arr">›</div>
     </button>
-      <div class="act-item" data-screen="tracker"><div class="act-ic gr">📋</div><div class="act-tx"><div class="t" data-i18n="dayTracker">Трекер дня</div><div class="s" data-i18n="dayTrackerSub">Намаз, поминание Всевышнего, самоотчёт</div></div><span style="color:var(--muted)">›</span></div>
+      <div id="practice-entry"></div>
+    <div class="act-item" data-screen="tracker"><div class="act-ic gr">📋</div><div class="act-tx"><div class="t" data-i18n="dayTracker">Трекер дня</div><div class="s" data-i18n="dayTrackerSub">Намаз, поминание Всевышнего, самоотчёт</div></div><span style="color:var(--muted)">›</span></div>
     <div class="card"><div class="cb">
       <div class="ct" data-i18n="totalProgress">Завершённые шаги</div>
       <div class="ring-wrap">
@@ -1895,6 +1896,780 @@ const travellerStyles = `
 .iq-traveller details:not([open]){margin-bottom:-8px}
 .iq-traveller details p{font-size:14px;margin:0 0 8px}
 .iq-traveller details p+p{border-top:1px solid #ded4b6;padding-top:10px;margin-bottom:0}
+`
+
+const practicePrompts = [
+  {
+    title: 'Намерение',
+    question: 'Перед каким делом сегодня вы сделаете паузу на три секунды?',
+    actions: [
+      'Перед звонком остановитесь на три секунды. Спросите себя «Ради чего я звоню?»',
+      'Прежде чем начать работу, сделайте паузу. Ради чего вы сейчас берётесь за это дело?',
+    ],
+    barriers: [
+      ['Вспоминаю уже после дела', 'Свяжите паузу с движением. Например, когда рука потянется к телефону, остановитесь и спросите себя «Ради чего я это делаю?»'],
+      ['Не знаю, как выразить намерение', 'Попробуйте про себя закончить фразу «Этим делом я хочу…». Если ответ пока не приходит, просто заметьте это.'],
+    ],
+  },
+  {
+    title: 'Утро',
+    question: 'Что вы подготовите вечером, чтобы утро началось спокойно?',
+    actions: [
+      'Подготовьте место для тихого утра. Оставьте там стакан воды, а телефон положите подальше.',
+      'Продумайте первые минуты после пробуждения. Запишите порядок утренних дел и с вечера приготовьте всё нужное.',
+    ],
+    barriers: [
+      ['Сразу открываю сообщения', 'Вечером оставьте телефон подальше от кровати. Рядом поставьте стакан воды, чтобы утром начать с него.'],
+      ['Утром сразу наваливаются дела', 'Выберите первое утреннее дело заранее. Подготовьте всё для него с вечера и поставьте нужные вещи на видное место.'],
+    ],
+  },
+  {
+    title: 'Ритм',
+    question: 'В какой момент дня вам удобно остановиться и выбрать главное дело?',
+    actions: [
+      'Сделайте паузу. Назовите одно главное дело до следующего намаза и решите, когда к нему приступите.',
+      'Разделите завтрашний день на отрезки между намазами. Наметьте для каждого время работы, отдыха или общения.',
+    ],
+    barriers: [
+      ['Слишком много срочных задач', 'Посмотрите только на время до ближайшего намаза. Выберите одно дело, которое важно успеть за этот отрезок дня.'],
+      ['Расписание сбилось', 'После ближайшего намаза заново решите, чему посвятите время до следующего. Остальные дела пока оставьте в списке.'],
+    ],
+  },
+  {
+    title: 'Внимание',
+    question: 'Когда сегодня вы сможете отложить телефон и заняться одним делом?',
+    actions: [
+      'Выберите время без экрана. Предупредите тех, кто ждёт ответа, и уберите телефон из поля зрения.',
+      'Начните практику без экрана. Если отвлечётесь, заметьте, что потянуло вас к телефону, и вернитесь к занятию.',
+    ],
+    barriers: [
+      ['Жду важного звонка', 'Оставьте звук звонка включённым, а уведомления приложений приглушите. Положите телефон экраном вниз вне поля зрения.'],
+      ['Беру телефон по привычке', 'Положите телефон там, откуда его придётся специально доставать. На привычное место положите то, что нужно для вашего дела.'],
+    ],
+  },
+  {
+    title: 'Вечерний отчёт',
+    question: 'Какой момент сегодняшнего дня вы хотите разобрать вечером?',
+    actions: [
+      'Вспомните, за что благодарны, что далось тяжело и что попробуете завтра. По одной фразе на каждый ответ.',
+      'Сопоставьте утреннее намерение с тем, как прошёл день. Запишите, что помогло, где стало трудно и что завтра измените.',
+    ],
+    barriers: [
+      ['День прошёл как в тумане', 'Вспомните последний разговор. Что в нём вас порадовало? Начните вечернюю запись с одной детали.'],
+      ['Замечаю только свои ошибки', 'Сначала назовите то, за что сегодня благодарны. Затем выберите один трудный момент и запишите, что завтра попробуете сделать иначе.'],
+    ],
+  },
+  {
+    title: 'Постоянство',
+    question: 'Какую практику из первых шагов вы хотите повторить завтра?',
+    actions: [
+      'Вспомните одно изменение за время «Старта». Назовите практику, которая помогла его заметить.',
+      'Выберите привычку, которую хотите сохранить. Впишите её в свой распорядок и решите, как вернётесь к ней после пропуска.',
+    ],
+    barriers: [
+      ['Трудно выбрать одну практику', 'Вспомните самый загруженный день недели. Какое полезное дело всё же получилось сделать? Попробуйте повторить его завтра в то же время.'],
+      ['После пропуска трудно вернуться', 'Выберите ближайшую возможность повторить знакомое действие. Например, сделайте паузу перед следующим делом.'],
+    ],
+  },
+  {
+    title: 'Тайный разговор',
+    question: 'В каком обычном деле вы сегодня вспомните о своём намерении?',
+    actions: [
+      'Выберите ближайшее обычное дело. Перед началом про себя назовите, ради чего его делаете.',
+      'Вспомните три сегодняшних дела и своё намерение в каждом. Выберите одно, которое завтра хотите сделать по-другому.',
+    ],
+    barriers: [
+      ['Делаю всё автоматически', 'Начните с привычного момента, например с первого глотка воды. На секунду остановитесь и вспомните, ради чего вы действуете.'],
+      ['Хочется, чтобы мой вклад заметили', 'Попробуйте сделать кому-то небольшое добро и оставить подробности при себе. В итоге дня можно записать только «Сделано».'],
+    ],
+  },
+  {
+    title: 'Возвращение домой',
+    question: 'Какое ваше качество можно сегодня проявить в одном поступке?',
+    actions: [
+      'Закончите фразу «Я человек, который…». Подберите к ней один поступок на сегодня.',
+      'Назовите три важных для вас качества. К каждому подберите действие и попробуйте одно из них прямо сейчас.',
+    ],
+    barriers: [
+      ['Не знаю, как описать себя', 'Вспомните, за что близкие недавно вас поблагодарили. Какое качество проявилось в том поступке? Назовите его своими словами.'],
+      ['Качество назвал, а что делать дальше?', 'Подберите пример на сегодня. Если вы назвали заботу, спросите близкого, с чем ему помочь, и договоритесь о конкретном деле.'],
+    ],
+  },
+  {
+    title: 'Среда формирует',
+    question: 'Что в вашем окружении поможет сегодня сделать полезный выбор?',
+    actions: [
+      'Вспомните последнее общение. Заметьте, к какому делу вам захотелось приступить после разговора.',
+      'Посмотрите, что в вашем окружении помогает практике, а что мешает. Уберите одну помеху и добавьте заметное напоминание.',
+    ],
+    barriers: [
+      ['Трудно понять, что на меня влияет', 'Вспомните последний разговор или просмотренную ленту. Что захотелось сделать сразу после этого? Так можно заметить влияние среды.'],
+      ['Вокруг слишком много отвлекающего', 'Начните с одного места. Уберите со стола то, что уводит внимание, и оставьте на виду предмет, который напомнит о практике.'],
+    ],
+  },
+  {
+    title: 'Фокус',
+    question: 'Какому делу вы готовы сегодня уделить всё внимание?',
+    actions: [
+      'Выберите одно занятие, приготовьте всё нужное и закройте лишние вкладки. Определите, до какого момента вас лучше не отвлекать.',
+      'Начните выбранное занятие без переключений. Если появится посторонняя мысль, кратко запишите её и продолжите с места остановки.',
+    ],
+    barriers: [
+      ['Меня постоянно прерывают', 'Назовите близким или коллегам время, когда сможете ответить. Договоритесь, как вас позвать, если дело срочное.'],
+      ['Мысли перескакивают на другие дела', 'Держите рядом лист бумаги. Запишите отвлекающую мысль в нескольких словах и вернитесь к тому месту, где остановились.'],
+    ],
+  },
+  {
+    title: 'Детокс',
+    question: 'Чем вы займётесь утром в то время, которое обычно уходит на ленту?',
+    actions: [
+      'Решите, с чего начнёте утро без ленты. Приготовьте нужный текст или книгу так, чтобы обойтись без интернета.',
+      'Составьте порядок утренних дел без экрана. Проверьте, что всё нужное для чтения и практики доступно без телефона.',
+    ],
+    barriers: [
+      ['Открываю соцсети сразу после сна', 'Уберите значок соцсети с первого экрана. С вечера приготовьте то, с чего хотите начать утро, например книгу.'],
+      ['Для практики нужен телефон', 'Заранее откройте нужный текст или подготовьте бумажную копию. Если пользуетесь экраном, на время чтения отключите уведомления.'],
+    ],
+  },
+  {
+    title: 'Порядок',
+    question: 'Какое место вы сегодня приведёте в порядок в первую очередь?',
+    actions: [
+      'Освободите одну поверхность. Оставьте на ней только то, что нужно для ближайшего дела.',
+      'Выберите один угол комнаты. Разложите вещи по местам и подготовьте пространство для спокойной практики.',
+    ],
+    barriers: [
+      ['Не знаю, с чего начать уборку', 'Выберите одну поверхность, например стол. Сначала верните на место вещи, для которых оно уже есть. Затем разберите оставшиеся.'],
+      ['Вещи снова скапливаются', 'Посмотрите, какой предмет первым оказался на виду после уборки. Подберите для него постоянное место рядом с тем, где им пользуетесь.'],
+    ],
+  },
+  {
+    title: 'Тело',
+    question: 'Когда в вашем расписании сегодня найдётся время для заботы о себе?',
+    actions: [
+      'Посмотрите на свой день. Найдите подходящий перерыв и решите, где вам будет удобно пройтись.',
+      'Если вам удобно, пройдитесь десять минут. Заметьте, как вы себя чувствуете после прогулки и когда её можно повторить.',
+    ],
+    barriers: [
+      ['Постоянно откладываю на вечер', 'Свяжите практику с уже запланированным перерывом. Например, после обеда выйдите на прогулку, если вам это удобно.'],
+      ['К концу дня сил мало', 'Вспомните, когда вчера у вас было больше сил. Освободите это время завтра и заранее решите, что перенесёте на вечер.'],
+    ],
+  },
+  {
+    title: 'Тауба',
+    question: 'Какой шаг к исправлению вы можете сделать сегодня?',
+    actions: [
+      'Выберите тихое место. Подумайте, что хотели бы оставить в прошлом. Личные подробности сохраните при себе.',
+      'Назовите про себя одно последствие поступка, которое ещё можно исправить. Выберите посильное действие и срок.',
+    ],
+    barriers: [
+      ['Мне трудно говорить об этом', 'Личные подробности можно оставить при себе. Выделите спокойное время на размышление. В итог дня достаточно внести только сам факт практики.'],
+      ['Не понимаю, что могу исправить', 'Подумайте, какое последствие поступка вы можете изменить. Например, если остался долг, уточните сумму и наметьте посильный срок возврата.'],
+    ],
+  },
+  {
+    title: 'Петля привычки',
+    question: 'За каким привычным действием вы сегодня понаблюдаете?',
+    actions: [
+      'Вспомните одно привычное действие и запишите, что случилось прямо перед ним.',
+      'Сравните два случая, когда вы действовали по привычке. Найдите общий сигнал и придумайте, как на него ответите в следующий раз.',
+    ],
+    barriers: [
+      ['Не замечаю, с чего всё начинается', 'Вспомните последний случай. Где вы были и что произошло прямо перед действием? Запишите одну деталь, за которой понаблюдаете в следующий раз.'],
+      ['Сигнал замечаю, а действую по-старому', 'Заранее придумайте короткую замену. Например, если в очереди рука тянется к телефону, сначала оглянитесь и назовите три предмета вокруг.'],
+    ],
+  },
+  {
+    title: 'Наслоение',
+    question: 'После какого привычного дела вы сможете сразу начать новую практику?',
+    actions: [
+      'Закончите фразу «Сразу после того как я умоюсь, я…». При желании выберите другое привычное действие.',
+      'Соедините знакомое дело с новой практикой. Попробуйте выполнить их подряд и проверьте, всё ли нужное под рукой.',
+    ],
+    barriers: [
+      ['Каждый день проходит по-разному', 'Выберите действие, которое повторяется даже при смене планов. Например, закончите фразу «После того как я умоюсь, я…».'],
+      ['Забываю о второй части', 'Оставьте напоминание там, где заканчивается первое действие. Если хотите читать после завтрака, вечером положите книгу рядом со своей чашкой.'],
+    ],
+  },
+  {
+    title: 'Нафс и корни',
+    question: 'Какой недавний случай поможет вам лучше понять свою реакцию?',
+    actions: [
+      'Вспомните одну сильную реакцию. Отдельно назовите, что случилось и что вы почувствовали.',
+      'Сравните два похожих эпизода. Отметьте, что вас задело в каждом и какой ответ вы хотели бы выбрать в следующий раз.',
+    ],
+    barriers: [
+      ['Не могу назвать, что меня задело', 'Вспомните одну фразу из разговора. Отдельно назовите, что вы услышали и как вы это поняли. Можно начать с этих двух наблюдений.'],
+      ['Не понимаю, откуда такая реакция', 'Оставьте причину открытой. Отметьте, что происходило прямо перед вашей реакцией. При следующем похожем случае сравните обстоятельства.'],
+    ],
+  },
+  {
+    title: 'Характер',
+    question: 'В каком разговоре вы хотите сегодня ответить спокойнее?',
+    actions: [
+      'Вспомните резкую фразу, о которой пожалели. Подберите спокойные слова, чтобы выразить ту же мысль.',
+      'Выберите предстоящий разговор. Вслух попробуйте взять паузу, уточнить смысл слов собеседника и спокойно ответить.',
+    ],
+    barriers: [
+      ['Отвечаю раньше, чем успеваю подумать', 'Подготовьте короткую фразу «Дайте мне немного подумать». Произнесите её вслух сейчас, чтобы легче вспомнить в разговоре.'],
+      ['Уже ответил резко', 'Если разговор можно продолжить, признайте, что сказали резко. Затем повторите свою мысль спокойно и дайте собеседнику ответить.'],
+    ],
+  },
+  {
+    title: 'Команда',
+    question: 'Чей вклад в общее дело вы хотите сегодня отметить?',
+    actions: [
+      'Вспомните, чья помощь пригодилась сегодня. Поблагодарите человека лично и назовите, что именно он сделал.',
+      'Выберите одно общее дело. Спросите участника команды, как он оценивает распределение работы, и выслушайте его предложение.',
+    ],
+    barriers: [
+      ['Трудно подобрать слова благодарности', 'Вспомните конкретное действие человека и его пользу. Например, «Спасибо, что предупредили о задержке. Мы успели изменить план».'],
+      ['У меня нет сотрудников', 'Вспомните человека, с которым недавно делали что-то вместе дома или в учёбе. Как вы распределили работу и чей вклад стоит отметить?'],
+    ],
+  },
+  {
+    title: 'Договор',
+    question: 'Какую договорённость вы сегодня уточните или выполните?',
+    actions: [
+      'Вспомните одно обещание. Если можете, выполните его сейчас. Если нужно больше времени, уточните срок.',
+      'Запишите условия одной договорённости. Уточните со второй стороной, кто что делает, к какому сроку и как проверите результат.',
+    ],
+    barriers: [
+      ['Мы по-разному поняли условия', 'Напишите, кто что делает, к какому сроку и как вы оба поймёте, что дело закончено. Попросите вторую сторону уточнить формулировку.'],
+      ['В обещанный срок уже не успеваю', 'Сообщите, что готово и что осталось. Предложите новый срок и дождитесь ответа, прежде чем считать его согласованным.'],
+    ],
+  },
+  {
+    title: 'Закят',
+    question: 'Какую часть выбранного дела вы можете подготовить сегодня?',
+    actions: [
+      'Определите, что понадобится для выбранного дела. Например, уточните, кому предназначена помощь и как её передать.',
+      'Подготовьте сведения для расчёта закята или выберите надёжный способ передать садака. Отметьте, что ещё нужно уточнить.',
+    ],
+    barriers: [
+      ['Есть вопросы по расчёту закята', 'Соберите нужные сведения для себя. Отдельно запишите, в чём сомневаетесь, чтобы задать конкретный вопрос знающему человеку.'],
+      ['Не знаю, куда направить помощь', 'Выберите один возможный способ передачи помощи. Уточните, кому она предназначена и как дойдёт до получателя.'],
+    ],
+  },
+  {
+    title: 'Делегирование',
+    question: 'Какое решение сегодня можно доверить другому человеку?',
+    actions: [
+      'Выберите одну обычную заявку. Договоритесь, когда сотрудник решает сам, а когда звонит вам.',
+      'Пусть сотрудник сам ответит на ближайшую обычную заявку. После смены проверьте результат вместе.',
+    ],
+    barriers: [
+      ['Не знаю, что можно разрешить', 'Назовите один обычный случай и одно исключение. Например, свободный стол администратор бронирует сам, а перенос чужой брони согласует с вами.'],
+      ['Правило есть, но меня всё равно спрашивают', 'Спросите «Как бы вы поступили по нашему правилу?» Если решение входит в полномочия человека, дайте ему действовать. Вместе проверьте результат.'],
+    ],
+  },
+  {
+    title: 'Целостность',
+    question: 'Какое воспоминание о родителях вы сегодня готовы обдумать?',
+    actions: [
+      'Вспомните один спокойный эпизод с родителями. Опишите для себя, что тогда произошло.',
+      'Выберите воспоминание о маме или папе. Отдельно запишите для себя факты, свои чувства и то, как видите этот случай сегодня.',
+    ],
+    barriers: [
+      ['Вместо фактов сразу даю оценку', 'Опишите один эпизод в двух фразах. Сначала назовите, что произошло, затем то, что вы почувствовали. Подробности можно оставить при себе.'],
+      ['Мне тяжело к этому возвращаться', 'Сделайте паузу. Если захотите продолжить, выберите спокойное бытовое воспоминание. Для начала достаточно одной детали.'],
+    ],
+  },
+  {
+    title: 'Супруга',
+    question: 'Как вы сегодня покажете супруге, что замечаете её заботу?',
+    actions: [
+      'Назовите супруге один её поступок, который вы цените. Скажите, что он для вас значит.',
+      'Отложите телефон и спросите супругу, как прошёл её день. Выслушайте и уточните, чем сегодня можете помочь.',
+    ],
+    barriers: [
+      ['Не знаю, что её обрадует', 'Вспомните, о чём она недавно просила. Если сомневаетесь, спросите «Чем я могу сегодня облегчить твой вечер?»'],
+      ['Нам трудно найти время вдвоём', 'Предложите конкретное время для разговора и уточните, когда ей удобно. Уберите телефон на время встречи.'],
+    ],
+  },
+  {
+    title: 'Дети',
+    question: 'Чему ребёнок сегодня сможет научиться на вашем примере?',
+    actions: [
+      'Спросите ребёнка, чем он сейчас занят. Отложите телефон и дайте ему показать, что у него получается.',
+      'Присоединитесь к игре ребёнка по его правилам. Заметьте, какой пример вы подаёте, когда что-то идёт не по плану.',
+    ],
+    barriers: [
+      ['Не знаю, чем заняться вместе', 'Спросите ребёнка, что он хочет вам показать. Посмотрите, как он это делает, и дайте ему самому выбрать вашу роль.'],
+      ['Всё время отвлекаюсь на работу', 'Выберите время, когда сможете отложить телефон. Скажите ребёнку, когда вы освободитесь, и вернитесь к нему в обещанное время.'],
+    ],
+  },
+  {
+    title: 'Род',
+    question: 'С кем из родных вам хочется сегодня поддержать связь?',
+    actions: [
+      'Вспомните близкого, с которым давно не общались. Если готовы, отправьте ему короткое тёплое сообщение.',
+      'Наметьте на бумаге круг родных. Выберите одну связь, которую хотите укрепить, и предложите человеку созвониться.',
+    ],
+    barriers: [
+      ['После долгого перерыва неловко писать', 'Можно начать с общей доброй памяти. Например, «Сегодня вспомнил наши семейные ужины. Как у тебя дела?» Дайте человеку время ответить.'],
+      ['Не получается собраться всей семьёй', 'Начните с одного близкого человека. Выберите вместе удобный способ связи и предложите время следующего разговора.'],
+    ],
+  },
+  {
+    title: 'Зрелость',
+    question: 'Как вы возьмёте паузу, если разговор сегодня станет напряжённым?',
+    actions: [
+      'Выберите спокойную фразу для паузы в споре. Произнесите её вслух и решите, как сообщите, когда вернётесь к разговору.',
+      'Разберите недавний спор. Запишите, по какому признаку заметите гнев, как возьмёте паузу и когда сможете обсудить решение.',
+    ],
+    barriers: [
+      ['Поздно замечаю, что повышаю голос', 'Вспомните ранний признак, например вы стали говорить быстрее или перебивать. Заметив его, остановитесь и дайте человеку договорить.'],
+      ['От меня требуют решения сразу', 'Скажите, когда сможете вернуться с ответом. Пока идёт пауза, запишите, что точно известно и что ещё нужно уточнить.'],
+    ],
+  },
+  {
+    title: 'Служение',
+    question: 'Кому и чем вы можете быть полезны сегодня?',
+    actions: [
+      'Подумайте, кому нужна небольшая помощь. Если можете, сделайте одно доброе дело, сохранив подробности при себе.',
+      'Уточните, какая помощь нужна человеку. Предложите конкретное дело и договоритесь, когда сможете его выполнить.',
+    ],
+    barriers: [
+      ['Не уверен, какая помощь нужна', 'По возможности спросите, что человеку сейчас важнее всего. Предложите один конкретный вариант и оставьте ему возможность отказаться.'],
+      ['Могу помочь только один раз', 'Выберите посильное дело с понятным завершением. Сразу уточните объём помощи и срок, который вы сможете выдержать.'],
+    ],
+  },
+  {
+    title: 'Миссия',
+    question: 'Какое дело сегодня приблизит вас к тому, что вы хотите оставить после себя?',
+    actions: [
+      'Закончите фразу «Я помогаю …, чтобы они могли …». Назовите людей и пользу, которую хотите им принести.',
+      'Сформулируйте свою миссию одним предложением. Проверьте его на ближайшем деле и выберите первый полезный поступок.',
+    ],
+    barriers: [
+      ['Не могу сформулировать свою миссию', 'Начните с людей, которым помогаете уже сейчас. Закончите предложение «Я помогаю …, чтобы они могли …». Оставьте пока рабочую формулировку.'],
+      ['Замысел слишком большой', 'Представьте одного человека, которому пригодится ваш труд. Что вы могли бы дать ему уже сейчас? Начните с этого примера.'],
+    ],
+  },
+  {
+    title: 'Истикама',
+    question: 'Какую практику вы хотите продолжить после окончания программы?',
+    actions: [
+      'Выберите одну практику, к которой хотите возвращаться. Решите, после какого ежедневного дела вы её повторите.',
+      'Запишите, что продолжите делать, когда и как вернётесь после пропуска. Примерьте этот план к своему самому занятому дню.',
+    ],
+    barriers: [
+      ['Хочу сохранить сразу всё', 'Вспомните, к какой практике вы возвращались по собственной инициативе. Выберите для неё постоянное место в обычном дне.'],
+      ['Боюсь, что после пропуска брошу', 'Заранее закончите фразу «Если пропущу, то вернусь к практике после…». Выберите ближайшее привычное дело, которое напомнит вам о решении.'],
+    ],
+  },
+]
+
+// One DOM renderer for Expo web and the generated Telegram page.
+// The host provides an authenticated transport restricted to /mobile/practice.
+
+
+const practiceLabels = { continuing: 'Продолжаю', stuck: 'Застрял', done: 'Сделал' }
+const practiceDay = day => day.slice(8) + '.' + day.slice(5, 7)
+
+// Dates are server calendar dates (Moscow). Never classify a missed day as failure.
+function practiceWeek(snapshot) {
+  const end = Date.parse(snapshot.today + 'T00:00:00Z')
+  const start = new Date(end - 6 * 86400000).toISOString().slice(0, 10)
+  // Retain the API's last-edited order within the same date.
+  const entries = snapshot.entries.filter(e => e.date >= start && e.date <= snapshot.today)
+    .sort((a, b) => b.date.localeCompare(a.date))
+  const same = entries.filter(e => e.step === snapshot.step && e.skill === snapshot.skill)
+  const current = same.find(e => e.date === snapshot.today)
+  const previous = same.find(e => e.date < snapshot.today)
+  const totals = { done: 0, continuing: 0, stuck: 0 }
+  const barriers = new Map()
+  for (const e of entries) {
+    totals[e.status]++
+    if (e.reason == null) continue
+    const key = [e.step, e.reason].join('/')
+    if (!barriers.has(key)) barriers.set(key, { step: e.step, reason: e.reason, dates: new Set() })
+    barriers.get(key).dates.add(e.date)
+  }
+  const repeated = [...barriers.values()].sort((a, b) => b.dates.size - a.dates.size)[0]
+  return {
+    entries, totals, start, current, previous,
+    repeated: repeated && repeated.dates.size >= 2 ? repeated : null,
+  }
+}
+
+function mountPractice(host, options) {
+  const { step, skill, request } = options
+  const topic = practicePrompts[step - 1]
+  if (!topic) throw new Error('Invalid practice step')
+  if (!document.getElementById('iq-practice-style')) {
+    const css = document.createElement('style')
+    css.id = 'iq-practice-style'
+    css.textContent = practiceStyles
+    document.head.appendChild(css)
+  }
+  const shell = document.createElement('section')
+  shell.className = 'iq-practice'
+  shell.lang = 'ru'
+  shell.setAttribute('aria-label', 'Практика с Джарвасом')
+  host.appendChild(shell)
+  const images = el => {
+    el.style.setProperty('--jp-man', 'url("' + options.sprite + '")')
+    el.style.setProperty('--jp-sky', 'url("' + options.backdrop + '")')
+  }
+  images(shell)
+  const esc = text => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const button = (id, label, style = '') => `<button type="button" class="${style}" data-practice="${id}">${esc(label)}</button>`
+  const note = (label, value) => `<div class="jp-note"><strong>${esc(label)}</strong>${esc(value)}</div>`
+  const reasonOf = e => e.reason == null ? '' : practicePrompts[e.step - 1].barriers[e.reason][0]
+  let snapshot, week, dialog, opener, page, draft
+  let busy = false, stopped = false, generation = 0
+
+  function home() {
+    const status = week.current?.status
+    const label = snapshot.active ? (status ? practiceLabels[status] : 'Выбрать действие') : 'Мои записи'
+    shell.innerHTML = `<div class="jp-home">
+      <button type="button" class="jp-open" data-practice="open" aria-haspopup="dialog">
+        <span class="jp-avatar ${status === 'done' ? 'jp-star' : ''}" aria-hidden="true"></span>
+        <span><small>Джарвас · ${esc(label)}</small><b>${snapshot.active ? 'Сегодня' : 'Моя практика'}</b></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <button class="jp-week" type="button" data-practice="week" aria-haspopup="dialog">Обзор за 7 дней <span>→</span></button>
+    </div>`
+  }
+
+  function accept(data) {
+    if (data.step !== step || data.skill !== skill) throw Object.assign(new Error('step'), { changed: true })
+    const nextWeek = practiceWeek(data)
+    snapshot = data
+    week = nextWeek
+    home()
+  }
+
+  function dismiss() {
+    if (!dialog) return
+    if (dialog.open && dialog.close) dialog.close()
+    dialog.remove()
+    dialog = null
+    draft = null
+    if (!stopped) shell.querySelector(`[data-practice="${opener}"]`)?.focus({ preventScroll: true })
+  }
+
+  function message(text, reload = false) {
+    return `<p class="jp-alert" role="alert">${esc(text)}</p>` +
+      (reload ? button('reload', 'Обновить приложение') : button('refresh', 'Загрузить заново'))
+  }
+
+  async function refresh() {
+    if (busy || stopped || dialog) return
+    const ticket = ++generation
+    try {
+      const data = await request()
+      if (!stopped && ticket === generation) accept(data)
+    } catch (error) {
+      if (stopped || ticket !== generation) return
+      snapshot = null
+      shell.innerHTML = message(error.changed
+        ? 'Текущий шаг изменился. Обновите программу.'
+        : 'Не удалось загрузить практику дня.', error.changed)
+    }
+  }
+
+  async function open(target) {
+    if (busy || dialog || !snapshot) return
+    const ticket = ++generation
+    opener = target
+    dialog = document.createElement('dialog')
+    dialog.className = 'iq-practice jp-dialog'
+    dialog.lang = 'ru'
+    dialog.setAttribute('aria-labelledby', 'jp-heading')
+    dialog.setAttribute('aria-modal', 'true')
+    images(dialog)
+    dialog.innerHTML = `<div class="jp-wrap"><header>
+      <span>Джарвас · Путник</span>${button('close','Закрыть','jp-link')}</header>
+      <div class="jp-body"></div><div class="jp-error"></div></div>`
+    dialog.addEventListener('click', onClick)
+    dialog.addEventListener('cancel', event => { event.preventDefault(); if (!busy) dismiss() })
+    dialog.addEventListener('input', event => {
+      if (event.target.matches('textarea')) {
+        draft[event.target.name] = event.target.value
+        dialog.querySelector('.jp-error').replaceChildren()
+      }
+    })
+    document.body.appendChild(dialog)
+    if (dialog.showModal) dialog.showModal()
+    else dialog.setAttribute('open', '')
+    // A second device can save a result without this tab losing focus.
+    dialog.querySelector('.jp-body').innerHTML = '<div class="jp-content" id="jp-heading" role="status">Проверяем записи…</div>'
+    try {
+      const data = await request()
+      if (stopped || !dialog || ticket !== generation) return
+      accept(data)
+      resetDraft()
+      show(target === 'week' || !snapshot.active ? 'week' : 'today')
+    } catch (error) {
+      if (stopped || !dialog || ticket !== generation) return
+      dialog.querySelector('.jp-body').innerHTML = message(error.changed
+        ? 'Текущий шаг изменился.' : 'Не удалось загрузить записи.', error.changed)
+    }
+  }
+
+  function resetDraft() {
+    draft = {
+      date: snapshot.today, step, skill, revision: 0, variant: 0,
+      reason: null, answer: '', obstacle: '', next: '',
+      ...week.current,
+    }
+  }
+
+  function weekly() {
+    const { entries, totals, start, repeated } = week
+    let result = `<p>${practiceDay(start)} — ${practiceDay(snapshot.today)} · время Москвы</p>`
+    if (!entries.length) return result + note('За эту неделю пока нет записей',
+      'Здесь появятся результаты практики, трудности и планы продолжить. Пропущенные дни не обнуляют ваш путь.')
+    result += `<div class="jp-counts">${Object.keys(totals).map(k =>
+      `<span><b>${totals[k]}</b>${practiceLabels[k]}</span>`).join('')}</div>`
+    if (repeated) {
+      const barrier = practicePrompts[repeated.step - 1].barriers[repeated.reason]
+      result += note('Джарвас · шаг ' + repeated.step, 'В нескольких записях вы выбрали «' + barrier[0] +
+        '» (' + [...repeated.dates].map(practiceDay).join(', ') + '). ' + barrier[1])
+    } else {
+      const last = entries[0]
+      const advice = last.next || (last.reason != null && last.status === 'stuck'
+        ? practicePrompts[last.step - 1].barriers[last.reason][1] : '')
+      result += advice ? note(last.next ? 'Что вы хотели продолжить' : 'Подсказка Джарваса', advice)
+        : note('Джарвас', totals.done ? 'Какой результат вы хотите повторить на следующей неделе?' : 'С какого действия вам легче продолжить?')
+    }
+    return result + entries.map(e => `<article>
+      <small>${practiceDay(e.date)} · Шаг ${e.step} · ${practiceLabels[e.status]}</small>
+      <b>${esc(practicePrompts[e.step - 1].title)}</b>
+      ${[reasonOf(e), e.answer, e.obstacle, e.next && 'Дальше — ' + e.next].filter(Boolean)
+        .map(t => '<p>' + esc(t) + '</p>').join('')}
+    </article>`).join('')
+  }
+
+  function field(name, label, hint = '') {
+    return `<label>${label}<textarea name="${name}" rows="2" maxlength="300" placeholder="${hint}">${esc(draft[name])}</textarea></label>`
+  }
+
+  function today() {
+    const previous = week.previous
+    const saved = week.current
+    const task = snapshot.task?.replaceAll('*', '').trim()
+    const carry = !saved && previous && (previous.next || (previous.status === 'stuck' && reasonOf(previous)))
+    const choices = step === 1 ? ['Перед звонком', 'Перед работой'] : ['5 минут', '15 минут']
+    const status = saved ? note(practiceLabels[saved.status], [saved.status === 'stuck' && reasonOf(saved),
+      saved.answer, saved.obstacle, saved.next && 'Дальше — ' + saved.next].filter(Boolean).join('\n')) : ''
+    const tools = saved?.status === 'done' ? button('done', 'Изменить итог', 'jp-wide') :
+      `<div class="jp-times">${choices.map((t, i) =>
+        `<button type="button" data-practice="time${i}" aria-pressed="${i === draft.variant}">${t}</button>`
+      ).join('')}</div><p class="jp-example">${esc(topic.actions[draft.variant])}</p>
+      <div class="jp-actions">${button('done', 'Сделал', 'jp-primary')}${button('continuing', 'Продолжаю')}${button('stuck', 'Застрял', 'jp-help')}</div>`
+    return `<h3>${esc(topic.question)}</h3>
+      ${carry ? note(previous.next ? 'Ваш план от ' + practiceDay(previous.date) : 'В прошлый раз было трудно', carry) : ''}
+      ${status}${task ? note('Практика урока · уровень ' + skill, task) : ''}
+      ${tools}<p class="jp-hint">Личная запись. Галочки трекера и зачёт по тесту остаются отдельно.</p>
+      ${button('week', 'Обзор за 7 дней →', 'jp-link')}`
+  }
+
+  function show(next) {
+    page = next
+    const body = dialog.querySelector('.jp-body')
+    dialog.querySelector('.jp-error').replaceChildren()
+    let title = 'Сегодня'
+    let content
+    let pose = ''
+    const save = label => button('save', label, 'jp-primary jp-wide')
+    switch (page) {
+      case 'today':
+        content = today()
+        if (week.current?.status === 'done') pose = 'jp-star'
+        break
+      case 'stuck':
+        title = 'Что мешает?'
+        pose = 'jp-book'
+        content = `<p>Выберите, что ближе к вашей ситуации.</p>` +
+          topic.barriers.map(([label], i) => button('why' + i, label, 'jp-choice jp-wide')).join('')
+        break
+      case 'tip': {
+        title = 'Попробуйте так'
+        pose = 'jp-book'
+        const [reason, advice] = topic.barriers[draft.reason]
+        content = note(reason, advice) + field('obstacle', 'Что ещё мешает?', 'По желанию') +
+          button('try', 'Наметить действие', 'jp-primary jp-wide') + button('save', 'Сохранить «Застрял»', 'jp-wide') +
+          button('stuck', 'Другая причина', 'jp-link')
+        break
+      }
+      case 'continuing':
+        title = 'Продолжаю'
+        content = (draft.reason == null ? '' : note('Подсказка Джарваса', topic.barriers[draft.reason][1])) +
+          field('next', 'Что и когда попробуете?', 'Укажите один конкретный шаг') + save('Сохранить план')
+        break
+      case 'done':
+        title = 'Итог дня'
+        content = field('answer', 'Что получилось?', 'Коротко опишите результат') +
+          field('obstacle', 'Что помогло или помешало?', 'По желанию') +
+          field('next', 'Что продолжите завтра?', 'По желанию') + save('Сохранить итог')
+        break
+      case 'week':
+        title = 'Обзор за 7 дней'
+        pose = 'jp-book'
+        content = weekly()
+        break
+    }
+    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + topic.title
+    body.innerHTML = `<div class="jp-scene"><div><small>${esc(subtitle)}</small>
+      <h2 id="jp-heading" tabindex="-1">${title}</h2></div>
+      <span aria-hidden="true" class="jp-avatar ${pose}"></span></div>
+      <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', '← К практике', 'jp-link') : ''}</div>`
+    body.scrollTop = 0
+    body.querySelector('h2').focus({ preventScroll: true })
+  }
+
+  function errorText(msg, action = '') {
+    const box = dialog.querySelector('.jp-error')
+    box.innerHTML = `<div role="alert">${esc(msg)}</div>${action}`
+  }
+
+  function block(pending) {
+    busy = pending
+    if (!dialog) return
+    dialog.setAttribute('aria-busy', String(pending))
+    for (const el of dialog.querySelectorAll('button,textarea')) el.disabled = pending
+  }
+
+  async function save() {
+    const status = page === 'tip' ? 'stuck' : page
+    if (status === 'done' && !draft.answer.trim() || status === 'continuing' && !draft.next.trim()) {
+      errorText(status === 'done' ? 'Опишите результат.' : 'Укажите следующее действие.')
+      dialog.querySelector('textarea').focus()
+      return
+    }
+    // An unfinished form must not silently submit text from another form.
+    const entry = {
+      ...draft, status,
+      answer: status === 'done' ? draft.answer.trim() : '',
+      obstacle: draft.obstacle.trim(),
+      next: status === 'stuck' ? '' : draft.next.trim(),
+    }
+    block(true)
+    errorText('Сохраняем…')
+    try {
+      const data = await request(entry)
+      if (stopped) return
+      accept(data)
+      if (week.current?.revision !== entry.revision + 1) throw new Error('Unconfirmed')
+      resetDraft()
+      show('today')
+    } catch (error) {
+      if (stopped) return
+      if (error.status === 409) {
+        errorText('День, урок или запись изменились. Загрузите актуальные данные. Ваш вариант не записан.',
+          button('refresh', 'Загрузить заново'))
+      } else if (error.status === 401 || error.status === 403 || error.changed) {
+        errorText('Обновите доступ к программе.', button('reload', 'Обновить приложение'))
+      } else {
+        errorText('Сохранение не подтверждено. Проверьте связь и попробуйте ещё раз.')
+      }
+    } finally {
+      block(false)
+    }
+  }
+
+  function onClick(event) {
+    const target = event.target.closest('button[data-practice]')
+    if (!target || busy || stopped) return
+    const action = target.dataset.practice
+    if (action === 'close') return dismiss()
+    if (action === 'reload') return window.location.reload()
+    if (action === 'refresh') { dismiss(); return refresh() }
+    if (!dialog) return open(action)
+    if (action === 'save') return save()
+    if (action === 'time0' || action === 'time1') {
+      draft.variant = Number(action.slice(-1))
+      for (const choice of dialog.querySelectorAll('.jp-times button')) {
+        choice.setAttribute('aria-pressed', String(choice === target))
+      }
+      dialog.querySelector('.jp-example').textContent = topic.actions[draft.variant]
+      return
+    }
+    if (action === 'why0' || action === 'why1') {
+      draft.reason = Number(action.slice(-1))
+      return show('tip')
+    }
+    if (action === 'try') {
+      if (!draft.next) draft.next = topic.barriers[draft.reason][1]
+      return show('continuing')
+    }
+    if (action === 'continuing' && !draft.next) draft.next = topic.actions[draft.variant]
+    if (action === 'today') resetDraft()
+    show(action)
+  }
+
+  const onVisible = () => { if (!document.hidden) refresh() }
+  shell.addEventListener('click', onClick)
+  window.addEventListener('online', onVisible)
+  document.addEventListener('visibilitychange', onVisible)
+  refresh()
+  return {
+    refresh,
+    destroy() {
+      stopped = true
+      generation++
+      dismiss()
+      shell.remove()
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onVisible)
+    },
+  }
+}
+
+const practiceStyles = `
+.iq-practice,.iq-practice *{box-sizing:border-box}
+.iq-practice{color:#163c30;line-height:1.42;font:16px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;text-align:left;overflow-wrap:anywhere}
+.iq-practice button,.iq-practice textarea{font:inherit;color:inherit;background:white;border:1px solid #d5dcd4;border-radius:13px;margin:0}
+.iq-practice button{min-height:44px;padding:10px;cursor:pointer;font-weight:650;touch-action:manipulation;line-height:1.28}
+.iq-practice button:disabled{opacity:.55;cursor:wait}
+.iq-practice button:focus-visible,.iq-practice textarea:focus-visible{outline:3px solid #b99345;outline-offset:1px}
+.iq-practice small{font-weight:750;text-transform:uppercase;letter-spacing:1px;color:#78591d;font-size:11px;line-height:1.4}
+.iq-practice .jp-home{margin:14px 0;border-radius:18px;overflow:hidden;border:1px solid #dbdeca;background:#fffbef}
+.iq-practice .jp-open,.iq-practice .jp-week{display:flex;width:100%;text-align:left;align-items:center;border:none;border-radius:0;background:transparent;gap:12px;padding:9px 16px}
+.iq-practice .jp-open b{display:block;font-size:21px;margin-top:2px}
+.iq-practice .jp-open span:last-child{margin-left:auto;font-size:26px;font-weight:400}
+.iq-practice .jp-week{justify-content:space-between;background:#eff4eb;border-top:1px solid #e0e5d9;font-size:15px}
+.jp-avatar{flex:none;width:62px;aspect-ratio:1;display:block;background:var(--jp-man) 0 center/300% auto no-repeat}
+.jp-avatar.jp-book{background-position:50% center}.jp-avatar.jp-star{background-position:100% center}
+.jp-dialog{width:min(94vw,490px);min-width:0;margin:auto;border:0;border-radius:23px;max-width:none;max-height:90vh;max-height:90dvh;padding:0;background:#fffefa;overflow:hidden;box-shadow:0 20px 64px #072a2033}
+.jp-dialog[open]{display:block}
+.jp-dialog::backdrop{background:#0b251eca}
+.jp-wrap{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh}
+.jp-wrap header,.jp-scene{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:4px 20px}
+.jp-wrap header{flex:none;font-size:14px;font-weight:700}
+.jp-body{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.jp-scene{background:linear-gradient(90deg,#fffaed 2%,#fffaeee8 44%,#fffaee12 95%),var(--jp-sky) center 60%/cover;min-height:126px;padding-right:4px}
+.jp-scene .jp-avatar{width:clamp(98px,31vw,140px)}
+.jp-scene h2{font:600 clamp(27px,7vw,34px)/1.1 Georgia,serif;margin:5px 0 0;outline:none;color:#164d3c}
+.jp-content{padding:19px 20px 16px}
+.jp-content h3{margin:0;font-size:20px;line-height:1.25;letter-spacing:-.4px}
+.jp-content p{margin:0;font-size:15px;line-height:1.45;color:#4d6056}
+.jp-note{font-size:15px;background:#edf4eb;padding:13px 15px;border-radius:14px;white-space:pre-line;margin:14px 0}
+.jp-note strong,.jp-content article b{display:block;margin-bottom:4px}
+.jp-times,.jp-actions,.jp-counts{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}
+.iq-practice .jp-times button,.iq-practice .jp-actions button,.jp-counts span{font-size:14px;flex:1 1 auto;padding:11px 7px}
+.iq-practice .jp-times button[aria-pressed=true]{background:#edf5eb;border-color:#468164}
+.iq-practice .jp-primary{background:#124d3b;border-color:#124d3b;color:white}
+.iq-practice .jp-help{background:#fff9eb;color:#735213;border-color:#d7bd84}
+.iq-practice .jp-wide{width:100%;display:block;margin:11px 0}
+.iq-practice .jp-choice{text-align:left;padding:13px}
+.iq-practice .jp-link{color:#215842;background:transparent;border:0;font-size:15px;padding:9px 0}
+.jp-content .jp-hint{font-size:13px;margin-top:10px}
+.jp-content label{display:block;font-weight:650;font-size:15px;margin-bottom:13px}
+.jp-content textarea{width:100%;font-size:16px;font-weight:400;padding:10px 12px;margin-top:6px;display:block;resize:vertical}
+.jp-content article{padding:11px 0;border-top:1px solid #e1e1d5}
+.jp-content article p{white-space:pre-wrap}
+.jp-content .jp-link{display:block}
+.jp-content article p+p{margin-top:5px}
+.jp-counts span{text-align:center;background:#edf4eb;border-radius:14px}
+.jp-counts b{display:block;font-size:24px}
+.jp-error:not(:empty),.iq-practice .jp-alert{background:#fff4d9;color:#624619;font-size:14px;padding:12px 16px;max-height:30vh;overflow-y:auto}
+.jp-error button{margin-top:7px}
+@media(max-width:365px){.jp-content{padding:15px}.jp-scene{padding-left:14px}.jp-actions,.jp-counts{gap:4px}.iq-practice .jp-actions button,.jp-counts span{font-size:13px;padding:10px 5px}}
 `
 
 const nurImages = {
@@ -7215,8 +7990,29 @@ function initLearningGuide() {
   })
 }
 
+let personalPractice = null
+let practiceKey = ''
+function syncPracticeHome() {
+  const skill = ['I', 'II', 'III'].includes(U.skill) ? U.skill : 'I'
+  const key = U.serverHydrated && !U.previewMode && tg?.initData && WEEKS[U.currentWeek - 1]
+    ? [U.currentWeek, skill, U.isActive].join('/') : ''
+  if (key === practiceKey) return
+  personalPractice?.destroy()
+  practiceKey = key
+  personalPractice = key ? mountPractice(document.getElementById('practice-entry'), {
+    ...nurImages, step: U.currentWeek, skill,
+    async request(entry) {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 15000)
+      try { return await trackerRequest('/mobile/practice', entry, controller.signal) }
+      finally { clearTimeout(timer) }
+    },
+  }) : null
+}
+
 function initHome() {
   readUrlParams()
+  syncPracticeHome()
 
   const tgUser = getTgUser()
   if (tgUser) {
@@ -7433,20 +8229,23 @@ function trackerQueue(bucket, id, value, date = todayKey()) {
   trackerStatus('Сохранение…')
   syncTrackerServer()
 }
-async function trackerRequest(path, data) {
+async function trackerRequest(path, data, signal) {
   if (!trackerToken) {
     const auth = await fetch('https://pwa-api.iq-barakah.ru/mobile/auth/telegram-webapp', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ init_data: tg.initData }),
+      body: JSON.stringify({ init_data: tg.initData }), signal,
     })
     if (!auth.ok) throw new Error('auth')
     trackerToken = (await auth.json()).access_token
   }
   const response = await fetch('https://pwa-api.iq-barakah.ru' + path, {
-    method: data ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + trackerToken },
+    signal, method: data ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + trackerToken },
     ...(data ? { body: JSON.stringify(data) } : {}),
   })
-  if (!response.ok) { if (response.status === 401) trackerToken = null; throw new Error('save') }
+  if (!response.ok) {
+    if (response.status === 401) trackerToken = null
+    throw Object.assign(new Error('save'), { status: response.status })
+  }
   return response.json()
 }
 const TRACKER_TASK_NAMES = {"А:1:I:0": "🕐 Практика дня: Один раз в день делай трёхсекундную паузу перед делом и спроси себя: «Ради чего я это делаю?» Просто замечай ответ — без оценок.", "А:1:I:1": "📿 Маленький зикр: Перед едой произнеси «Бисмиллях» — осознанно, не на автомате. Вспомни в этот миг, что эта еда — дар.", "А:1:I:2": "📖 Коран: Послушай Суру Аль-Фатиха (Сура 1) один раз — спокойно, вдумчиво.", "А:1:I:3": "🌙 Вечером: Перед сном задай себе один вопрос: «Что хорошего я сегодня сделал?»", "А:1:II:0": "🕐 Инструмент «3 секунды»: Делай паузу с ниятом перед каждым переключением дел. Цель — хотя бы 10 раз за день.", "А:1:II:1": "🌅 Утренний ният: Утром, до того как взять телефон, скажи: «О Аллах, я посвящаю этот день Тебе. Помоги мне прожить его хорошо и искренне».", "А:1:II:2": "📖 Коран: Читай каждое утро Суру Аль-Фатиха (1) — спокойно, понимая смысл.", "А:1:II:3": "📝 Дневник нията: Каждое утро записывай 3 главных дела дня и рядом — короткий ният к каждому: ради чего ты это делаешь.", "А:1:III:0": "🤫 Тайное дело: Соверши одно значимое доброе дело так, чтобы об этом не узнал никто, кроме Аллаха.", "А:1:III:1": "✨ Ният аль-ихляс: Старайся весь день держать намерение искренности — перед делами тихо обновляй: «Только ради Аллаха».", "А:1:III:2": "📖 Углублённо: Прочитай толкование хадиса о намерениях в книге Ибн Раджаба аль-Ханбали «Джами' аль-'улюм ва-ль-хикам».", "А:1:III:3": "🤝 Передай дальше: Объясни смысл нията одному близкому человеку — простыми словами, на примерах из жизни.", "А:2:I:0": "⏰ Тихое утро: Встань на 10 минут раньше обычного. Не включай телефон. Просто посиди в тишине — почувствуй утро без спешки.", "А:2:I:1": "🌤 Первое слово дня: Пусть первым словом после пробуждения будет «Альхамдулиллях» (Хвала Аллаху). Семь дней подряд.", "А:2:I:2": "🤲 Дуа пробуждения: Произнеси хотя бы раз: «Альхамдулилляхи-ллязи ахьяна ба'да ма аматана ва иляйхи-н-нушур».", "А:2:I:3": "📖 Коран: Послушай или прочитай Суру Аль-Фатиха (1) сразу после пробуждения — один раз, спокойно.", "А:2:II:0": "📵 Утро без телефона: Первые 20 минут после пробуждения — без телефона. Только тишина, вода, спокойствие. Семь дней подряд.", "А:2:II:1": "⚓ Утренний якорь: Выбери одно утреннее действие и делай его каждое утро.", "А:2:II:2": "📖 Коран: Прочитай и осмысли Суру Аль-Исра, аят 78 (17:78) — о рассвете.", "А:2:II:3": "📝 Дневник утра: Каждый вечер коротко отмечай: совершил ли утренний якорь? Что изменилось в настроении дня?", "А:2:III:0": "🌙 Тахаджуд: Попробуй один раз за неделю встать за час до Фаджра, совершить два неспешных ракаата и сделать дуа своими словами.", "А:2:III:1": "📖 Углублённо: Изучи толкование Суры Аль-Исра, аят 78 (17:78) — о значении рассветного времени.", "А:2:III:2": "🤝 Передай дальше: Расскажи одному человеку простыми словами, почему утро задаёт тон всему дню.", "А:2:III:3": "📓 Дневник Фаджра: Веди неделю наблюдений: как утро влияет на настроение, продуктивность и состояние сердца.", "А:3:I:0": "🌙 Вечерний разговор: Перед сном хотя бы раз за неделю скажи своими словами: «О Аллах, прости меня. Я хочу быть ближе. Помоги мне».", "А:3:I:1": "📿 Маленький зикр: Произноси «Астагфируллах» 10 раз перед сном — спокойно, не торопясь.", "А:3:I:2": "📖 Коран: Прочитай перевод Суры Аз-Зумар, аят 53 (39:53) — «не отчаивайтесь в милости Аллаха». Перечитай несколько раз.", "А:3:I:3": "✍️ Символический шаг: Напиши на бумаге одну вещь, которую хочешь оставить в прошлом, — и порви этот лист.", "А:3:II:0": "📿 Утренний истигфар: Каждое утро 7 дней — «Астагфируллах» минимум 33 раза, осознанно, как тихий разговор.", "А:3:II:1": "📖 Коран: Прочитай и осмысли Суру Нух, аяты 10–12 (71:10–12) — о связи прощения и баракта в жизни.", "А:3:II:2": "✅ Незакрытое дело: Есть дело, которое ты откладывал из-за стыда или вины? Сделай его на этой неделе.", "А:3:II:3": "📬 Письмо себе: Напиши короткое письмо себе прошлому — себе год или пять лет назад. Что бы ты ему сказал?", "А:3:III:0": "🌙 Вечерняя мухасаба: Каждый вечер 10 минут письменного самоотчёта: где было присутствие, где небрежность, что изменю завтра.", "А:3:III:1": "📖 Углублённо: Изучи три условия принятой таубы и понятие тауба насух (66:8) по книгам учёных.", "А:3:III:2": "🗺 План возвращения: Выбери одну привычку, которую хочешь оставить. Распиши: какой триггер её запускает, чем заменишь, кто поддержит.", "А:3:III:3": "🤝 Передай дальше: Помоги одному человеку почувствовать, что Аллах прощает. Передай аят 39:53 так, чтобы человек ощутил надежду, а не страх.", "А:4:I:0": "🛑 Пауза перед реакцией: Когда почувствуешь раздражение или желание сорваться — остановись. Скажи «АстагфируЛлах» три раза. Сделай вдох-выдох. Только потом отвечай.", "А:4:I:1": "📖 Коран: Прочитай перевод Суры Аль-Инширах (94:1-8) — это сура про облегчение после трудности.", "А:4:I:2": "💬 Фраза недели: Запомни и повторяй себе при трудностях: «Это тоже пройдёт. Следующий шаг».", "А:4:I:3": "🌙 Вечерняя проверка: Перед сном вспомни: был ли сегодня момент, когда ты мог сорваться — но удержался?", "А:4:II:0": "📓 Дневник сабра: Каждый вечер записывай: где я держался? (где проявил терпение?) Где не держался? (где сорвался?)", "А:4:II:1": "⏱ Трудная задача — малыми шагами: Выбери одну задачу, которую откладываешь. Делай её по 15 минут каждый день, 7 дней подряд.", "А:4:II:2": "📖 Коран: Прочитай и осмысли Сура Аль-Бакара, аят 153 (2:153) и Сура Аз-Зумар, аят 10 (39:10).", "А:4:II:3": "🤲 Дуа при трудностях: Выучи и произноси: «Инна лиллахи ва инна иляйхи раджи'ун» — Сура 2, аят 156.", "А:4:III:0": "📚 Углублённое изучение: Изучи три вида сабра по книге Ибн аль-Каййима «'Удда ас-сабирин».", "А:4:III:1": "📖 Коран: Изучи историю Пророка Айюба (мир ему): Сура 21, аяты 83-84 и Сура 38, аяты 41-44.", "А:4:III:2": "✍️ Манифест устойчивости: Напиши свой личный «Манифест устойчивости» — как буду вести себя в трудности, к каким аятам обращусь, кто моя поддержка.", "А:4:III:3": "🤝 Передача силы: Найди человека, которому сейчас тяжело. Будь рядом. Выслушай. Поддержи.", "А:5:I:0": "📿 Зикр-якорь: Выбери один зикр и привяжи к частому действию: «АльхамдулиЛлях» каждый раз, когда пьёшь воду.", "А:5:I:1": "📖 Коран: Прочитай Суру Ар-Ра'д, аят 28 (13:28) — «Поистине, поминанием Аллаха успокаиваются сердца».", "А:5:I:2": "📱 Напоминания: Поставь 3 напоминания на телефоне в течение дня. В каждом просто слово: «Аллах».", "А:5:I:3": "🎧 Прослушивание: Послушай азкары утра или вечера из книги «Хисн аль-Муслим» (Крепость мусульманина).", "А:5:II:0": "📿 Утренние и вечерние азкары: Читай полностью утренние и вечерние азкары из «Хисн аль-Муслим» каждый день, 7 дней подряд.", "А:5:II:1": "🔢 Истигфар × 100: «АстагфируЛлах» × 100 раз в день. Можешь разбить на части (утром 50, вечером 50).", "А:5:II:2": "📖 Коран: Читай и осмысливай Суру Аль-Каф, аят 16 (50:16) — о близости Аллаха к человеку.", "А:5:II:3": "📚 Изучение: Выучи азкары для 3 ситуаций из «Хисн аль-Муслим»: перед едой, при выходе из дома, перед сном.", "А:5:III:0": "📖 Полное изучение: Изучи книгу «Хисн аль-Муслим» полностью — пойми смысл каждого азкара.", "А:5:III:1": "📖 Углублённое изучение: Изучи хадис Джибриля об ихсане — Сахих аль-Бухари №50, Сахих Муслим №8.", "А:5:III:2": "🗓 Составь личный вирд: Создай свой ежедневный вирд: утро / день / вечер — конкретные слова, количество, привязка к намазам.", "А:5:III:3": "🤝 Передача знания: Передай один важный азкар близкому человеку. Объясни смысл, не просто слова.", "А:6:I:0": "📝 Три изменения: Запиши 3 изменения, которые ты заметил в себе за 6 недель. Даже самые маленькие считаются.", "А:6:I:1": "🎯 Выбери одно: Из пяти практик (ният, Фаджр, тауба, сабр, зикр) выбери одну, которую продолжишь делать каждый день.", "А:6:I:2": "📖 Коран: Прочитай Суру Аль-Инширах (94:1-8) полностью — как благодарность Аллаху за пройденный путь.", "А:6:I:3": "✍️ Одно намерение: Напиши одно намерение (ният) на следующий месяц. Одна фраза.", "А:6:II:0": "🕌 Расписание дня: Составь своё расписание дня на основе 5 намазов — блоки между ними: что делаю? Намазы — это столбы, между которыми ты планируешь жизнь.", "А:6:II:1": "📖 Коран: Прочитай Суру Ар-Ра'д, аят 11 (13:11) — «Аллах не изменит положение людей, пока они сами не изменят то, что в их душах».", "А:6:II:2": "📋 Три привычки: Выбери 3 привычки из курса. Запиши, как ты будешь их поддерживать дальше. Конкретно: когда, где, сколько.", "А:6:II:3": "📬 Письмо себе будущему: Напиши письмо себе, которое откроешь через 6 месяцев. Каким хочешь быть? Поставь напоминание.", "А:6:III:0": "📖 Углублённое изучение: Изучи Суру Фуссилат, аят 30 (41:30) — о том, что ангелы нисходят к стойким.", "А:6:III:1": "📖 Хадис об истикама: Прочитай хадис Суфьяна ас-Сакафи (Сахих Муслим №38) и тафсир к нему. Что значит «быть стойким»?", "А:6:III:2": "📊 Мини-отчёт: Напиши для себя: что изменилось за 6 недель? что было самым трудным? что было самым ценным? что возьму с собой?", "А:6:III:3": "🤝 Передача пользы: Поделись одним главным инсайтом из этих 6 недель с кем-то близким. Расскажи свою историю.", "Б:1:I:0": "🕐 Практика дня: выбери 3 обычных дела. Перед каждым: «О Аллах, я делаю это ради Тебя». Делай 7 дней подряд.", "Б:1:I:1": "📿 Зикр: произноси «Бисмиллях» + короткий ният перед 3 повседневными делами (работа, еда, дорога).", "Б:1:I:2": "📖 Коран: прочитай перевод Суры Аль-Ан'ам, аят 162 (6:162).", "Б:1:I:3": "🌙 Вечером: «Какое дело сегодня я сделал с искренним ниятом ради Аллаха?»", "Б:1:II:0": "📓 Аудит нията каждый вечер: где был ихляс, где была показуха, что завтра сделаешь иначе.", "Б:1:II:1": "🌅 Утро до телефона — развёрнутый ният на день: «О Аллах, я посвящаю этот день Тебе. Очисти моё сердце от показухи».", "Б:1:II:2": "📖 Коран: Аль-Фатиха (1:1–7) + Аятуль-Курси (2:255) + Аль-Ихляс (112:1–4) — сура об искренности.", "Б:1:II:3": "📝 Дневник нията: 5 главных дел дня + точный ният рядом с каждым.", "Б:1:III:0": "🔒 Тайное дело: одно значимое доброе дело, о котором никто не узнает (анонимная садака, ночной намаз).", "Б:1:III:1": "✨ Практика мурокаба: один день полного присутствия перед Аллахом — «Аллах видит меня прямо сейчас» перед каждым действием.", "Б:1:III:2": "🤝 Передача знания: объясни смысл ихляса одному близкому. Расскажи о трёх уровнях ихляса.", "Б:1:III:3": "📓 Дневник ихляса 7 дней: где был чистый ихляс, где примесь рия, что завтра сделаешь иначе.", "Б:1:III:4": "📖 Изучи тафсир хадиса «Иннамаль-а'малю бин-ниййат» у имама Ибн Раджаба аль-Ханбали.", "Б:2:I:0": "📝 Запиши 3 фразы «Я — ...» (не «Я хочу», а «Я есть»): «Я — чтец Корана», «Я — заботливый отец», «Я — дисциплинированный человек».", "Б:2:I:1": "✅ Для каждой фразы — одно маленькое действие сегодня (2 минуты Корана, 10 минут без телефона с ребёнком).", "Б:2:I:2": "📖 Прочитай Суру Аль-Бакара, аят 30 (2:30) — о наместнике на земле.", "Б:2:I:3": "🌤 Каждое утро читай вслух свои 3 декларации «Я — ...».", "Б:2:II:0": "📊 Веди «счётчик голосов»: сколько раз выбрал новую личность, сколько сорвался. Цель — большинство, не идеал.", "Б:2:II:1": "🌅 Утро до телефона: «О Аллах, Ты создал меня с фитрой. Помоги мне сегодня жить из этой фитры».", "Б:2:II:2": "📖 Читай Суру Ар-Рум, аят 30 (30:30) + Суру Аль-Ихляс (112:1–4).", "Б:2:II:3": "🔄 Перепиши одну негативную фразу о себе в позитивную идентичность. Докажи одним действием.", "Б:2:III:0": "🧘 Каждое утро 5 минут: дуа + визуализация фитры. Затем одно действие, соответствующее ей.", "Б:2:III:1": "🤝 Объясни концепцию фитры одному близкому. Помоги человеку увидеть свою истинную суть.", "Б:2:III:2": "📓 Дневник идентичности 7 дней: когда действовал из фитры, когда из эго, что завтра сделаешь иначе.", "Б:2:III:3": "🔬 Аудит убеждений: выпиши негативные убеждения о себе, рядом — истину фитры.", "Б:2:III:4": "📖 Изучи «Аль-Фикх аль-Акбар» имама Абу Ханифы о фитре + тафсир Суры Ар-Рум, аят 30.", "Б:3:I:0": "📊 Аудит окружения: выпиши 5 человек, с которыми проводишь больше всего времени. Рядом: «Приближает к Аллаху или отдаляет?»", "Б:3:I:1": "🤝 Проведи минимум 1 час с человеком, который тянет тебя вверх (встреча, звонок, совместный намаз).", "Б:3:I:2": "📖 Прочитай Суру Ат-Тауба, аят 119 (9:119) — «Будьте с правдивыми».", "Б:3:I:3": "🏠 Убери один плохой триггер из среды. Добавь один хороший (Коран на видное место).", "Б:3:II:0": "🏗 Архитектура пространства в одном месте: убери триггеры плохого + добавь триггеры хорошего.", "Б:3:II:1": "📊 Нарисуй три круга, распредели людей из жизни. Одно изменение: добавь праведного в Круг 1 или перемести негативного в Круг 2.", "Б:3:II:2": "📖 Читай Суру Ат-Тауба, аят 119 каждое утро.", "Б:3:II:3": "🔄 Выбери одного человека из Круга 1 и отметь, как время с ним влияет на твоё состояние.", "Б:3:III:0": "🔬 Аудит цифровой среды: подписки, музыка, видео. Удали всё, что отдаляет от Аллаха. Подпишись на праведных учёных.", "Б:3:III:1": "🏠 Создай сакральное пространство в доме — только для поклонения: чисто, спокойно, напоминания об Аллахе.", "Б:3:III:2": "🤝 Найди наставника (шейха, старшего брата в вере). Обратись с просьбой о встрече.", "Б:3:III:3": "📓 Дневник окружения 7 дней: с кем был, как это повлияло, что завтра изменю.", "Б:3:III:4": "📖 Изучи тафсир Суры Ат-Тауба, аят 119 у классических учёных.", "Б:4:I:0": "🎯 Один час одного дела каждый день — телефон в другой комнате. 7 дней.", "Б:4:I:1": "📿 Когда ум убегает в намазе или деле — мягко возвращай «СубханАллах». Без раздражения.", "Б:4:I:2": "📖 Прочитай Суру Аль-Ма'ун, аяты 4–5 (107:4–5) — о небрежности в молитве.", "Б:4:I:3": "🌙 Вечером: был ли сегодня момент, когда я был полностью в одном деле? Как это ощущалось?", "Б:4:II:0": "🧱 Блоки присутствия: Фаджр→Зухр — глубокая работа, Зухр→Аср — коммуникации, Аср→Магриб — семья. Не переключайся внутри блока.", "Б:4:II:1": "📵 Один час глубокой работы — дверь закрыта, телефон вне комнаты, одно дело. 7 дней.", "Б:4:II:2": "📖 Читай Суру Аль-Аср (103:1–3) каждое утро.", "Б:4:II:3": "📝 Дневник внимания: сколько раз переключался без причины? Когда фокус был самым чистым?", "Б:4:III:0": "🧘 Тафаккур: 20 минут осознанного размышления ежедневно — над аятом, именем Аллаха или прожитым днём.", "Б:4:III:1": "📿 Мурокаба: несколько раз в день останавливайся и вспоминай «И Он с вами, где бы вы ни были» (57:4).", "Б:4:III:2": "🤝 Объясни одному человеку разницу между молитвой тела и присутствием сердца. Передай хадис об ихсане.", "Б:4:III:3": "📖 Изучи тафсир Суры Аль-Аср (103) — почему Аллах клянётся именно временем?", "Б:5:I:0": "📵 Один день — без соцсетей до обеда. Телефон заряжается вне спальни.", "Б:5:I:1": "📿 Начинай день с дуа пробуждения — до того, как взять телефон.", "Б:5:I:2": "📖 Прочитай Суру Ат-Таляк, аят 3 (65:3) — «тому, кто уповает на Аллаха, достаточно Его».", "Б:5:I:3": "🌙 Вечером: было ли утро без ленты тише внутри? Что ты почувствовал?", "Б:5:II:0": "🌅 Утренний протокол офлайн: запиши и следуй — дуа → омовение → намаз → азкары → намерение → Коран. 7 дней.", "Б:5:II:1": "📵 Соцсети не раньше Зухра — всю неделю.", "Б:5:II:2": "📖 Читай последние два аята Суры Аль-Бакара (2:285–286) каждое утро.", "Б:5:II:3": "📝 Дневник детокса: сколько раз брал телефон без реальной причины? Что чувствовал?", "Б:5:III:0": "📿 Полные утренние и вечерние азкары по «Хисн аль-Муслим» — офлайн, по памяти. 7 дней.", "Б:5:III:1": "🧠 Начни хифз новой суры — заполни освободившееся внимание Кораном.", "Б:5:III:2": "💬 Каждый раз при тревоге и тяге взять телефон: «Хасбияллаху ва ни'маль-вакиль».", "Б:5:III:3": "🤝 Расскажи одному человеку о таваккуле — что это не пассивность, а «привяжи верблюда и уповай».", "Б:6:I:0": "🧹 Наведи полный порядок в одной комнате — с ниятом «делаю это место пригодным для поклонения».", "Б:6:I:1": "📿 Во время уборки произноси «СубханАллах» — преврати наведение порядка в зикр.", "Б:6:I:2": "📖 Прочитай Суру Аль-Бакара, аят 222 (2:222) — «Аллах любит очищающихся».", "Б:6:I:3": "🌙 Вечером: как изменилось моё состояние, когда вокруг стало чисто?", "Б:6:II:0": "🌙 Правило вечера: каждый вечер 10 минут — пространство в порядок. 7 дней.", "Б:6:II:1": "🗂 Пятничная ревизия: 30 минут на расхламление рабочего места и цифрового дома.", "Б:6:II:2": "📖 Читай Суру Ат-Тауба, аят 108 (9:108) — о тех, кто любит очищаться.", "Б:6:II:3": "✅ Практикуй «одно касание»: взятая вещь возвращается на место сразу.", "Б:6:III:0": "💧 День тахары: гусль + чистое пространство + Коран + тишина + мухасаба.", "Б:6:III:1": "🔬 Цифровая тахара: разбери телефон, удали лишнее, отпишись от того, что тянет вниз.", "Б:6:III:2": "🤍 Мухасаба внутренней тахары: что в сердце нуждается в очищении? Назови и принеси тауба.", "Б:6:III:3": "📖 Изучи тафсир аятов о тахаре — почему «половина веры»?", "Б:7:I:0": "🚶 Каждый день — минимум 10 минут ходьбы. После намаза, по дороге или вечером с семьёй.", "Б:7:I:1": "🤲 Каждое утро: «Аллахумма инни ас'алюка-ль-'афия» — прошу у Аллаха благополучия.", "Б:7:I:2": "📖 Прочитай Суру Аль-Бакара, аят 195 (2:195) — о бережном отношении к себе.", "Б:7:I:3": "🌙 Вечером: дало ли движение больше сил телу и ясности уму?", "Б:7:II:0": "⚡ Пик энергии: самые важные дела — на утро. Рутину — на спад. Отмечай результат.", "Б:7:II:1": "🛌 Режим сна: отбой после Иша, подъём на Фаджр. 7 дней.", "Б:7:II:2": "🚶 Доведи до 10 000 шагов в день. Каждый шаг — с зикром.", "Б:7:II:3": "📖 Читай Суру Ат-Тахрим, аят 6 (66:6) — «оберегайте себя и свои семьи».", "Б:7:III:0": "🍎 Питание как аманат: убери одно вредное, добавь одно полезное на этой неделе.", "Б:7:III:1": "💪 Осознанная нагрузка с ниятом «возвращаю силу для служения Аллаху».", "Б:7:III:2": "🤝 Садака джария: расскажи одному человеку об инструменте программы, который реально повлиял.", "Б:7:III:3": "📖 Изучи хадис Сахих аль-Бухари №6412 о двух милостях — здоровье и свободное время.", "Б:8:I:0": "📿 «Астагфируллах» 10 раз перед сном — осознанно, не на автомате.", "Б:8:I:1": "📖 Прочитай Суру Аз-Зумар, аят 53 (39:53) — «не отчаивайтесь в милости Аллаха».", "Б:8:I:2": "🤝 Сделай шаг к примирению с одним человеком, с которым в ссоре.", "Б:8:I:3": "🌙 Перед сном своими словами: «О Аллах, прости меня за то, что сделал. Помоги мне быть лучше».", "Б:8:II:0": "📿 «Астагфируллах» × 100 в день, осознанно. Разбей на утро и вечер.", "Б:8:II:1": "📝 Генеральная тауба письменно: что оставляю навсегда + какие обиды отпускаю ради Аллаха.", "Б:8:II:2": "📖 Прочитай Суру Нух, аяты 10–12 (71:10–12) — о связи истигфара и бараката.", "Б:8:II:3": "✅ Закрой одно незавершённое дело, которое откладывал — звонок, извинение, возврат долга.", "Б:8:III:0": "🤲 Тауба насух: возмести права людей — закрой одну несправедливость, один долг или попроси прощения.", "Б:8:III:1": "💼 Аудит совести в делах: есть ли сомнительное в заработке? Закрой хотя бы одну пробоину.", "Б:8:III:2": "📜 Напиши итоговое письмо Сезона 1: кем был 14 недель назад и кем стал. Три главных сдвига.", "Б:8:III:3": "📖 Изучи три условия принятой таубы и понятие тауба насух (66:8) по книгам учёных.", "В:1:I:0": "📝 Карточка привычек: каждый вечер — одна привычка «+», одна «−», одна «=». Просто наблюдай. 7 дней.", "В:1:I:1": "📿 При первом признаке дурного автоматизма говори «Аузу биллях».", "В:1:I:2": "📖 Прочитай Суру Аль-Бакара, аят 168 (2:168) — о «стопах шайтана».", "В:1:I:3": "🌙 Вечером: какой сигнал сегодня запустил мою худшую привычку?", "В:1:II:0": "🎯 Выпиши 3 главных триггера дурных привычек — что именно (время/место/эмоция) их запускает.", "В:1:II:1": "🔄 Для каждого триггера — конкретное действие-замена. Начни применять.", "В:1:II:2": "📖 Читай Суру Ан-Нас (114) каждое утро — о наущении, отступающем перед зикром.", "В:1:II:3": "📓 Журнал одного триггера: каждый раз записывай, что было сигналом. 7 дней.", "В:1:III:0": "🗺 Карта триггеров: сигнал из прошлого → реакция сегодня → исламское противоядие.", "В:1:III:1": "⚔️ Два фронта: перекрой одно дурное кольцо и запусти одно благое — за эту неделю.", "В:1:III:2": "🤝 Объясни одному человеку петлю привычки: сигнал → действие → вознаграждение.", "В:1:III:3": "📖 Изучи хадис о чёрной точке на сердце (Сунан ат-Тирмизи №3334).", "В:2:I:0": "🧱 Одна привычка с якорем: «После [якорь] — я делаю [привычка]». Держи 7 дней.", "В:2:I:1": "📿 Привяжи один зикр к одному ежедневному действию (например, «СубханАллах» × 10 после машины).", "В:2:I:2": "📖 Прочитай Суру Аль-Му'минун, аяты 1–2 (23:1–2) — о постоянных в молитве.", "В:2:I:3": "🌙 Вечером: выполнил ли сегодня свою привычку-слой? Что помогло или помешало?", "В:2:II:0": "🧱 Три формулы наслоения «После [якорь] — я делаю [привычка]». Размести список на видном месте.", "В:2:II:1": "📊 Трекер 7 дней — отмечай каждое выполнение. Не разрывай цепочку.", "В:2:II:2": "📖 Читай одну страницу Корана сразу после Фаджра — не вставая с коврика.", "В:2:II:3": "📝 Вечером: какой якорь сработал надёжно, какой подвёл — и почему?", "В:2:III:0": "🗓 Личный вирд: полный порядок, привязанный к пяти намазам. Держи 7 дней без разрыва.", "В:2:III:1": "⚖️ Честная проверка меры: сможешь нести вирд в самый тяжёлый день? Если нет — уменьши.", "В:2:III:2": "🤝 Помоги одному человеку составить одну привычку-слой с якорем.", "В:2:III:3": "📖 Изучи смысл истикамы. Почему постоянство важнее величины?", "В:3:I:0": "🔍 Выпиши 3 ситуации, когда задело сильнее повода. По каждой: откуда эта реакция, не из прошлого ли?", "В:3:I:1": "📿 «Ля иляха илляллах» × 100 в день — очищение сердца через таухид.", "В:3:I:2": "📖 Прочитай Суру Аш-Шамс, аяты 7–10 (91:7–10) — о душе и её очищении.", "В:3:I:3": "🌙 Вечером: какая реакция была «на автомате» и несоразмерна поводу?", "В:3:II:0": "📊 Аудит триггеров: 5 повторяющихся триггеров. По каждому: что чувствую, где впервые, какова взрослая реакция.", "В:3:II:1": "🪞 Зеркало раздражения: что злит в других — и нет ли этого в тебе самом?", "В:3:II:2": "🤲 «Аллахумма ати нафси такваха ва заккиха» — произноси после каждого намаза.", "В:3:II:3": "📖 Читай Суру Аль-Каф, аят 16 (50:16) — о близости Аллаха к душе.", "В:3:III:0": "🗺 Один главный корень: описание (где зародился, как проявляется, противоядие). Работай с ним всю неделю.", "В:3:III:1": "⚔️ Тазкия в каждом намазе: проси очищения конкретного корня — осознанно, не формально.", "В:3:III:2": "🤝 Объясни одному человеку: важно бить по корню, а не по листьям, и делать это с Аллахом.", "В:3:III:3": "📖 Изучи три состояния нафса (аммара, ляввама, мутма'инна) по книгам о тазкият ан-нафс.", "В:4:I:0": "🤲 Каждое утро — «Аллахумма хассин хулюки» (О Аллах, сделай прекрасным мой нрав).", "В:4:I:1": "🛑 В одной ситуации в день, где сорвался бы, — не сорвись. Замечай момент перед реакцией.", "В:4:I:2": "📖 Прочитай Суру Аль-Калам, аят 4 (68:4) — о великом нраве Пророка ﷺ.", "В:4:I:3": "🌙 Вечером: был ли момент, когда мог сорваться — и удержался?", "В:4:II:0": "⏸ Протокол «Зазор» при гневе: поймать импульс → «Аузу» → вдох и смена позы → молчание → ответ.", "В:4:II:1": "🏠 Семь дней без крика дома. Каждый вечер отмечай результат.", "В:4:II:2": "📚 Собери 5 хадисов о благом нраве и сдерживании гнева.", "В:4:II:3": "📖 Читай Суру Аль-Фуркан, аяты 63 и 72 (25:63, 25:72) — о нраве рабов Милостивого.", "В:4:III:0": "💎 Перековка одной черты: отмечай каждое проявление и каждую победу всю неделю.", "В:4:III:1": "🪞 Честная оценка близких: спроси семью, каким они видят твой нрав. Выслушай без защиты.", "В:4:III:2": "📖 Изучи 10 хадисов о благом нраве. Почему нрав — тяжелейшее на Весах?", "В:4:III:3": "🤝 Передай одному человеку: совершеннее в вере тот, кто лучше нравом.", "В:5:I:0": "🙏 Искренне, лично, конкретно поблагодари одного сотрудника или помощника — за что именно.", "В:5:I:1": "🤲 При выходе на работу проси Аллаха помочь быть справедливым руководителем.", "В:5:I:2": "📖 Прочитай Суру Ан-Нахль, аят 90 (16:90) — «Аллах велит справедливость и благодеяние».", "В:5:I:3": "🌙 Вечером: был ли я справедлив со всеми, кто от меня зависел?", "В:5:II:0": "🤲 Дуа за команду поимённо каждый день — «О Аллах, помоги [имя], облегчи его дела».", "В:5:II:1": "🗣 Спроси команду прямо: «Каков я как руководитель? Что улучшить?» Выслушай без защиты.", "В:5:II:2": "📋 Проверь ясность задач: где туман — устрани.", "В:5:II:3": "📖 Читай Суру Ан-Ниса, аят 58 (4:58) — о возвращении доверенного и суде по справедливости.", "В:5:III:0": "📜 Устав справедливого руководителя: 5–7 принципов. Подпиши. Это договор с Аллахом.", "В:5:III:1": "🔍 Найди в деле одно нарушение справедливости (задержка оплаты, унижение) — закрой.", "В:5:III:2": "📖 Изучи хадис о семи под тенью Аллаха (Сахих аль-Бухари №660) и о мольбе притеснённого.", "В:5:III:3": "🤝 Передай одному руководителю: руководство — это аманат и отчёт, а не власть.", "В:6:I:0": "✅ Выполни одно обещание, которое давно откладывал.", "В:6:I:1": "🤲 Произноси «Аллахумма арина-ль-хакка хаккан ва-рзукна-ттибаах».", "В:6:I:2": "📖 Прочитай начало Суры Аль-Бакара, аят 282 (2:282) — о записи договоров.", "В:6:I:3": "🌙 Вечером: сдержал ли все слова, которые дал сегодня?", "В:6:II:0": "📝 Все важные устные договорённости недели переводи в письменные — в делах и в быту.", "В:6:II:1": "🏠 Проговори с семьёй ожидания и зоны ответственности на неделю.", "В:6:II:2": "📋 Выпиши все незакрытые обещания. Начни закрывать по одному.", "В:6:II:3": "📖 Читай Суру Аль-Маида, аят 1 (5:1) — «исполняйте обязательства».", "В:6:III:0": "📊 Полный аудит обязательств: закрыть / зафиксировать / честно пересмотреть. Разбери половину.", "В:6:III:1": "💼 Аудит договоров дела: отсутствие рибы, ясность условий, справедливость сторон.", "В:6:III:2": "📖 Изучи тафсир аята 282. Почему самый длинный аят Корана — о договоре?", "В:6:III:3": "🤝 Передай одному человеку: ясность договорённости — это богобоязненность, а не недоверие.", "В:7:I:0": "🌾 Дай садака — любую, даже символическую. Почувствуй сам акт отдачи.", "В:7:I:1": "🤲 Произноси «Аллахумма барик ляна» — проси баракта в том, что есть.", "В:7:I:2": "📖 Прочитай Суру Аль-Бакара, аят 276 (2:276) — «Аллах приумножает садаку».", "В:7:I:3": "🌙 Вечером: что я почувствовал, когда отдал, а не оставил себе?", "В:7:II:0": "🧮 Посчитай свой закят правильно (при необходимости — со знающим человеком).", "В:7:II:1": "🔁 Настрой постоянную автоматическую садаку — фиксированную сумму или процент.", "В:7:II:2": "👨‍👧 Сделай садака видимой для детей — пусть ребёнок сам её совершит.", "В:7:II:3": "📖 Читай Суру Аль-Бакара, аят 261 (2:261) — притча о зерне и семистах.", "В:7:III:0": "🏛 Система закята и садаки на годы: расчёт закята + механизм регулярной садаки + надёжные каналы. Запусти.", "В:7:III:1": "💼 Встрой садаку в финансовую систему дела как первую статью, а не остаток.", "В:7:III:2": "📖 Изучи понятие «прекрасный заём Аллаху» (2:245) и аяты о садаке.", "В:7:III:3": "🤝 Передай одному человеку: садака не уменьшает имущество, а очищает и взращивает его.", "В:8:I:0": "🙋 В одной ситуации, где тянешь всё сам, — попроси о помощи.", "В:8:I:1": "🤲 При напряжении «всё на мне» — «Хасбияллаху ва ни'маль-вакиль».", "В:8:I:2": "📖 Прочитай Суру Али Имран, аят 159 (3:159) — о совете и уповании.", "В:8:I:3": "🌙 Вечером: что делал сам сегодня, хотя мог бы доверить другому?", "В:8:II:0": "🗂 Матрица приоритетов: раздели дела на 4 поля. Найди «срочное и неважное».", "В:8:II:1": "📤 Делегируй одну задачу полностью — с правом решения и ошибки. Не переделывай.", "В:8:II:2": "📝 Дневник делегирования: где удалось отпустить, а где рука снова потянулась контролировать.", "В:8:II:3": "📖 Читай Суру Аш-Шура, аят 38 (42:38) — об общине совета.", "В:8:III:0": "📋 Список делегирования: всё, что делаешь сам, но мог бы не ты. Кому передать + первый шаг. Делегируй одну позицию.", "В:8:III:1": "🏝 Выйди из операционки на 2–3 дня — проверь, держится ли система без тебя.", "В:8:III:2": "📖 Изучи, как делегировал Пророк ﷺ — кому поручал, как ставил задачи.", "В:8:III:3": "🤝 Передай одному руководителю: делегирование — это сунна и таваккуль, а не слабость.", "Г:1:I:0": "📝 Инвентаризация (начало): выпиши по 5 ситуаций с мамой и с папой — факты без оценок.", "Г:1:I:1": "📞 Позвони родителям просто так — услышать голос, сказать доброе слово.", "Г:1:I:2": "📿 «Раббирхамхума кама раббаяни сагира» — произноси после каждого намаза.", "Г:1:I:3": "📖 Прочитай Суру Аль-Исра, аяты 23–24 (17:23–24) — о добре к родителям.", "Г:1:II:0": "🗂 Шаги 1 и 2: инвентаризация (факты + чувства) и позиция взрослого — для обоих родителей.", "Г:1:II:1": "🤲 Дуа Ибрахима за родителей (14:41) — после каждого намаза.", "Г:1:II:2": "🤝 Одно конкретное дело добра для родителей на этой неделе.", "Г:1:II:3": "📖 Читай Суру Ан-Ниса, аят 36 (4:36) — добро к родителям сразу после таухида.", "Г:1:III:0": "🗝️ Полный инструмент «Целостность»: все три шага письменно. «Дар моей мамы — ...», «Дар моего папы — ...».", "Г:1:III:1": "✍️ Напиши родителям письмо — за что благодарен конкретно (отправлять необязательно).", "Г:1:III:2": "🤝 Объясни одному человеку: благо к родителям — путь к Раю, а очищение сердца — ради Аллаха.", "Г:1:III:3": "📖 Собери все аяты Корана о родителях. Изучи хадис «Родитель — срединные врата Рая».", "Г:2:I:0": "💞 Сделай супруге что-то приятное без повода — слово, помощь, подарок, искренний вопрос.", "Г:2:I:1": "🤲 Произноси «Аллахумма аллиф байна кулюбина» — о сближении сердец.", "Г:2:I:2": "📖 Прочитай Суру Ар-Рум, аят 21 (30:21) — о покое, любви и милости в браке.", "Г:2:I:3": "🌙 Вечером: что сегодня я сделал для покоя в своём доме?", "Г:2:II:0": "📵 Вечер присутствия: один вечер целиком без телефона — супруге и семье.", "Г:2:II:1": "🔁 Ежедневный ритуал внимания: одно маленькое действие для супруги каждый день. 7 дней.", "Г:2:II:2": "📚 Изучи хадис недели и хадисы о том, что лучший к семье — лучший из людей.", "Г:2:II:3": "📖 Читай Суру Ат-Тахрим, аят 6 (66:6) — «оберегайте себя и свои семьи».", "Г:2:III:0": "✍️ Напиши супруге письмо — за что конкретно ты благодарен.", "Г:2:III:1": "🗓 Выдели в расписании неприкосновенный блок для семьи — твёрдый, как намаз.", "Г:2:III:2": "📖 Изучи права супругов по Корану и сунне.", "Г:2:III:3": "🤝 Передай одному человеку: добро к семье — садака, а дом — арена религии.", "Г:3:I:0": "🪴 20 минут полного присутствия с ребёнком — без телефона, в его игре и темпе.", "Г:3:I:1": "🤲 Дуа за каждого ребёнка перед его сном — своими словами.", "Г:3:I:2": "📖 Прочитай Суру Лукман, аят 13 (31:13) — начало наставления сыну.", "Г:3:I:3": "🌙 Вечером: что ребёнок усвоил сегодня, наблюдая меня?", "Г:3:II:0": "🪞 Запиши 3 качества, которые ребёнок усваивает от тебя прямо сейчас — те, что демонстрируешь.", "Г:3:II:1": "🕌 Соверши намаз при детях с объяснением — что и зачем ты делаешь.", "Г:3:II:2": "📖 Читай Суру Лукман, аяты 13–19 (31:13–19) — карта отцовского воспитания.", "Г:3:II:3": "🤲 Выучи дуа «Раббиджʼальни мукима-с-салят ва мин зурриййати» (14:40).", "Г:3:III:0": "📋 Составь план тарбии для каждого ребёнка с учётом возраста — по карте Лукмана.", "Г:3:III:1": "🪞 Аудит разрыва: по 3 качествам — где сам не демонстрируешь. Это твоя работа недели.", "Г:3:III:2": "📖 Изучи тафсир наставления Лукмана (31:12–19). Разбери с детьми по возрасту.", "Г:3:III:3": "🤝 Передай одному родителю: дети копируют поведение, а не слушают наставления.", "Г:4:I:0": "📞 Восстанови связь с одним родственником, с которым давно не общался.", "Г:4:I:1": "📿 Делай дуа за родственников — живых и ушедших.", "Г:4:I:2": "📖 Прочитай Суру Ан-Ниса, аят 36 (4:36) — круги заботы: родители, родня, соседи.", "Г:4:I:3": "🌙 Вечером: какую связь сегодня я укрепил?", "Г:4:II:0": "🌳 Карта рода: связи живые / истончившиеся / порванные. По каждой проблемной — один шаг.", "Г:4:II:1": "🏠 Выпиши 2–3 семейные традиции, которые хочешь укоренить. Одну — начни на этой неделе.", "Г:4:II:2": "🤝 Если есть холод с родственником — сделай первый шаг к примирению.", "Г:4:II:3": "📖 Читай Суру Ар-Раʼд, аят 21 (13:21) — о тех, кто соединяет то, что велено соединять.", "Г:4:III:0": "🌳 Заверши карту рода, восстанови минимум одну связь, укорени одну традицию.", "Г:4:III:1": "🤲 Дуа и садака за ушедших из твоего рода.", "Г:4:III:2": "📖 Изучи хадисы о силат ар-рахим — почему «рахим» привязано к имени ар-Рахман?", "Г:4:III:3": "🤝 Передай одному человеку: поддержание родственных связей расширяет удел и продлевает жизнь.", "Г:5:I:0": "🤐 Один день — полностью без резких, унижающих слов.", "Г:5:I:1": "📿 При первом признаке гнева — «Аузу билляхи мина-ш-шайтани-р-раджим».", "Г:5:I:2": "📖 Прочитай Суру Али Имран, аяты 133–134 (3:133–134) — о сдерживающих гнев.", "Г:5:I:3": "🌙 Вечером: был ли момент, когда гнев поднялся — и я совладал с ним?", "Г:5:II:0": "🌊 Протокол волны при гневе: распознать → «Аузу» → смена позы → молчание → омовение → ответ.", "Г:5:II:1": "🏠 Семь дней без крика — особенно дома. Отмечай каждый вечер.", "Г:5:II:2": "🤲 Выучи 2–3 дуа от гнева.", "Г:5:II:3": "📖 Читай Суру Аш-Шура, аят 37 (42:37) — о тех, кто прощает, когда гневается.", "Г:5:III:0": "👑 Устав владения собой: личный протокол, фразы, аяты, правило «никаких решений в гневе».", "Г:5:III:1": "🤍 Рида: лови гнев-спор с реальностью и говори «Кадаруллахи ва ма ша'а фа'аль».", "Г:5:III:2": "📖 Изучи хадисы о сдерживании гнева и о награде за это.", "Г:5:III:3": "🤝 Передай одному человеку протокол совладания с гневом по сунне.", "Г:6:I:0": "🌿 Одно тайное доброе дело — никто не должен узнать, кроме Аллаха.", "Г:6:I:1": "🤲 Произноси «Аллахумма-нфаʼни бима ʼалламтани» — о пользе от знания.", "Г:6:I:2": "📖 Прочитай Суру Аль-Маʼун (107) — о том, кто отказывает в малой помощи.", "Г:6:I:3": "🌙 Вечером: кому я сегодня принёс пользу? Был ли рекой или болотом?", "Г:6:II:0": "🤝 Системное служение: выбери одного человека и помоги ему системно решить реальную трудность.", "Г:6:II:1": "🔁 Добавь постоянную тайную садаку.", "Г:6:II:2": "🏠 Спроси: полностью ли я служу тем, кто уже доверен мне дома? Сделай один шаг.", "Г:6:II:3": "📖 Читай Суру Аль-Инсан, аяты 8–9 (76:8–9) — кормящие ради Лика Аллаха.", "Г:6:III:0": "🌿 Проект служения: выбери постоянное служение за пределами программы. Первый шаг — сегодня.", "Г:6:III:1": "💼 Найди способ сделать своё дело более полезным для людей — и внедри.", "Г:6:III:2": "📖 Изучи хадисы о пользе людям. Почему «рука дающего выше»?", "Г:6:III:3": "🤝 Передай одному человеку образ реки и болота: отдающая жизнь остаётся живой.", "Г:7:I:0": "🧭 Напиши миссию своей жизни одним предложением: для чего ты здесь, что хочешь оставить.", "Г:7:I:1": "🤲 Произноси дуа Мусы «Рабби-шрах ли садри ва йассир ли амри» (20:25–26).", "Г:7:I:2": "📖 Прочитай Суру Аз-Зарийят, аят 56 (51:56) — зачем создан человек.", "Г:7:I:3": "🌙 Вечером: что из сделанного сегодня останется после меня?", "Г:7:II:0": "🌱 Семя садака джария: определи своё «семечко» (знание, проект, вклад) и сделай реальный первый шаг.", "Г:7:II:1": "🎯 Каждый день проверяй одно крупное решение: приближает к миссии или уводит?", "Г:7:II:2": "📖 Читай Суру Аль-Хашр, аят 18 (59:18) — «пусть душа посмотрит, что приготовила».", "Г:7:II:3": "📚 Изучи хадис о трёх источниках награды после смерти и его тафсир.", "Г:7:III:0": "🧭 Окончательная миссия (одно предложение, на видное место). Проект вечности — первый шаг сейчас.", "Г:7:III:1": "🗓 Составь годовой план с духовными вехами по календарю хиджры.", "Г:7:III:2": "📖 Изучи, как имамы открыли вечный счёт, работающий до сих пор.", "Г:7:III:3": "🤝 Помоги одному человеку сформулировать его миссию одним предложением.", "Г:8:I:0": "🏔️ Выбери ОДНУ практику из 30 недель — и реши: это навсегда.", "Г:8:I:1": "📖 Выучи Суру «Аль-Аср» (103) наизусть — со смыслом каждого слова.", "Г:8:I:2": "📿 Выбери один азкар, который будешь делать каждый день до конца жизни. Запиши.", "Г:8:I:3": "🌙 Вечером: кем я стал за этот путь? Рассказать одному человеку о своём изменении.", "Г:8:II:0": "📜 Составь и подпиши договор истикамы: три минимума + протокол отката + дата.", "Г:8:II:1": "📿 Закрепи навсегда полные утренние и вечерние азкары.", "Г:8:II:2": "🔁 Переведи доказавшие себя практики в постоянные системы (утро, фокус, мухасаба).", "Г:8:II:3": "📖 Читай Суру Аль-Фатиха каждое утро осознанно — особенно «Веди нас прямым путём».", "Г:8:III:0": "🏔️ Финальный вирд навсегда: составь постоянный личный порядок на всю жизнь.", "Г:8:III:1": "🏠 Семейная истикама: намазы, дуа, чтение, неприкосновенный семейный вечер — закрепи.", "Г:8:III:2": "📜 Финальное письмо себе: кем был до программы и кем стал; три минимума; миссия.", "Г:8:III:3": "🤝 Садака джария: передай одному человеку то, что изменило твою жизнь. Заверши хатм Корана."};
@@ -8705,6 +9504,7 @@ function switchScreen(id) {
   document.getElementById(`sc-${id}`)?.classList.add('active')
   document.getElementById(`nb-${id}`)?.classList.add('active')
   current = id
+  if (id === 'home') personalPractice?.refresh()
 
   if (id === 'wheel')   renderWheel()
   if (id === 'lessons') renderLessons('all')

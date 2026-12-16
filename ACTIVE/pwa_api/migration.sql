@@ -66,3 +66,20 @@ CREATE INDEX IF NOT EXISTS idx_pwa_analytics_uid ON pwa_analytics(uid);
 CREATE INDEX IF NOT EXISTS idx_pwa_analytics_event ON pwa_analytics(event);
 CREATE INDEX IF NOT EXISTS idx_pwa_email_otp_email
     ON pwa_email_otp_challenges(email, created_at DESC);
+
+-- Personal reflections are keyed by the Telegram user, independently of tracker_records.
+CREATE TABLE IF NOT EXISTS mobile_practice (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    step SMALLINT NOT NULL CHECK (step BETWEEN 1 AND 30),
+    skill TEXT NOT NULL CHECK (skill IN ('I', 'II', 'III')),
+    variant SMALLINT NOT NULL CHECK (variant IN (0, 1)),
+    status TEXT NOT NULL CHECK (status IN ('stuck', 'continuing', 'done')),
+    reason SMALLINT CHECK (reason IN (0, 1)),
+    answer VARCHAR(300) NOT NULL,
+    obstacle VARCHAR(300) NOT NULL,
+    next VARCHAR(300) NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, date, step, skill)
+);

@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
-import GuideEntry from '../guide/GuideEntry'
+import GuideEntry, { PracticeEntry } from '../guide/GuideEntry'
 import ScreenHeader from '../components/ScreenHeader'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
@@ -223,6 +223,8 @@ export default function HomeScreen({ navigation }: Props) {
             <Text style={styles.continueButtonText}>Продолжить</Text>
           </Pressable>
         </View>
+
+        {position && weekData && <PracticeEntry step={currentWeek} skill={position.skill} />}
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Трекер на сегодня</Text>
