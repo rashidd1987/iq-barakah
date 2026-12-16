@@ -24,7 +24,7 @@ def build():
 <script>
 {src}
 const nurImages = {{
-  sprite: '{image("nur.webp")}',
+  sprite: '{image("jarvas-mentor.webp")}',
   backdrop: '{image("dawn.webp")}',
 }}
 </script>

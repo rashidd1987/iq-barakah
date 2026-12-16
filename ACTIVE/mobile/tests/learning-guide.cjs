@@ -11,8 +11,10 @@ const inline = html.split('<!-- BEGIN NUR')[1].split('<!-- END NUR')[0].split('<
 
 test('Telegram embeds the same guide and illustrations as the web build', () => {
   assert.ok(inline.includes(code), 'Run python3 ACTIVE/miniapp/sync_guide.py')
+  const entry = read('src/guide/GuideEntry.web.tsx')
   const images = vm.runInNewContext(inline + '\nnurImages')
-  for (const [key, name] of [['sprite', 'nur'], ['backdrop', 'dawn']]) {
+  for (const [key, name] of [['sprite', 'jarvas-mentor'], ['backdrop', 'dawn']]) {
+    assert.ok(entry.includes(key + ": './guide/" + name + ".webp'"), 'PWA guide asset mismatch for ' + key)
     const file = path.resolve(__dirname, '../public/guide/' + name + '.webp')
     assert.equal(images[key], 'data:image/webp;base64,' + fs.readFileSync(file).toString('base64'))
   }

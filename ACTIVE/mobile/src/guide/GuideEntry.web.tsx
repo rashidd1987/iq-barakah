@@ -12,7 +12,7 @@ export default function GuideEntry(props: GuideEntryProps) {
     if (!host.current || !focused) return
     const guide = mountLearningGuide(host.current, {
       platform: 'pwa',
-      sprite: './guide/nur.webp',
+      sprite: './guide/jarvas-mentor.webp',
       backdrop: './guide/dawn.webp',
       getLesson: () => latest.current.lesson,
       openLesson: () => latest.current.openLesson(),
