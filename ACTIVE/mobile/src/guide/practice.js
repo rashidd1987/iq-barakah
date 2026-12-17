@@ -397,65 +397,66 @@ export function mountPractice(host, options) {
 
 const practiceStyles = `
 .iq-practice,.iq-practice *{box-sizing:border-box}
-.iq-practice{color:#163c30;line-height:1.42;font:16px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;text-align:left;overflow-wrap:anywhere}
-.iq-practice button,.iq-practice textarea{font:inherit;color:inherit;background:white;border:1px solid #d5dcd4;border-radius:13px;margin:0}
+.iq-practice{color:var(--iq-text);line-height:1.42;font:16px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;text-align:left;overflow-wrap:anywhere}
+.iq-practice button,.iq-practice textarea{font:inherit;color:inherit;background:var(--iq-cardRaised);border:1px solid var(--iq-border);border-radius:13px;margin:0}
 .iq-practice button{min-height:44px;padding:10px;cursor:pointer;font-weight:650;touch-action:manipulation;line-height:1.28}
 .iq-practice button:disabled{opacity:.55;cursor:wait}
-.iq-practice button:focus-visible,.iq-practice textarea:focus-visible{outline:3px solid #b99345;outline-offset:1px}
-.iq-practice small{font-weight:750;text-transform:uppercase;letter-spacing:1px;color:#78591d;font-size:11px;line-height:1.4}
-.iq-practice .jp-home{margin-top:14px;border-radius:18px;overflow:hidden;border:1px solid #ceddd2;background:#f1f6ef}
+.iq-practice button:focus-visible,.iq-practice textarea:focus-visible,.iq-practice summary:focus-visible,.iq-practice select:focus-visible{outline:3px solid var(--iq-gold);outline-offset:1px}
+.iq-practice small{font-weight:750;text-transform:uppercase;letter-spacing:1px;color:var(--iq-step);font-size:11px;line-height:1.4}
+.iq-practice .jp-home{margin-top:14px;border-radius:18px;overflow:hidden;border:1px solid var(--iq-border);background:var(--iq-card)}
 .iq-practice .jp-open,.iq-practice .jp-tools button{display:block;width:100%;text-align:left;background:transparent;border:none;border-radius:0;padding:16px 18px}
 .iq-practice .jp-open strong{display:block;font-size:18px;font-weight:700;line-height:1.3}
-.iq-practice .jp-open>span{display:block;color:#2e493e;font-weight:400;line-height:1.42;font-size:16px;margin:6px 0 11px}
-.iq-practice .jp-open b{display:block;color:#15513b;font-size:15px;font-weight:650}
+.iq-practice .jp-open>span{display:block;color:var(--iq-sub);font-weight:400;line-height:1.42;font-size:16px;margin:6px 0 11px}
+.iq-practice .jp-open b{display:block;color:var(--iq-accent);font-size:15px;font-weight:650}
 .iq-practice .jp-open b span{margin-left:4px}
-.iq-practice .jp-tools{display:grid;grid-template-columns:1fr 1fr;background:#fffefa;border-top:1px solid #d7e2d7}
+.iq-practice .jp-tools{display:grid;grid-template-columns:1fr 1fr;background:var(--iq-panel);border-top:1px solid var(--iq-border)}
 .iq-practice .jp-tools button{padding:14px 15px;font-size:15px}
-.iq-practice .jp-tools button+button{border-left:1px solid #d7e2d7}
-.iq-practice .jp-tools span{display:block;font-size:13px;font-weight:400;margin-top:4px;color:#506359}
+.iq-practice .jp-tools button+button{border-left:1px solid var(--iq-border)}
+.iq-practice .jp-tools span{display:block;font-size:13px;font-weight:400;margin-top:4px;color:var(--iq-muted)}
 .iq-practice .jp-home button:focus-visible{outline-offset:-4px}
-.iq-practice .jp-home button:active{background:#e5eee4}
+.iq-practice .jp-home button:active{background:var(--iq-gpale)}
 .jp-week-summary h3{margin-top:7px}
-.jp-content .jp-history{border-top:1px solid #d5dfd5}
+.jp-content .jp-history{border-top:1px solid var(--iq-border)}
 .jp-content .jp-history summary{cursor:pointer;font-weight:650;font-size:15px;line-height:1.35;padding:14px 0}
 .jp-content .jp-results{margin-top:20px}
 .jp-content .jp-results h3{margin-bottom:5px}
-.jp-content .jp-results>div{margin-top:12px;padding-left:12px;border-left:3px solid #c0a366}
-.jp-content .jp-results>div p{white-space:pre-wrap;color:#18392f}
-.jp-content .jp-results>div+div{border-color:#366951}
+.jp-content .jp-results>div{margin-top:12px;padding-left:12px;border-left:3px solid var(--iq-gold)}
+.jp-content .jp-results>div p{white-space:pre-wrap;color:var(--iq-text)}
+.jp-content .jp-results>div+div{border-color:var(--iq-accent)}
 @media(max-width:365px){.iq-practice .jp-tools button{padding:12px 9px;font-size:14px}.iq-practice .jp-tools span{font-size:12px}}
-.jp-dialog{width:min(94vw,490px);min-width:0;margin:auto;border:0;border-radius:23px;max-width:none;max-height:90vh;max-height:90dvh;padding:0;background:#fffefa;overflow:hidden;box-shadow:0 20px 64px #072a2033}
+.jp-dialog{width:min(94vw,490px);min-width:0;margin:auto;border:0;border-radius:23px;max-width:none;max-height:90vh;max-height:90dvh;padding:0;background:var(--iq-card);overflow:hidden;box-shadow:0 20px 64px rgba(0,0,0,.24)}
 .jp-dialog[open]{display:block}
-.jp-dialog::backdrop{background:#0b251eca}
+.jp-dialog::backdrop{background:rgba(0,0,0,.62)}
 .jp-wrap{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh}
 .jp-wrap header,.jp-scene{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:4px 20px}
 .jp-wrap header{flex:none;font-size:14px;font-weight:700}
 .jp-body{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.jp-scene{background:#f4f6eb;padding:16px 20px}
-.jp-scene h2{font:600 clamp(27px,7vw,34px)/1.1 Georgia,serif;margin:5px 0 0;outline:none;color:#164d3c}
+.jp-scene{background:var(--iq-bg);padding:16px 20px}
+.jp-scene h2{font:600 clamp(27px,7vw,34px)/1.1 Georgia,serif;margin:5px 0 0;outline:none;color:var(--iq-text)}
 .jp-content{padding:19px 20px 16px}
 .jp-content h3{margin:0;font-size:20px;line-height:1.25;letter-spacing:-.4px}
-.jp-content p{margin:0;font-size:15px;line-height:1.45;color:#4d6056}
-.jp-note{font-size:15px;background:#edf4eb;padding:13px 15px;border-radius:14px;white-space:pre-line;margin:14px 0}
+.jp-content p{margin:0;font-size:15px;line-height:1.45;color:var(--iq-sub)}
+.jp-note{font-size:15px;background:var(--iq-panel);padding:13px 15px;border-radius:14px;white-space:pre-line;margin:14px 0}
 .jp-note strong,.jp-content article b{display:block;margin-bottom:4px}
 .jp-times,.jp-actions,.jp-counts{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}
 .iq-practice .jp-times button,.iq-practice .jp-actions button,.jp-counts span{font-size:14px;flex:1 1 auto;padding:11px 7px}
-.iq-practice .jp-times button[aria-pressed=true]{background:#edf5eb;border-color:#468164}
-.iq-practice .jp-primary{background:#124d3b;border-color:#124d3b;color:white}
-.iq-practice .jp-help{background:#fff9eb;color:#735213;border-color:#d7bd84}
+.iq-practice .jp-times button[aria-pressed=true]{background:var(--iq-gpale);color:var(--iq-accent);border-color:var(--iq-accent)}
+.iq-practice .jp-primary{background:var(--iq-g2);border-color:var(--iq-g2);color:var(--iq-onPrimary)}
+.iq-practice .jp-help{background:var(--iq-panel);color:var(--iq-step);border-color:var(--iq-border)}
 .iq-practice .jp-wide{width:100%;display:block;margin:11px 0}
 .iq-practice .jp-choice{text-align:left;padding:13px}
-.iq-practice .jp-link{color:#215842;background:transparent;border:0;font-size:15px;padding:9px 0}
+.iq-practice .jp-link{color:var(--iq-accent);background:transparent;border:0;font-size:15px;padding:9px 0}
 .jp-content .jp-hint{font-size:13px;margin-top:10px}
 .jp-content label{display:block;font-weight:650;font-size:15px;margin-bottom:13px}
 .jp-content textarea{width:100%;font-size:16px;font-weight:400;padding:10px 12px;margin-top:6px;display:block;resize:vertical}
-.jp-content article{padding:11px 0;border-top:1px solid #e1e1d5}
+.jp-content textarea::placeholder{color:var(--iq-muted);opacity:1}
+.jp-content article{padding:11px 0;border-top:1px solid var(--iq-border)}
 .jp-content article p{white-space:pre-wrap}
 .jp-content .jp-link{display:block}
 .jp-content article p+p{margin-top:5px}
-.jp-counts span{text-align:center;background:#edf4eb;border-radius:14px}
+.jp-counts span{text-align:center;background:var(--iq-panel);border-radius:14px}
 .jp-counts b{display:block;font-size:24px}
-.jp-error:not(:empty),.iq-practice .jp-alert{background:#fff4d9;color:#624619;font-size:14px;padding:12px 16px;max-height:30vh;overflow-y:auto}
-.jp-error button{margin-top:7px}
+.jp-error:not(:empty),.iq-practice .jp-alert{background:var(--iq-dangerSoft);color:var(--iq-danger);font-size:14px;padding:12px 16px;max-height:30vh;overflow-y:auto}
+.jp-error button{margin-top:7px;color:var(--iq-text)}
 @media(max-width:365px){.jp-content{padding:15px}.jp-scene{padding-left:14px}.jp-actions,.jp-counts{gap:4px}.iq-practice .jp-actions button,.jp-counts span{font-size:13px;padding:10px 5px}}
 `

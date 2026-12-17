@@ -105,7 +105,7 @@ export default function LoginScreen() {
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled">
-      <View style={styles.logo}><Ionicons name={waiting ? 'hourglass-outline' : registering ? 'person-add-outline' : 'leaf'} size={35} color={colors.g2} /></View>
+      <View style={styles.logo}><Ionicons name={waiting ? 'hourglass-outline' : registering ? 'person-add-outline' : 'leaf'} size={35} color={colors.accent} /></View>
       <Text style={styles.eyebrow}>{waiting || registering ? 'IQ BARAKAH' : 'ПУТЬ К ПОСТОЯНСТВУ'}</Text>
       <Text accessibilityRole="header" style={styles.title}>
         {waiting ? 'Ожидается активация' : registering ? 'Регистрация' : 'IQ Barakah'}
@@ -195,7 +195,7 @@ export default function LoginScreen() {
             {status && <Text style={styles.status}>{STATUS_LABEL[status]}</Text>}
 
             <Pressable style={styles.emailButton} onPress={() => { setEmailMode(true); setStatus(null) }} disabled={busy}>
-              <Ionicons name="mail-outline" size={19} color={colors.g2} />
+              <Ionicons name="mail-outline" size={19} color={colors.accent} />
               <Text style={styles.emailButtonText}>Войти по email</Text>
             </Pressable>
 
@@ -227,7 +227,7 @@ const createStyles = (colors: ThemeColors) => {
     padding: 24,
   },
   logo: { width: 76, height: 76, borderRadius: 26, backgroundColor: colors.gpale, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.3, color: colors.g2, marginBottom: 7 },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.3, color: colors.accent, marginBottom: 7 },
   title: { textAlign: 'center', fontSize: 29, fontWeight: '800', color: colors.text, marginBottom: 7 },
   subtitle: { maxWidth: 340, fontSize: 15, lineHeight: 22, color: colors.sub, marginBottom: 28, textAlign: 'center' },
   loginCard: { width: '100%', maxWidth: 380, backgroundColor: colors.card, borderRadius: radius.card, padding: 18, ...shadow.card },
@@ -238,7 +238,7 @@ const createStyles = (colors: ThemeColors) => {
     borderRadius: radius.button,
     minHeight: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9,
   },
-  buttonDisabled: { opacity: 0.75 },
+  buttonDisabled: { opacity: 0.85 },
   buttonText: { flexShrink: 1, textAlign: 'center', color: colors.onPrimary, fontSize: 16, fontWeight: '600' },
   emailTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 12, textAlign: 'center' },
   input: {
@@ -249,14 +249,14 @@ const createStyles = (colors: ThemeColors) => {
     minHeight: 50, marginTop: 12, borderWidth: 1, borderColor: colors.border,
     borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9,
   },
-  emailButtonText: { color: colors.g2, fontSize: 15, fontWeight: '600' },
-  link: { marginTop: 14, color: colors.g2, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  emailButtonText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  link: { marginTop: 14, color: colors.accent, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   status: { marginTop: 16, color: colors.sub, textAlign: 'center' },
   divider: { borderTopWidth: 1, borderTopColor: colors.border, marginVertical: 18 },
   hint: { color: colors.sub, fontSize: 14, textAlign: 'center' },
   instructions: { color: colors.text, fontSize: 15, lineHeight: 23, marginBottom: 18 },
   textAction: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  actionLabel: { color: colors.g2, fontWeight: '700', fontSize: 15, textAlign: 'center' },
-  buildTag: { marginTop: 16, color: colors.border, fontSize: 11 },
+  actionLabel: { color: colors.accent, fontWeight: '700', fontSize: 15, textAlign: 'center' },
+  buildTag: { marginTop: 16, color: colors.muted, fontSize: 11 },
   })
 }
