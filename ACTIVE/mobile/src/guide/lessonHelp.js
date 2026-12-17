@@ -106,14 +106,14 @@ export function renderLessonHelp(host, state) {
 const lessonHelpStyles = `
 .iq-lesson-help,.iq-lesson-help *{box-sizing:border-box}
 .iq-lesson-help{padding:14px;margin:12px 0;
-  font:500 15px/1.42 system-ui,sans-serif;color:#133c30;text-align:left;
-  background:#fcf7e9;border:1px solid #ded4b6;border-radius:18px;overflow-wrap:anywhere}
-.iq-lesson-help[data-kind="saved"]{background:#e8f5e9;border-color:#aed3bd}
-.iq-lesson-help[data-kind="error"]{background:#fff3ed;border-color:#deb5a0}
-.iq-lesson-help b{display:block;font-size:14px;font-weight:700;color:#795319}
+  font:500 15px/1.42 system-ui,sans-serif;color:var(--iq-text);text-align:left;
+  background:var(--iq-panel);border:1px solid var(--iq-border);border-radius:18px;overflow-wrap:anywhere}
+.iq-lesson-help[data-kind="saved"]{background:var(--iq-successSoft);color:var(--iq-accent)}
+.iq-lesson-help[data-kind="error"]{background:var(--iq-dangerSoft);color:var(--iq-danger);border-color:currentColor}
+.iq-lesson-help b{display:block;font-size:14px;font-weight:700;color:var(--iq-step)}
 .iq-lesson-help p,.iq-lesson-help strong{display:block;margin:4px 0 0;white-space:pre-line}
-.iq-lesson-help summary{font-weight:700;font-size:14px;color:#14604a;cursor:pointer;padding:12px 0 9px;min-height:44px}
+.iq-lesson-help summary{font-weight:700;font-size:14px;color:var(--iq-accent);cursor:pointer;padding:12px 0 9px;min-height:44px}
 .iq-lesson-help details:not([open]){margin-bottom:-8px}
 .iq-lesson-help details p{font-size:14px;margin:0 0 8px}
-.iq-lesson-help details p+p{border-top:1px solid #ded4b6;padding-top:10px;margin-bottom:0}
+.iq-lesson-help details p+p{border-top:1px solid var(--iq-border);padding-top:10px;margin-bottom:0}
 `

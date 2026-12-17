@@ -29,8 +29,8 @@
       "shortName": "IQ Barakah",
       "lang": "ru",
       "scope": "/pwa/",
-      "themeColor": "#173D2A",
-      "backgroundColor": "#F7F5EE",
+      "themeColor": "#f6f3eb",
+      "backgroundColor": "#f6f3eb",
       "output": "single",
       "bundler": "metro"
     },

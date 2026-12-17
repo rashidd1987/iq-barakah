@@ -43,7 +43,7 @@ export default function ActivityFeedScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.g2} />
+        <ActivityIndicator color={colors.accent} />
       </View>
     )
   }
@@ -56,14 +56,14 @@ export default function ActivityFeedScreen() {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} colors={[colors.accent]} />}
     >
       <ScreenHeader badge="Джамаат" title="Участники" subtitle="Зачтённые шаги участников группы" />
       <View style={styles.body}>
-        {items.length === 0 && <View style={styles.empty}><View style={styles.emptyIcon}><Ionicons name="people-outline" size={29} color={colors.gold} /></View><Text style={styles.emptyTitle}>Пока нет записей</Text><Text style={styles.emptyText}>Здесь появятся результаты после прохождения тестов.</Text></View>}
+        {items.length === 0 && <View style={styles.empty}><View style={styles.emptyIcon}><Ionicons name="people-outline" size={29} color={colors.accent} /></View><Text style={styles.emptyTitle}>Пока нет записей</Text><Text style={styles.emptyText}>Здесь появятся результаты после прохождения тестов.</Text></View>}
         {items.map((item, i) => (
           <View key={i} style={[styles.card, item.is_me && styles.cardMe]}>
-            <View style={styles.icon}><Ionicons name="checkmark-circle-outline" size={20} color={colors.gold} /></View>
+            <View style={styles.icon}><Ionicons name="checkmark-circle-outline" size={20} color={colors.accent} /></View>
             <View style={styles.info}>
               <Text style={styles.text}>
                 <Text style={styles.name}>{item.is_me ? 'Вы' : item.first_name}</Text> · Шаг {item.global_week} зачтён
@@ -85,7 +85,7 @@ const createStyles = (colors: ThemeColors) => {
   content: { paddingBottom: 32 },
   body: { padding: 16, marginTop: -16 },
   empty: { alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.card, padding: 28, marginTop: 8, ...shadow.card },
-  emptyIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.goldpale, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '800' }, emptyText: { color: colors.muted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 5 },
   card: {
     flexDirection: 'row',
@@ -97,10 +97,10 @@ const createStyles = (colors: ThemeColors) => {
     ...shadow.card,
   },
   cardMe: { backgroundColor: colors.gpale },
-  icon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.goldpale, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  icon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   info: { flex: 1 },
   text: { fontSize: 14, color: colors.text },
-  name: { fontWeight: '700', color: colors.g2 },
+  name: { fontWeight: '700', color: colors.accent },
   time: { fontSize: 12, color: colors.muted, marginTop: 2 },
   })
 }

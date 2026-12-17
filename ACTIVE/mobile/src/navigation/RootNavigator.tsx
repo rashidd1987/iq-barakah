@@ -33,8 +33,8 @@ const TAB_ICONS = {
 } as const
 
 const stackHeaderOptions = (colors: ReturnType<typeof useTheme>['colors']) => ({
-  headerTintColor: colors.g2,
-  headerStyle: { backgroundColor: colors.card },
+  headerTintColor: colors.accent,
+  headerStyle: { backgroundColor: colors.bg },
   headerTitleStyle: { color: colors.text, fontWeight: '700' as const },
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
@@ -73,19 +73,25 @@ function Tabs() {
     <Tab.Navigator
       initialRouteName={linkedLesson ? 'Lessons' : 'Home'}
       screenOptions={({ route }) => ({
-        headerTintColor: colors.g2,
-        tabBarActiveTintColor: colors.gold,
+        headerTintColor: colors.accent,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
         tabBarHideOnKeyboard: true,
+        tabBarIconStyle: { width: 34, height: 32 },
         tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons
-            name={focused ? TAB_ICONS[route.name].active : TAB_ICONS[route.name].inactive}
-            color={color}
-            size={focused ? size + 1 : size}
-          />
+          <View style={{
+            width: 34, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: focused ? colors.gpale : 'transparent',
+          }}>
+            <Ionicons
+              name={focused ? TAB_ICONS[route.name].active : TAB_ICONS[route.name].inactive}
+              color={color}
+              size={focused ? size + 1 : size}
+            />
+          </View>
         ),
         tabBarStyle: {
-          height: 70,
+          height: 68,
           paddingTop: 7,
           paddingBottom: 8,
           backgroundColor: colors.card,
@@ -123,12 +129,12 @@ export default function RootNavigator() {
       ...(isDark ? DarkTheme : DefaultTheme),
       colors: {
         ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
-        primary: colors.g2,
+        primary: colors.accent,
         background: colors.bg,
         card: colors.card,
         text: colors.text,
         border: colors.border,
-        notification: colors.gold,
+        notification: colors.accent,
       },
     }),
     [colors, isDark],
@@ -137,7 +143,7 @@ export default function RootNavigator() {
   if (isLoading || (isLoggedIn && onboarding === null)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.g2} />
+        <ActivityIndicator color={colors.accent} />
       </View>
     )
   }

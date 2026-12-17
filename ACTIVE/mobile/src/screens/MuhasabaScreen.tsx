@@ -82,7 +82,7 @@ export default function MuhasabaScreen({ navigation }: Props) {
   if (checkingToday) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.g2} />
+        <ActivityIndicator color={colors.accent} />
       </View>
     )
   }
@@ -90,7 +90,7 @@ export default function MuhasabaScreen({ navigation }: Props) {
   if (alreadyDoneToday && !done) {
     return (
       <View style={styles.center}>
-        <View style={styles.doneIcon}><Ionicons name="moon" size={34} color={colors.gold} /></View>
+        <View style={styles.doneIcon}><Ionicons name="moon" size={34} color={colors.accent} /></View>
         <Text style={styles.doneTitle}>Сегодня уже отвечал</Text>
         <Text style={styles.doneText}>Вечерний самоотчёт на сегодня уже записан. До встречи завтра.</Text>
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
@@ -103,7 +103,7 @@ export default function MuhasabaScreen({ navigation }: Props) {
   if (done) {
     return (
       <ScrollView contentContainerStyle={styles.doneContent}>
-        <View style={styles.doneIcon}><Ionicons name="leaf" size={34} color={colors.gold} /></View>
+        <View style={styles.doneIcon}><Ionicons name="leaf" size={34} color={colors.accent} /></View>
         <Text style={styles.doneTitle}>Баракаллаху фик</Text>
         {reflection ? (
           <View style={styles.reflectionCard}>
@@ -155,8 +155,8 @@ const createStyles = (colors: ThemeColors) => {
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, padding: 24 },
   content: { padding: 24, paddingTop: 40, flexGrow: 1 },
-  eyebrow: { fontSize: 13, fontWeight: '600', color: colors.gold, marginBottom: 16, textAlign: 'center' },
-  question: { fontSize: 20, fontWeight: '700', color: colors.g1, textAlign: 'center', marginBottom: 8, lineHeight: 28 },
+  eyebrow: { fontSize: 13, fontWeight: '600', color: colors.accent, marginBottom: 16, textAlign: 'center' },
+  question: { fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center', marginBottom: 8, lineHeight: 28 },
   hint: { fontSize: 13, color: colors.sub, fontStyle: 'italic', textAlign: 'center', marginBottom: 24 },
   input: {
     backgroundColor: colors.card,
@@ -176,8 +176,8 @@ const createStyles = (colors: ThemeColors) => {
     alignItems: 'center',
   },
   continueButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '600' },
-  doneIcon: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.goldpale, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  doneTitle: { fontSize: 22, fontWeight: '700', color: colors.g1, marginBottom: 8, textAlign: 'center' },
+  doneIcon: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  doneTitle: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 8, textAlign: 'center' },
   doneText: { fontSize: 14, color: colors.sub, textAlign: 'center', marginBottom: 16, lineHeight: 20 },
   doneContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, padding: 24 },
   reflectionCard: {
@@ -187,7 +187,7 @@ const createStyles = (colors: ThemeColors) => {
     marginBottom: 16,
     width: '100%',
   },
-  reflectionLabel: { fontSize: 12, fontWeight: '700', color: colors.g2, marginBottom: 6 },
+  reflectionLabel: { fontSize: 12, fontWeight: '700', color: colors.accent, marginBottom: 6 },
   reflectionText: { fontSize: 14, color: colors.text, lineHeight: 21 },
   backButton: {
     backgroundColor: colors.g2,

@@ -7,7 +7,7 @@ const distDir = resolve(projectRoot, 'dist-pwa')
 const indexPath = resolve(distDir, 'index.html')
 const requestedBasePath = process.env.PWA_BASE_PATH || '/pwa'
 const basePath = `/${requestedBasePath.replace(/^\/+|\/+$/g, '')}`
-const releaseMarker = 'practice-review-20261217'
+const releaseMarker = 'linen-20261217'
 
 let html = await readFile(indexPath, 'utf8')
 html = html.replace(
@@ -15,6 +15,7 @@ html = html.replace(
   [
     `<link rel="manifest" href="${basePath}/manifest.webmanifest">`,
     `<link rel="apple-touch-icon" href="${basePath}/icon.png">`,
+    '<style>body{accent-color:var(--iq-accent)}#root :focus-visible{outline:2px solid var(--iq-accent);outline-offset:2px}</style>',
     '<meta name="apple-mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
     `<script src="${basePath}/registerSW.js?v=${releaseMarker}" async></script>`,

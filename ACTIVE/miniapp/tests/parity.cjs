@@ -8,7 +8,7 @@ const ast=ts.createSourceFile('mini.js',script,ts.ScriptTarget.Latest,true,ts.Sc
 function add(c,names){for(const st of ast.statements)if(ts.isFunctionDeclaration(st)&&names.includes(st.name.text))vm.runInNewContext(st.getText(ast),c);}
 const tick=()=>new Promise(setImmediate);
 (async()=>{
- const nodes={};const document={getElementById:id=>nodes[id]??=( {style:{},textContent:'',onclick:null,replaceChildren(){}})};
+ const nodes={};const document={getElementById:id=>nodes[id]??=( {style:{},classList:{add(){},remove(){}},textContent:'',onclick:null,replaceChildren(){}})};
  const home={
   U:{currentWeek:8,level:'Б',skill:'III',completedSteps:3,completedTaskMarks:19,serverHydrated:true,isActive:true},
   WEEKS:Array.from({length:30},(_,i)=>({title:'Урок '+(i+1)})),LEVEL_LABELS:{'Б':'Сезон 1'},
@@ -32,7 +32,8 @@ const tick=()=>new Promise(setImmediate);
  const notes=[];
  const c={renderLessonHelp:(_el,state)=>notes.push(state.kind),_stAns:[1,1,1],URLSearchParams,window:{location:{search:''}},U:{level:'Б',currentWeek:8,skill:'I'},tg:{initData:'synthetic'},document,showToast:x=>notices.push(x),haptic(){},closeSheet(){},renderLessons(){},initHome(){},renderTracker(){},rerenderCurrentScreen(){},setCurrentWeek:x=>c.currentWeek=x,_syncDebug(){},lsSet:(...x)=>saved.push(x),_rvSave:(...x)=>saved.push(x),
  trackerRequest:async(path,data)=>{requests.push({path,data});if(fail)throw Error('network');if(path==='/mobile/profile')return{user:{name:'QA'},program:{level:'Б',week:2,vakt_level:'III',is_active:false,weeks_completed:3,tasks_completed:7,acknowledged_steps:[{level:'А',week:1}],muhasaba_count:4}};if(path==='/mobile/wheel')return{scores:{Намаз:8}};return{ok:true}}};
- add(c,['confirmedCompletedSteps','stepIsAcknowledged','canonicalTaskId','readUrlParams','weekToLevelIndex','syncRealProgress','_unlockNextStep','_showStepResult','saveWheel','syncWheel','saveMuhasaba']);
+ Object.assign(c,{wheelView:{pending:false,dirty:false,saving:false},AbortController,setTimeout,clearTimeout});
+ add(c,['renderWheel','confirmedCompletedSteps','stepIsAcknowledged','canonicalTaskId','readUrlParams','weekToLevelIndex','syncRealProgress','_unlockNextStep','_showStepResult','saveWheel','syncWheel','saveMuhasaba']);
  c.initHome=()=>c.readUrlParams();
  await c.syncRealProgress();assert.equal(c.U.completedTaskMarks,7);assert.equal(c.U.skill,'III');assert.equal(c.U.isActive,false);assert.equal(c.confirmedCompletedSteps(),3);assert.equal(c.stepIsAcknowledged(1),true);assert.equal(c.stepIsAcknowledged(2),false);assert.equal(c.canonicalTaskId('Б',2,0),'Б:2:III:0');
  fail=true;await assert.rejects(c._unlockNextStep(8));assert.equal(c.U.currentWeek,8);assert.equal(c.U.completedSteps,3);
@@ -50,6 +51,52 @@ const tick=()=>new Promise(setImmediate);
  c.trackerRequest=originalRequest;
  c.SECTORS=[{name:'Намаз',val:5}];c.drawWheel=()=>{};c.buildSliders=()=>{};await c.syncWheel();assert.equal(c.SECTORS[0].val,8);await c.saveWheel();assert.match(notices.at(-1),/сохранена/);
  fail=true;await c.saveWheel();assert.match(notices.at(-1),/не сохранена/);await assert.rejects(c.saveMuhasaba('a','b','c'));fail=false;await c.saveMuhasaba('a','b','c');assert.equal(requests.at(-1).path,'/mobile/muhasaba');assert.equal(requests.at(-1).data.answers.length,3);
+ // Opening a wheel must read the latest values, never save defaults.
+ const wheel = {
+   document, AbortController, setTimeout, clearTimeout, tg:c.tg,
+   SCREENS:['home','wheel'], current:'home', haptic(){}, drawWheel(){}, buildSliders(){},
+   wheelView:{pending:false,dirty:false,saving:false}, SECTORS:[{name:'Намаз',val:5}],
+ };
+ add(wheel,['switchScreen','renderWheel','syncWheel','saveWheel']);
+ let resolveRead;
+ const wheelRequests=[];
+ wheel.trackerRequest=(path, data)=>{
+   wheelRequests.push([path,data]);
+   return new Promise(resolve=>{resolveRead=resolve});
+ };
+ wheel.switchScreen('wheel');
+ wheel.switchScreen('wheel');
+ assert.equal(nodes['wheel-controls'].hidden,true);
+ await wheel.saveWheel();
+ assert.deepEqual(wheelRequests,[['/mobile/wheel',undefined]]);
+ resolveRead({scores:{Намаз:9}});
+ await tick();
+ assert.equal(wheel.SECTORS[0].val,9);
+ assert.equal(nodes['wheel-controls'].hidden,false);
+ // A delayed response cannot erase an unsaved local adjustment.
+ const delayed=wheel.syncWheel();
+ wheel.wheelView.dirty=true;
+ wheel.SECTORS[0].val=7;
+ resolveRead({scores:{Намаз:2}});
+ await delayed;
+ await wheel.syncWheel();
+ assert.equal(wheel.SECTORS[0].val,7);
+ assert.equal(wheelRequests.length,2);
+ wheel.wheelView.dirty=false;
+ wheel.trackerRequest=async()=>{throw Error('offline')};
+ await wheel.syncWheel();
+ assert.equal(nodes['wheel-retry'].hidden,false);
+ assert.equal(nodes['wheel-controls'].hidden,true);
+ wheel.trackerRequest=async()=>({scores:{Намаз:12}});
+ await wheel.syncWheel();
+ assert.equal(wheel.SECTORS[0].val,7);
+ assert.equal(nodes['wheel-controls'].hidden,true);
+ wheel.trackerRequest=async()=>({scores:null});
+ await wheel.syncWheel();
+ assert.equal(wheel.SECTORS[0].val,5);
+ assert.equal(nodes['wheel-controls'].hidden,false);
+ assert.equal(nodes['wheel-retry'].hidden,true);
+ console.log('PASS wheel focus, read-only loading, duplicate open, delayed response, draft, retry and empty history');
  // Actual published stat functions, with all false days and a fixed local clock.
  class FixedDate extends Date{constructor(...a){super(...(a.length?a:['2026-12-03T12:00:00+03:00']))}}
  const falseDay={fajr:false,zuhr:false,asr:false,maghrib:false,isha:false};const records={'2026-12-02':falseDay,'2026-12-03':falseDay};

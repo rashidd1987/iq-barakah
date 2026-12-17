@@ -93,13 +93,13 @@ export default function PaymentPanel() {
       <Text style={styles.sectionTitle}>Программы и оплата</Text>
       <View style={styles.card}>
         <View style={styles.heading}>
-          <View style={styles.icon}><Ionicons name="shield-checkmark" size={21} color={colors.g2} /></View>
+          <View style={styles.icon}><Ionicons name="shield-checkmark" size={21} color={colors.accent} /></View>
           <View style={styles.headingCopy}>
             <Text style={styles.title}>Безопасная оплата</Text>
             <Text style={styles.subtitle}>Картой или СБП на защищённой странице ЮKassa</Text>
           </View>
         </View>
-        {loading ? <ActivityIndicator color={colors.g2} style={styles.loader} /> : tariffs.map((tariff) => (
+        {loading ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : tariffs.map((tariff) => (
           <View key={tariff.id} style={styles.tariff}>
             <View style={styles.tariffTop}>
               <View style={styles.tariffCopy}>
@@ -116,7 +116,7 @@ export default function PaymentPanel() {
             >
               {creating === tariff.id ? <ActivityIndicator color={colors.onPrimary} /> : (
                 <>
-                  <Ionicons name={tariff.paid ? 'checkmark-circle' : 'card-outline'} size={18} color={tariff.paid ? colors.g2 : colors.onPrimary} />
+                  <Ionicons name={tariff.paid ? 'checkmark-circle' : 'card-outline'} size={18} color={tariff.paid ? colors.accent : colors.onPrimary} />
                   <Text style={[styles.payText, tariff.paid && styles.paidText]}>{tariff.paid ? 'Оплачено' : 'Перейти к оплате'}</Text>
                 </>
               )}
@@ -125,7 +125,7 @@ export default function PaymentPanel() {
         ))}
         {pendingId ? (
           <Pressable style={styles.checkButton} onPress={() => checkPayment(pendingId)}>
-            <Ionicons name="refresh" size={17} color={colors.g2} />
+            <Ionicons name="refresh" size={17} color={colors.accent} />
             <Text style={styles.checkText}>Проверить оплату</Text>
           </Pressable>
         ) : null}
@@ -152,15 +152,15 @@ const createStyles = (colors: ThemeColors) => {
     tariffCopy: { flex: 1 },
     tariffName: { color: colors.text, fontSize: 13, fontWeight: '800' },
     tariffDescription: { color: colors.sub, fontSize: 10, lineHeight: 15, marginTop: 3 },
-    offer: { color: colors.gold, fontSize: 10, fontWeight: '800', marginTop: 5 },
+    offer: { color: colors.accent, fontSize: 10, fontWeight: '800', marginTop: 5 },
     price: { color: colors.text, fontSize: 16, fontWeight: '900' },
     payButton: { height: 44, borderRadius: 12, backgroundColor: colors.g2, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, marginTop: 11 },
     paidButton: { backgroundColor: colors.successSoft, borderWidth: 1, borderColor: colors.border },
-    disabled: { opacity: 0.6 },
+    disabled: { opacity: 0.85 },
     payText: { color: colors.onPrimary, fontSize: 12, fontWeight: '800' },
-    paidText: { color: colors.g2 },
-    checkButton: { height: 42, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderRadius: 11, backgroundColor: colors.overlay, marginTop: 4 },
-    checkText: { color: colors.g2, fontSize: 11, fontWeight: '800' },
+    paidText: { color: colors.accent },
+    checkButton: { height: 42, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderRadius: 11, backgroundColor: colors.panel, marginTop: 4 },
+    checkText: { color: colors.accent, fontSize: 11, fontWeight: '800' },
     message: { color: colors.sub, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 11 },
     note: { color: colors.muted, fontSize: 9, lineHeight: 14, paddingTop: 12, marginTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
   })

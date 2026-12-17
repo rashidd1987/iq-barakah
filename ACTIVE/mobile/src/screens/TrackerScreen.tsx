@@ -158,7 +158,7 @@ export default function TrackerScreen() {
   }
 
   if (loading) {
-    return <View style={styles.center}><ActivityIndicator color={colors.gold} /></View>
+    return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
   }
   if (error) return <ErrorState message="Не удалось загрузить трекер" onRetry={() => load(selectedDate)} />
 
@@ -179,9 +179,9 @@ export default function TrackerScreen() {
         subtitle="Небольшие действия складываются в путь"
       />
       <View style={styles.body}>
-        <Pressable accessibilityRole="button" onPress={() => setShowHistory(!showHistory)}><Text style={{color: colors.gold}}>Сохранённая история · {history.length} дней</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setShowHistory(!showHistory)}><Text style={{color: colors.accent}}>Сохранённая история · {history.length} дней</Text></Pressable>
         {showHistory && <View accessibilityLabel="Сохранённая история трекера">{history.map(record => <View key={record.date}>
-          <Text style={{color: colors.gold}}>{record.date}</Text>
+          <Text style={{color: colors.accent}}>{record.date}</Text>
           {Object.entries(record.habits).flatMap(([bucket, items]) => Object.entries(items).filter(([, value]) => typeof value === 'boolean').map(([key, value]) => <Text key={bucket + key} style={{color: colors.text}}>{value ? '✓ Выполнено' : '○ Снято'} · {trackerHistoryName(bucket, key)} ({bucket}:{key})</Text>))}
         </View>)}</View>}
         <View style={styles.weekCard}>
@@ -321,44 +321,44 @@ const createStyles = (colors: ThemeColors) => {
     dayNumber: { color: colors.text, fontSize: 15, fontWeight: '800', marginTop: 4 },
     dayTextSelected: { color: colors.onPrimary },
     dayDot: { width: 4, height: 4, borderRadius: 2, marginTop: 5, backgroundColor: 'transparent' },
-    dayDotToday: { backgroundColor: colors.gold },
-    dayDotSelected: { backgroundColor: colors.gold2 },
+    dayDotToday: { backgroundColor: colors.accent },
+    dayDotSelected: { backgroundColor: colors.onPrimary },
     summaryCard: { marginTop: 14, padding: 18, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
     summaryTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    summaryEyebrow: { color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+    summaryEyebrow: { color: colors.step, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
     summaryTitle: { color: colors.text, fontSize: 19, fontWeight: '800', marginTop: 5 },
-    percentCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.gold },
-    percentText: { color: colors.gold, fontSize: 13, fontWeight: '900' },
-    progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.gsoft, marginTop: 16 },
-    progressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.completed },
+    percentCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
+    percentText: { color: colors.step, fontSize: 13, fontWeight: '900' },
+    progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.track, marginTop: 16 },
+    progressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.gold },
     summaryHint: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 10 },
     section: { marginTop: 24 },
     sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
     sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    sectionIcon: { color: colors.gold, fontSize: 17 },
+    sectionIcon: { color: colors.accent, fontSize: 17 },
     sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
-    sectionCount: { color: colors.gold, fontSize: 12, fontWeight: '800' },
+    sectionCount: { color: colors.step, fontSize: 12, fontWeight: '800' },
     groupCard: { paddingHorizontal: 14, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
     habitRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
     habitRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-    habitIconBox: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.overlay },
+    habitIconBox: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel },
     habitIconBoxDone: { backgroundColor: colors.gpale },
-    habitIcon: { fontSize: 19 },
+    habitIcon: { color: colors.accent, fontSize: 19 },
     habitInfo: { flex: 1, marginLeft: 12, marginRight: 8 },
     habitLabel: { color: colors.text, fontSize: 14, fontWeight: '700', lineHeight: 19 },
-    habitLabelDone: { color: colors.completed },
+    habitLabelDone: { color: colors.accent },
     habitSub: { color: colors.muted, fontSize: 11, lineHeight: 15, marginTop: 2 },
     check: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.incomplete, alignItems: 'center', justifyContent: 'center' },
-    checkDone: { backgroundColor: colors.completed, borderColor: colors.completed },
+    checkDone: { backgroundColor: colors.g2, borderColor: colors.accent },
     checkMark: { color: colors.onPrimary, fontSize: 13, fontWeight: '900' },
-    celebrationCard: { marginTop: 14, padding: 18, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.gold, ...shadow.card },
-    celebrationEyebrow: { color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+    celebrationCard: { marginTop: 14, padding: 18, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
+    celebrationEyebrow: { color: colors.accent, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
     celebrationTitle: { color: colors.text, fontSize: 19, fontWeight: '800', marginTop: 7 },
     celebrationSub: { color: colors.sub, fontSize: 12, marginTop: 4 },
-    primaryButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.button, backgroundColor: colors.g2, borderWidth: 1, borderColor: colors.gold, marginTop: 16 },
+    primaryButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.button, backgroundColor: colors.g2, borderWidth: 1, borderColor: colors.g2, marginTop: 16 },
     primaryButtonText: { color: colors.onPrimary, fontSize: 14, fontWeight: '800' },
     shareButton: { minHeight: 42, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-    shareButtonText: { color: colors.gold, fontSize: 13, fontWeight: '700' },
+    shareButtonText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
     savingHint: { color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: 16 },
   })
 }
