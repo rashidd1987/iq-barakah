@@ -2,6 +2,7 @@
 // The host provides an authenticated transport for practice and the read-only journey.
 import { practicePrompts } from './practicePrompts.js'
 import { showJourney, journeyStyles } from './journey.js'
+import { rankNotice, rewardStyles, travellerRank } from './rewards.js'
 
 const practiceLabels = { continuing: 'Продолжаю', stuck: 'Застрял', done: 'Сделал' }
 const practiceDay = day => day.slice(8) + '.' + day.slice(5, 7)
@@ -32,6 +33,17 @@ export function practiceWeek(snapshot) {
   }
 }
 
+// Entries arrive newest first. Surface one result per date at the two
+// ends of the observed week, without inferring how the learner has changed.
+export function personalResults(entries) {
+  const byDate = new Map()
+  for (const e of entries) {
+    if (e.status === 'done' && e.answer?.trim() && !byDate.has(e.date)) byDate.set(e.date, e)
+  }
+  const results = [...byDate.values()]
+  return results.length < 2 ? results : [results[results.length - 1], results[0]]
+}
+
 export function mountPractice(host, options) {
   const { step, skill, request } = options
   const topic = practicePrompts[step - 1]
@@ -39,7 +51,7 @@ export function mountPractice(host, options) {
   if (!document.getElementById('iq-practice-style')) {
     const css = document.createElement('style')
     css.id = 'iq-practice-style'
-    css.textContent = practiceStyles + journeyStyles
+    css.textContent = practiceStyles + journeyStyles + rewardStyles
     document.head.appendChild(css)
   }
   const shell = document.createElement('section')
@@ -56,17 +68,19 @@ export function mountPractice(host, options) {
   const button = (id, label, style = '') => `<button type="button" class="${style}" data-practice="${id}">${esc(label)}</button>`
   const note = (label, value) => `<div class="jp-note"><strong>${esc(label)}</strong>${esc(value)}</div>`
   const reasonOf = e => e.reason == null ? '' : practicePrompts[e.step - 1].barriers[e.reason][0]
-  let snapshot, week, dialog, opener, page, draft
+  let snapshot, week, dialog, opener, page, draft, showRewards, view
+  let notice = ''
   let busy = false, stopped = false, generation = 0
 
   function home() {
     const status = week.current?.status
+    const rank = travellerRank(snapshot.growth)
     const label = snapshot.active ? (status ? practiceLabels[status] : 'Выбрать действие') : 'Мои записи'
     const count = Math.min(30, Math.max(0, Math.trunc(options.completed) || 0))
     shell.innerHTML = `<div class="jp-home">
       <button type="button" class="jp-open" data-practice="open" aria-haspopup="dialog">
         <span class="jp-avatar ${status === 'done' ? 'jp-star' : ''}" aria-hidden="true"></span>
-        <span><small>Джарвас · ${esc(label)}</small><b>${snapshot.active ? 'Сегодня' : 'Моя практика'}</b></span>
+        <span><small>Джарвас${rank ? ' · ур. ' + rank.level : ''} · ${esc(label)}</small><b>${snapshot.active ? 'Сегодня' : 'Моя практика'}</b></span>
         <span aria-hidden="true">›</span>
       </button>
       <button class="jp-week" type="button" data-practice="week" aria-haspopup="dialog">Обзор за 7 дней <span>→</span></button>
@@ -91,6 +105,7 @@ export function mountPractice(host, options) {
     dialog.remove()
     dialog = null
     draft = null
+    notice = ''
     if (!stopped) shell.querySelector(`[data-practice="${opener}"]`)?.focus({ preventScroll: true })
   }
 
@@ -114,10 +129,12 @@ export function mountPractice(host, options) {
     }
   }
 
-  async function open(target) {
+  async function open(target, rewards = false) {
     if (busy || dialog || !snapshot) return
     const ticket = ++generation
-    opener = target
+    view = target
+    opener = target === 'changes' ? 'journey' : target
+    showRewards = rewards
     dialog = document.createElement('dialog')
     dialog.className = 'iq-practice jp-dialog'
     dialog.lang = 'ru'
@@ -144,14 +161,14 @@ export function mountPractice(host, options) {
       if (target === 'journey') {
         const journey = await options.journey()
         if (stopped || !dialog || ticket !== generation) return
-        showJourney(dialog.querySelector('.jp-body'), journey, practicePrompts)
+        showJourney(dialog.querySelector('.jp-body'), journey, practicePrompts, rewards)
         return
       }
       const data = await request()
       if (stopped || !dialog || ticket !== generation) return
       accept(data)
       resetDraft()
-      show(target === 'week' || !snapshot.active ? 'week' : 'today')
+      show(target === 'changes' ? 'changes' : target === 'week' || !snapshot.active ? 'week' : 'today')
     } catch (error) {
       if (stopped || !dialog || ticket !== generation) return
       dialog.querySelector('.jp-body').innerHTML = message(error.changed
@@ -193,11 +210,23 @@ export function mountPractice(host, options) {
     </article>`).join('')
   }
 
+  function changes() {
+    const entries = personalResults(week.entries)
+    const period = `<p>${practiceDay(week.start)} — ${practiceDay(snapshot.today)} · время Москвы</p>`
+    if (!entries.length) return period + note('С чего начать', 'Выберите одно действие в «Сегодня». Вечером запишите, что изменилось в вашем поведении или в разговоре с близким человеком.')
+    const question = entries.length === 1
+      ? 'Что помогло вам сделать это? Выберите одно действие, которое стоит повторить завтра.'
+      : 'Сравните свои слова в начале и в конце этого периода. Что стало получаться легче? Что вы хотите сохранить?'
+    return period + entries.map(e => note(practiceDay(e.date) + ' · Шаг ' + e.step + ' · ' + practicePrompts[e.step - 1].title, e.answer)).join('') +
+      note('Джарвас', question)
+  }
+
   function field(name, label, hint = '') {
     return `<label>${label}<textarea name="${name}" rows="2" maxlength="300" placeholder="${hint}">${esc(draft[name])}</textarea></label>`
   }
 
   function today() {
+    const rank = travellerRank(snapshot.growth)
     const previous = week.previous
     const saved = week.current
     const task = snapshot.task?.replaceAll('*', '').trim()
@@ -210,10 +239,11 @@ export function mountPractice(host, options) {
         `<button type="button" data-practice="time${i}" aria-pressed="${i === draft.variant}">${t}</button>`
       ).join('')}</div><p class="jp-example">${esc(topic.actions[draft.variant])}</p>
       <div class="jp-actions">${button('done', 'Сделал', 'jp-primary')}${button('continuing', 'Продолжаю')}${button('stuck', 'Застрял', 'jp-help')}</div>`
-    return `<h3>${esc(topic.question)}</h3>
+    return `${notice}<h3>${esc(topic.question)}</h3>
       ${carry ? note(previous.next ? 'Ваш план от ' + practiceDay(previous.date) : 'В прошлый раз было трудно', carry) : ''}
       ${status}${task ? note('Практика урока · уровень ' + skill, task) : ''}
       ${tools}<p class="jp-hint">Личная запись. Галочки трекера и зачёт по тесту остаются отдельно.</p>
+      ${rank ? button('rewards', 'Джарвас · ' + rank.title + ' · Награды →', 'jr-link') : ''}
       ${button('week', 'Обзор за 7 дней →', 'jp-link')}`
   }
 
@@ -252,9 +282,14 @@ export function mountPractice(host, options) {
         break
       case 'done':
         title = 'Итог дня'
-        content = field('answer', 'Что получилось?', 'Коротко опишите результат') +
+        content = field('answer', 'Что получилось?', 'Что вы сделали иначе и что изменилось?') +
           field('obstacle', 'Что помогло или помешало?', 'По желанию') +
           field('next', 'Что продолжите завтра?', 'По желанию') + save('Сохранить итог')
+        break
+      case 'changes':
+        title = 'Мои результаты'
+        pose = 'jp-book'
+        content = changes() + button('rewards', 'К наградам Джарваса →', 'jr-link')
         break
       case 'week':
         title = 'Обзор за 7 дней'
@@ -262,7 +297,7 @@ export function mountPractice(host, options) {
         content = weekly()
         break
     }
-    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + topic.title
+    const subtitle = page === 'week' || page === 'changes' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + topic.title
     body.innerHTML = `<div class="jp-scene"><div><small>${esc(subtitle)}</small>
       <h2 id="jp-heading" tabindex="-1">${title}</h2></div>
       <span aria-hidden="true" class="jp-avatar ${pose}"></span></div>
@@ -300,10 +335,12 @@ export function mountPractice(host, options) {
     block(true)
     errorText('Сохраняем…')
     try {
+      const previousGrowth = snapshot.growth
       const data = await request(entry)
       if (stopped) return
       accept(data)
       if (week.current?.revision !== entry.revision + 1) throw new Error('Unconfirmed')
+      notice = rankNotice(previousGrowth, data.growth, status)
       resetDraft()
       show('today')
     } catch (error) {
@@ -330,9 +367,17 @@ export function mountPractice(host, options) {
     if (action === 'refresh') {
       const retryMap = dialog && opener === 'journey'
       dismiss()
-      return retryMap ? open('journey') : refresh()
+      return retryMap ? open(view, showRewards) : refresh()
     }
     if (!dialog) return open(action)
+    if (action === 'changes') {
+      dismiss()
+      return open('changes')
+    }
+    if (action === 'rewards') {
+      dismiss()
+      return open('journey', true)
+    }
     if (action === 'save') return save()
     if (action === 'time0' || action === 'time1') {
       draft.variant = Number(action.slice(-1))

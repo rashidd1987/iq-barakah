@@ -1537,11 +1537,29 @@ def _practice_position(p) -> Tuple[int, str, bool]:
     skill = p['vakt_level'] if p['vakt_level'] in ('I', 'II', 'III') else 'I'
     return step, skill, bool(p['is_active'])
 
+async def _practice_growth(conn, tg_id: int, today):
+    # Each retained result has a Moscow calendar date. Changing lessons
+    # or skill on that date must not count as an extra day of practice.
+    growth = await conn.fetchrow(
+        """SELECT COUNT(DISTINCT date) AS days, COUNT(DISTINCT step) AS steps,
+                  MIN(date) AS first_day, MAX(date) AS last_day
+           FROM mobile_practice
+           WHERE user_id=$1 AND date <= $2 AND status='done'
+             AND answer ~ '[^[:space:]]'""",
+        tg_id, today,
+    )
+    return {
+        'days': growth['days'], 'steps': growth['steps'],
+        'first': growth['first_day'].isoformat() if growth['first_day'] else None,
+        'last': growth['last_day'].isoformat() if growth['last_day'] else None,
+    }
+
 async def _practice_snapshot(tg_id: int, req: Optional[MobilePracticeReq] = None):
     if not db_pool:
         raise HTTPException(503, 'База данных не подключена')
     async with db_pool.acquire() as conn:
-        async with conn.transaction(readonly=req is None):
+        # Reads need a single snapshot for the weekly entries and lifetime totals.
+        async with conn.transaction(isolation='repeatable_read' if req is None else None, readonly=req is None):
             # Serialize edits with lesson completion, without advancing the lesson.
             p = await _current_program(conn, tg_id, lock=req is not None)
             step, skill, active = _practice_position(p)
@@ -1561,9 +1579,11 @@ async def _practice_snapshot(tg_id: int, req: Optional[MobilePracticeReq] = None
                    ORDER BY date DESC, updated_at DESC, step DESC, skill DESC''',
                 tg_id, today - timedelta(days=6), today,
             )
+            growth = await _practice_growth(conn, tg_id, today)
     return JSONResponse({
         'today': today.isoformat(), 'step': step, 'skill': skill, 'active': active,
         'task': _practice_task(level, week, skill) if active else '',
+        'growth': growth,
         'entries': [{**row, 'date': row['date'].isoformat()} for row in rows],
     }, headers={'Cache-Control': 'private, no-store'})
 
@@ -1596,6 +1616,7 @@ async def mobile_journey(tg_id: int = Depends(verify_mobile_token)):
                    WHERE user_id=$1 AND date BETWEEN $2 AND $3 GROUP BY date, status''',
                 tg_id, start, today,
             )
+            growth = await _practice_growth(conn, tg_id, today)
             # Legacy timestamps are UTC without an offset. Explicit timestamptz casts
             # under UTC preserve both those values and the newer timezone-aware ones.
             await conn.execute("SET LOCAL TIME ZONE 'UTC'")
@@ -1643,6 +1664,7 @@ async def mobile_journey(tg_id: int = Depends(verify_mobile_token)):
         'completed': sorted(completed), 'tasks': count_task_marks(records),
         'reflections': sum(row['total'] for row in reflections),
         'tracker_days': len({row['date'] for row in records if row['date'] is not None}),
+        'growth': growth,
         'days': [{'date': day.isoformat(), **counts} for day, counts in days.items()],
         'wheel': [{'date': row['date'].isoformat(), 'scores': row['scores']} for row in wheel],
     }, headers={'Cache-Control': 'private, no-store'})

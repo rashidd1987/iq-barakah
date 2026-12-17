@@ -270,9 +270,62 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   days[-1].update(namaz=2,daily=1,tasks=1,reflections=2,done=2,continuing=1)
   self.assertEqual(r.json(),dict(today=today.isoformat(),step=22,active=True,skill='III',completed=[1,14,15],
                                  tasks=3,tracker_days=4,reflections=4,days=days,
+                                 growth=dict(days=2,steps=3,first=(first-timedelta(days=1)).isoformat(),last=today.isoformat()),
                                  wheel=[dict(date=today.isoformat(),scores={'Намаз':8,'Семья':10}),
                                         dict(date=yesterday.isoformat(),scores={'Намаз':7})]))
   self.assertEqual(await snapshot(),before)
+
+ async def test_journey_growth_counts_distinct_retained_results_only(self):
+  entry=await self.practice_entry()
+  today=date.fromisoformat(entry['date'])
+  older=today-timedelta(days=60)
+  other=self.uid+1
+  await self.pool.execute("INSERT INTO users(id) VALUES($1)",other)
+  await self.pool.executemany(
+   """INSERT INTO mobile_practice(user_id,date,step,skill,variant,status,answer,obstacle,next)
+      VALUES($1,$2,$3,$4,0,$5,$6,'','')""",[
+    (other,older,1,'I','done','private'),
+    (self.uid,today+timedelta(days=1),2,'I','done','private'),
+    (self.uid,older,3,'I','done',''),
+    (self.uid,older,4,'I','done',' \n\t'),
+    (self.uid,older,5,'I','continuing','private'),
+    (self.uid,older,6,'I','stuck','private')])
+  async def growth():
+   response=await self.client.get('/mobile/journey',params={'user_id':other})
+   self.assertEqual(response.status_code,200,response.text)
+   self.assertNotIn('private',response.text)
+   return response.json()['growth']
+  self.assertEqual(await growth(),dict(days=0,steps=0,first=None,last=None))
+  await self.pool.executemany(
+   """INSERT INTO mobile_practice(user_id,date,step,skill,variant,status,answer,obstacle,next)
+      VALUES($1,$2,$3,$4,0,'done','private','','')""",[
+    (self.uid,older,1,'I'),(self.uid,older,1,'II'),(self.uid,older,2,'I'),
+    (self.uid,older+timedelta(days=1),1,'I')])
+  prior=dict(days=2,steps=2,first=older.isoformat(),last=(older+timedelta(days=1)).isoformat())
+  self.assertEqual(await growth(),prior)
+  for revision,status in enumerate(('done','done','stuck')):
+   r=await self.client.post('/mobile/practice',json={**entry,'revision':revision,'status':status,'answer':'private'})
+   self.assertEqual(r.status_code,200,r.text)
+   expected=dict(days=3,steps=3,first=older.isoformat(),last=entry['date']) if status=='done' else prior
+   self.assertEqual(r.json()['growth'],expected)
+   self.assertEqual((await self.client.get('/mobile/practice')).json()['growth'],expected)
+   self.assertEqual(await growth(),expected)
+
+ async def test_practice_get_returns_entries_and_growth_from_one_snapshot(self):
+  entry=await self.practice_entry()
+  growth=api._practice_growth
+  async def concurrent_result(conn,user_id,today):
+   self.assertEqual(await conn.fetchval("SHOW transaction_read_only"),'on')
+   await self.pool.execute("""INSERT INTO mobile_practice(user_id,date,step,skill,variant,status,answer,obstacle,next)
+       VALUES($1,$2,8,'III',0,'done','private','','')""",user_id,today)
+   return await growth(conn,user_id,today)
+  with patch.object(api,'_practice_growth',concurrent_result):
+   before=(await self.client.get('/mobile/practice')).json()
+  after=(await self.client.get('/mobile/practice')).json()
+  self.assertEqual(before['entries'],[])
+  self.assertEqual(before['growth'],dict(days=0,steps=0,first=None,last=None))
+  self.assertEqual(len(after['entries']),1)
+  self.assertEqual(after['growth'],dict(days=1,steps=1,first=entry['date'],last=entry['date']))
 
  async def test_journey_auth_inactive_and_legacy_utc(self):
   async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app),base_url='http://test') as anonymous:
@@ -305,12 +358,16 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
    async with self.pool.acquire() as writer, writer.transaction():
     await writer.execute("INSERT INTO week_acks(user_id,level,week) VALUES($1,'А',1)",self.uid)
     await writer.execute("UPDATE participants SET week=2 WHERE user_id=$1",self.uid)
+    await writer.execute("""INSERT INTO mobile_practice(user_id,date,step,skill,variant,status,answer,obstacle,next)
+        VALUES($1,(CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date,1,'III',0,'done','private','','')""",self.uid)
    return p
   with patch.object(api,'_current_program',concurrent_ack):
    before=(await self.client.get('/mobile/journey')).json()
   after=(await self.client.get('/mobile/journey')).json()
   self.assertEqual((before['step'],before['completed'],before['wheel']),(1,[],[]))
   self.assertEqual((after['step'],after['completed']),(2,[1]))
+  self.assertEqual((before['growth']['days'],before['days'][-1]['done']),(0,0))
+  self.assertEqual((after['growth']['days'],after['days'][-1]['done']),(1,1))
 
  async def practice_entry(self):
   await api._run_migrations()
@@ -348,6 +405,7 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   other={'Authorization':'Bearer '+api.make_mobile_token(self.uid+1)}
   other_read=await self.client.get('/mobile/practice',headers=other,params={'user_id':self.uid})
   self.assertEqual(other_read.json()['entries'],[])
+  self.assertEqual(other_read.json()['growth'],dict(days=0,steps=0,first=None,last=None))
   self.assertEqual(other_read.json()['skill'],'I')
   self.assertEqual((await self.client.post('/mobile/practice',headers=other,json=entry)).status_code,409)
   # Deleting the owner also removes private practice through the foreign key.
@@ -400,6 +458,7 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
    winner=next(r for r in results if r.status_code==200)
    latest=(await self.client.get('/mobile/practice')).json()
    self.assertEqual(winner.json(),latest)
+   self.assertEqual(latest['growth'],dict(days=1,steps=1,first=entry['date'],last=entry['date']))
    self.assertEqual(latest['entries'],[{**attempts[results.index(winner)],'revision':revision+1}])
 
 
