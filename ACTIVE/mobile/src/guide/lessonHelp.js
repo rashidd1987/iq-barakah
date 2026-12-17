@@ -36,7 +36,7 @@ const journeyPrompts = [
   'Оглянитесь на пройденный путь. Какую практику вы хотите сохранить надолго?',
 ]
 
-export function travellerMessage({ kind, step, mini, current, task, answer, graduated }) {
+export function lessonMessage({ kind, step, mini, current, task, answer, graduated }) {
   if (!Number.isInteger(step) || !journeyPrompts[step - 1]) return null
   if (kind === 'lesson') {
     const hint = !current
@@ -44,45 +44,48 @@ export function travellerMessage({ kind, step, mini, current, task, answer, grad
       : mini
         ? 'Выполните задания и отметьте их в «Трекере» за сегодня. После всех отметок там появится кнопка «Пройти тест шага».'
         : 'Отмечайте выполненные задания в «Трекере». В конце урока нажмите «Начать тест». Для зачёта нужны два верных ответа из трёх.'
-    return { pose: 'hello', text: journeyPrompts[step - 1], hint, task }
+    return { text: journeyPrompts[step - 1], hint, task }
   }
-  if (kind === 'wrong') return { pose: 'book', text: 'Сравните свой выбор с верным ответом.', answer }
-  if (kind === 'retry') return { pose: 'book', text: 'Для зачёта нужны два верных ответа из трёх. Можно вернуться к уроку и попробовать снова.', answer }
-  if (kind === 'error') return { pose: 'hello', text: 'Сохранение не подтверждено. Проверьте связь и повторите отправку ответов.' }
+  if (kind === 'wrong') return { text: 'Сравните свой выбор с верным ответом.', answer }
+  if (kind === 'retry') return { text: 'Для зачёта нужны два верных ответа из трёх. Можно вернуться к уроку и попробовать снова.', answer }
+  if (kind === 'error') return { text: 'Сохранение не подтверждено. Проверьте связь и нажмите «Повторить сохранение».' }
   if (kind === 'saved') {
     const next = step === journeyPrompts.length
       ? 'Какую практику вы берёте с собой дальше?'
       : graduated ? 'За доступом к следующему сезону обратитесь к куратору.'
         : 'В «Уроках» можно посмотреть свой путь.'
-    return { pose: 'star', text: 'Альхамдулиллях! Шаг ' + step + ' зачтён. ' + next }
+    return { text: 'Шаг ' + step + ' зачтён. ' + next }
   }
   return null
 }
 
 // One renderer for the standalone Mini App and Expo web. Content comes from the
 // learner's actual lesson and must be treated as text, never as markup.
-export function renderTraveller(host, sprite, state) {
+export function renderLessonHelp(host, state) {
   host.replaceChildren()
-  const note = travellerMessage(state)
+  const note = lessonMessage(state)
   if (!note) return
-  if (!document.getElementById('iq-traveller-style')) {
+  if (!document.getElementById('iq-lesson-help-style')) {
     const style = document.createElement('style')
-    style.id = 'iq-traveller-style'
-    style.textContent = travellerStyles
+    style.id = 'iq-lesson-help-style'
+    style.textContent = lessonHelpStyles
     document.head.appendChild(style)
   }
   const card = document.createElement('aside')
-  card.className = 'iq-traveller'
-  card.dataset.pose = note.pose
+  card.className = 'iq-lesson-help'
   card.dataset.kind = state.kind
-  card.innerHTML = '<span aria-hidden="true"></span><div><b>Джарвас</b><p></p></div>'
-  card.firstElementChild.style.backgroundImage = 'url("' + sprite + '")'
-  const body = card.lastElementChild
-  body.querySelector('p').textContent = note.text
+  if (state.kind === 'lesson') {
+    const heading = document.createElement('b')
+    heading.textContent = 'Вопрос к уроку'
+    card.appendChild(heading)
+  }
+  const text = document.createElement('p')
+  text.textContent = note.text
+  card.appendChild(text)
   if (note.answer) {
     const answer = document.createElement('strong')
-    answer.textContent = state.kind === 'retry' ? 'Верный ответ — ' + note.answer : note.answer
-    body.appendChild(answer)
+    answer.textContent = 'Верный ответ — ' + note.answer
+    card.appendChild(answer)
   }
   if (note.hint) {
     const details = document.createElement('details')
@@ -93,27 +96,24 @@ export function renderTraveller(host, sprite, state) {
       sample.textContent = 'Первое задание · ' + note.task.replace(/\*([^*\n]+)\*/g, '$1')
       details.appendChild(sample)
     }
-    body.appendChild(details)
+    card.appendChild(details)
   } else {
     card.setAttribute('role', state.kind === 'error' ? 'alert' : 'status')
   }
   host.appendChild(card)
 }
 
-const travellerStyles = `
-.iq-traveller,.iq-traveller *{box-sizing:border-box}
-.iq-traveller{display:flex;align-items:flex-start;gap:12px;padding:14px 14px 14px 10px;margin:12px 0;
+const lessonHelpStyles = `
+.iq-lesson-help,.iq-lesson-help *{box-sizing:border-box}
+.iq-lesson-help{padding:14px;margin:12px 0;
   font:500 15px/1.42 system-ui,sans-serif;color:#133c30;text-align:left;
   background:#fcf7e9;border:1px solid #ded4b6;border-radius:18px;overflow-wrap:anywhere}
-.iq-traveller[data-kind="saved"]{background:#e8f5e9;border-color:#aed3bd}
-.iq-traveller>span{flex:none;width:clamp(54px,18vw,78px);aspect-ratio:1;background:0 50% / 300% 100% no-repeat}
-.iq-traveller[data-pose="book"]>span{background-position:50% 50%}
-.iq-traveller[data-pose="star"]>span{background-position:100% 50%}
-.iq-traveller>div{flex:1;min-width:0}
-.iq-traveller b{display:block;font-size:11px;font-weight:800;letter-spacing:1.25px;text-transform:uppercase;color:#795319}
-.iq-traveller p,.iq-traveller strong{display:block;margin:4px 0 0;white-space:pre-line}
-.iq-traveller summary{font-weight:700;font-size:14px;color:#14604a;cursor:pointer;padding:12px 0 9px;min-height:44px}
-.iq-traveller details:not([open]){margin-bottom:-8px}
-.iq-traveller details p{font-size:14px;margin:0 0 8px}
-.iq-traveller details p+p{border-top:1px solid #ded4b6;padding-top:10px;margin-bottom:0}
+.iq-lesson-help[data-kind="saved"]{background:#e8f5e9;border-color:#aed3bd}
+.iq-lesson-help[data-kind="error"]{background:#fff3ed;border-color:#deb5a0}
+.iq-lesson-help b{display:block;font-size:14px;font-weight:700;color:#795319}
+.iq-lesson-help p,.iq-lesson-help strong{display:block;margin:4px 0 0;white-space:pre-line}
+.iq-lesson-help summary{font-weight:700;font-size:14px;color:#14604a;cursor:pointer;padding:12px 0 9px;min-height:44px}
+.iq-lesson-help details:not([open]){margin-bottom:-8px}
+.iq-lesson-help details p{font-size:14px;margin:0 0 8px}
+.iq-lesson-help details p+p{border-top:1px solid #ded4b6;padding-top:10px;margin-bottom:0}
 `

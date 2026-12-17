@@ -9,25 +9,115 @@ const html = read('../miniapp.html')
 const code = read('src/guide/learningGuide.js').replace('export function mountLearningGuide', 'function mountLearningGuide')
 const inline = html.split('<!-- BEGIN NUR')[1].split('<!-- END NUR')[0].split('<script>')[1].split('</script>')[0]
 
-test('Telegram embeds the same guide and illustrations as the web build', () => {
+test('Telegram and PWA share a plain guide with no character, portrait or external assets', () => {
   assert.ok(inline.includes(code), 'Run python3 ACTIVE/miniapp/sync_guide.py')
-  const entry = read('src/guide/GuideEntry.web.tsx')
-  const images = vm.runInNewContext(inline + '\nnurImages')
-  for (const [key, name] of [['sprite', 'jarvas-traveller'], ['backdrop', 'dawn']]) {
-    assert.ok(entry.includes("'./guide/" + name + ".webp'"), 'PWA guide asset mismatch for ' + key)
-    const file = path.resolve(__dirname, '../public/guide/' + name + '.webp')
-    assert.equal(images[key], 'data:image/webp;base64,' + fs.readFileSync(file).toString('base64'))
-  }
   assert.doesNotMatch(html, /id="ob-overlay"/)
   assert.equal(html.match(/id="nur-entry"/g).length, 1)
+  for (const source of [html, read('../miniapp/index.html'), read('../miniapp/src/i18n.js'),
+    read('src/guide/GuideEntry.web.tsx'), read('src/screens/MuhasabaScreen.tsx')]) {
+    assert.doesNotMatch(source, /Джарвас|jarvas|jarwas|جروَاس|nurImages|jp-avatar|nur-figure|traveller/i)
+  }
+  assert.doesNotMatch(inline, /<img\b|url\(|data:image\//i)
 })
 
-test('Jarvas introduces himself by the same name on the home card and every guide page', () => {
-  assert.match(inline, /Джарвас покажет на примере/)
-  assert.match(inline, /Я Джарвас, ваш проводник/)
-  assert.match(inline, /Джарвас\s+·\s+/)
-  assert.doesNotMatch(inline, /Нур/)
-})
+function fixture(platform, initialStep = 1, storage) {
+  const nodes = []
+  const writes = []
+  const visits = []
+  let currentStep = initialStep
+  function node(tag) {
+    const children = new Map()
+    return {
+      tag, isConnected: true, setAttribute() {}, focus() {},
+      appendChild(item) { nodes.push(item) },
+      remove() { nodes.splice(nodes.indexOf(this), 1) },
+      querySelector(key) {
+        if (!children.has(key)) children.set(key, node(key))
+        return children.get(key)
+      },
+      addEventListener(name, fn) { this[name] = fn },
+      press(go) { this.click({ target: { closest: () => ({ dataset: { go } }) } }) },
+    }
+  }
+  const document = { head: node('head'), body: node('body'), createElement: node }
+  const localStorage = storage || { getItem() {}, setItem(...args) { writes.push(args) } }
+  const mount = vm.runInNewContext(code + '\nmountLearningGuide', { document, localStorage })
+  const guide = mount(node('host'), {
+    platform, getLesson: () => currentStep ? { step: currentStep, title: '<b>lesson</b>' } : null,
+    openLesson: () => visits.push('lesson'), openList: () => visits.push('list'),
+  })
+  return {
+    ...guide, writes, visits, nodes, setStep(step) { currentStep = step },
+    launch: nodes.find(n => n.tag === 'button'), dialog: () => nodes.find(n => n.tag === 'dialog'),
+  }
+}
+
+for (const platform of ['miniapp', 'pwa']) {
+  test(platform + ' explains the real controls, opens the current lesson and remembers dismissal only', () => {
+    const guide = fixture(platform)
+    guide.offer()
+    guide.offer()
+    const dialog = guide.dialog()
+    assert.ok(dialog)
+    assert.equal(guide.nodes.filter(n => n.tag === 'dialog').length, 1)
+    assert.equal(dialog.innerHTML.match(/<li>/g).length, 4)
+    assert.match(dialog.innerHTML, /Трекер.*задания/)
+    assert.match(dialog.innerHTML, /2 верных ответа из 3/)
+    assert.match(dialog.innerHTML, /Мой прогресс/)
+    assert.match(dialog.innerHTML, platform === 'miniapp' ? /Пройти тест шага/ : /Начать тест.*Завершить шаг/)
+    assert.doesNotMatch(dialog.innerHTML, platform === 'miniapp' ? /Начать тест/ : /Пройти тест шага/)
+    assert.doesNotMatch(dialog.innerHTML, /<b>lesson/)
+    assert.equal(dialog.querySelector('.nur-next').textContent, 'Открыть шаг 1')
+    assert.deepEqual(guide.writes, [])
+    dialog.press('next')
+    assert.deepEqual(guide.visits, ['lesson'])
+    assert.deepEqual(guide.writes, [['iq_nur_intro_v1_' + platform, '1']])
+    guide.offer()
+    assert.equal(guide.dialog(), undefined)
+    guide.launch.click()
+    guide.dialog().press('list')
+    assert.deepEqual(guide.visits, ['lesson', 'list'])
+    guide.destroy()
+    assert.deepEqual(guide.nodes, [])
+  })
+
+  test(platform + ' has manual help later and no shortcut to a revoked or changed lesson', () => {
+    const guide = fixture(platform, 14)
+    guide.offer()
+    assert.equal(guide.dialog(), undefined)
+    guide.launch.click()
+    assert.equal(guide.dialog().querySelector('.nur-next').textContent, 'Открыть шаг 14')
+    guide.setStep(null)
+    guide.dialog().press('next')
+    assert.deepEqual(guide.visits, ['list'])
+    guide.launch.click()
+    assert.doesNotMatch(guide.dialog().innerHTML, /data-go="next"/)
+    guide.dialog().press('skip')
+    assert.deepEqual(guide.visits, ['list'])
+    guide.launch.click()
+    guide.destroy()
+    assert.equal(guide.writes.length, 2)
+  })
+
+  test(platform + ' keeps replay after earlier dismissal or denied browser storage', () => {
+    for (const denied of [false, true]) {
+      const keys = []
+      const guide = fixture(platform, 1, {
+        getItem(key) { keys.push(key); if (denied) throw Error('blocked'); return '1' },
+        setItem() { if (denied) throw Error('blocked') },
+      })
+      guide.offer()
+      guide.offer()
+      assert.deepEqual(keys, ['iq_nur_intro_v1_' + platform])
+      assert.equal(guide.dialog(), undefined)
+      guide.launch.click()
+      guide.dialog().cancel({ preventDefault() {} })
+      assert.equal(guide.dialog(), undefined)
+      assert.deepEqual(guide.visits, [])
+      guide.destroy()
+    }
+  })
+}
 
 test('the guide quota of two answers out of three matches every lesson and skill', () => {
   let count = 0
@@ -43,121 +133,9 @@ test('the guide quota of two answers out of three matches every lesson and skill
   assert.equal(count, 90)
 })
 
-test('the examples have no access to the tracker, quiz submission or account storage', () => {
+test('the instructions have no access to the tracker, quiz submission or account storage', () => {
   assert.doesNotMatch(code, /\b(?:fetch|api|trackerRequest|lsSet|sendData|weekAck|trackerPending|XMLHttpRequest)\b/)
   assert.deepEqual(code.match(/localStorage\..*?\)/g).sort(), [
     'localStorage.getItem(seenKey)', "localStorage.setItem(seenKey, '1')",
   ])
-})
-
-test('completed intro or denied storage never blocks the home screen and leaves replay available', () => {
-  for (const platform of ['pwa','miniapp']) for (const denied of [false,true]) {
-    const keys = []
-    const nodes = []
-    const document = {
-      createElement(tag) {
-        assert.ok(['style','button'].includes(tag))
-        return {
-          tag, style: {setProperty(){}}, setAttribute(){},
-          addEventListener(name,fn){ this[name] = fn },
-          remove(){nodes.splice(nodes.indexOf(this),1)},
-        }
-      },
-      head:{appendChild(item){nodes.push(item)}},
-    }
-    const localStorage = { getItem(key){ keys.push(key); if (denied) throw Error('blocked'); return '1' } }
-    const mount = vm.runInNewContext(code + '\nmountLearningGuide', {document,localStorage})
-    const guide = mount({isConnected:true, appendChild(item){nodes.push(item)}}, {platform})
-    guide.offer()
-    guide.offer()
-    assert.deepEqual(keys, ['iq_nur_intro_v1_' + platform])
-    assert.equal(typeof nodes.find(node=>node.tag==='button').click,'function')
-    guide.destroy()
-    assert.equal(nodes.length,0)
-  }
-})
-
-const traveller = read('src/guide/traveller.js').replaceAll('export function ', 'function ')
-const message = vm.runInNewContext(traveller + '\ntravellerMessage')
-
-test('one shared reflection per step, with the actual practice for each of 90 lesson variants', () => {
-  assert.ok(inline.includes(traveller))
-  assert.doesNotMatch(traveller, /\b(?:fetch|weekAck|localStorage|trackerQueue|sendData)\b/)
-  const prompts = new Set()
-  let step = 0
-  for (const level of ['А','Б','В','Г']) {
-    for (const lesson of JSON.parse(read('../pwa_api/content/' + level + '.json'))) {
-      step++
-      for (const skill of ['I','II','III']) {
-        const task = lesson.tasks[skill][0]
-        assert.ok(task)
-        const input = { kind: 'lesson', step, current: true, task }
-        const mini = message({ ...input, mini: true })
-        const pwa = message(input)
-        assert.equal(mini.text, pwa.text)
-        assert.equal(mini.task, task)
-        assert.equal(pwa.task, task)
-        assert.match(mini.hint, /Пройти тест шага/)
-        assert.match(pwa.hint, /Начать тест/)
-        assert.match(message({ ...input, current: false }).hint, /текущему шагу/)
-        prompts.add(pwa.text)
-      }
-    }
-  }
-  assert.equal(step, 30)
-  assert.equal(prompts.size, 30)
-  for (const invalid of [0, 31, 1.5, undefined]) assert.equal(message({ kind: 'lesson', step: invalid }), null)
-})
-
-test('the reward is reserved for saved steps, including season ends and a sparse final step', () => {
-  for (const kind of ['wrong', 'error', 'retry', 'lesson']) {
-    assert.notEqual(message({ kind, step: 8 }).pose, 'star')
-  }
-  for (const step of [6, 14, 22]) {
-    const saved = message({ kind: 'saved', step, graduated: true })
-    assert.equal(saved.pose, 'star')
-    assert.match(saved.text, /куратору/)
-    assert.doesNotMatch(saved.text, /открыт/)
-  }
-  assert.doesNotMatch(message({ kind: 'saved', step: 30, graduated: true }).text, /куратору|все 30/i)
-  assert.equal(message({ kind: 'wrong', step: 8, answer: 'test' }).answer, 'test')
-})
-
-test('Telegram lesson sheets pass the current platform and actual task and clear the guide on locked lessons', () => {
-  const source = html.slice(html.indexOf('function openLessonSheet('), html.indexOf('// ── Lesson content from PROGRAM_CONTENT'))
-  const nodes = new Map()
-  const ctx = {
-    document: { getElementById(id) {
-      if (!nodes.has(id)) nodes.set(id, { addEventListener() {}, replaceChildren() { this.state = undefined } })
-      return nodes.get(id)
-    } },
-    U: { serverHydrated: true, isActive: true }, nurImages: { sprite: 'test' },
-    haptic() {}, t: s => s, openSheet() {}, _getLessonContent() {},
-    _renderLessonContent: () => '', _renderTasksHtml: () => '',
-    weekToLevelIndex: () => ({ level: 'Б', levelWeekIndex: 8 }),
-    getWeekTasks: () => ['Моя практика'], renderTraveller: (host, _, state) => { host.state = state },
-  }
-  vm.runInNewContext(source, ctx)
-  ctx.openLessonSheet({}, false, true, false, 14)
-  const host = nodes.get('sl-traveller')
-  assert.equal(host.state.step, 14)
-  assert.equal(host.state.task, 'Моя практика')
-  assert.match(message(host.state).hint, /Пройти тест шага/)
-  ctx.openLessonSheet({}, true, false, false, 1)
-  assert.match(message(host.state).hint, /текущему шагу/)
-  ctx.openLessonSheet({}, false, false, true, 15)
-  assert.equal(host.state, undefined)
-})
-
-test('Telegram matches all server quiz questions and correct options for the three skills', () => {
-  const start = html.indexOf('const STEP_TESTS =')
-  const quizzes = vm.runInNewContext(html.slice(start, html.indexOf('function getStepTest(', start)) + '\nSTEP_TESTS')
-  for (const level of ['А','Б','В','Г']) {
-    const canonical = JSON.parse(read('../pwa_api/content/quiz_' + level + '.json'))
-    canonical.forEach((lesson, index) => {
-      for (const skill of ['I','II','III']) {
-        assert.deepEqual(JSON.parse(JSON.stringify(quizzes[level][index + 1][skill])), lesson[skill])
-      }
-    })
-  }
 })

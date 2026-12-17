@@ -125,7 +125,7 @@ export function showJourney(container, data, topics) {
   const root = document.createElement('div')
   root.className = 'jm'
   root.innerHTML = `<div class="jm-hero"><div><small>Пройдено ${progress.stages.filter(s => s.count === s.steps.length).length} из 4 этапов</small>
-    <h2 id="jp-heading" tabindex="-1">Мой прогресс</h2></div><span class="jp-avatar ${progress.passed.size === 30 ? 'jp-star' : ''}" aria-hidden="true"></span></div>
+    <h2 id="jp-heading" tabindex="-1">Мой прогресс</h2></div></div>
     <div class="jm-nav">${['Путь','Неделя','Баланс'].map((label, i) =>
       `<button type="button" data-view="${i}">${label}</button>`).join('')}</div><div class="jm-pane"></div>`
   const pane = root.querySelector('.jm-pane')
@@ -159,14 +159,9 @@ export function showJourney(container, data, topics) {
 }
 
 export const journeyStyles = `
-.iq-practice .jm-home{display:grid;width:100%;grid-template-columns:1fr auto auto;align-items:center;gap:9px;padding:12px 16px 15px;background:#103e31;color:white;border:0;border-radius:0;text-align:left;font-size:15px}
-.jm-home span:nth-child(2){font-size:13px;color:#f7de9b;font-weight:500}
-.jm-strip,.jm-gauge{display:block;position:relative;height:8px;border-radius:10px;background:#ffffff30;grid-column:1/-1}
-.jm-strip i,.jm-gauge i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,#cba454,#ffe8aa)}
 .jm-hero,.jm-summary,.jm-stage>div:first-child,.jm-sphere>div:first-child,.jm-legend,.jm-comp{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.jm-hero{padding:0 8px 0 20px;background:linear-gradient(90deg,#fff9ec 2%,#fff9ecd6 42%,#fff9ec00 95%),var(--jp-sky) center 60%/cover}
+.jm-hero{padding:16px 20px;background:#f4f6eb}
 .jm-hero h2{font:600 clamp(24px,7vw,32px)/1.13 Georgia,serif;color:#123e32;margin:4px 0 0;outline:none}
-.jm-hero .jp-avatar{width:clamp(80px,24vw,108px)}
 .jm-nav,.jm-lifetime{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .jm-nav{margin:12px 16px 0;padding:3px;border-radius:15px;background:#edf2e8}
 .iq-practice .jm-nav button{font-size:14px;border:0;background:none;padding:6px}
@@ -211,11 +206,10 @@ export const journeyStyles = `
 .jm-table>div:first-child,.jm-table b:nth-child(2){font-size:13px;color:#576959;font-weight:500}
 .jm-sphere{margin:14px 0}
 .jm-sphere b{display:inline-block;background:#f7f0dc;color:#715014;border-radius:7px;text-align:center;min-width:32px;padding:1px 4px;margin-left:3px}
-.jm-gauge{height:10px;background:#e7ede3;margin:6px 2px 0 0}
-.jm-gauge i{background:linear-gradient(90deg,#12513c,#338663)}
+.jm-gauge{display:block;position:relative;border-radius:10px;height:10px;background:#e7ede3;margin:6px 2px 0 0}
+.jm-gauge i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,#12513c,#338663)}
 .jm-gauge em{position:absolute;top:-3px;height:16px;width:4px;border-radius:2px;background:#cc9a39;box-shadow:0 0 0 1px white;transform:translateX(-50%)}
 @media(max-width:365px){
- .iq-practice .jm-home{gap:6px;padding:12px;font-size:14px}.jm-home span:nth-child(2){font-size:12px}
  .jm-hero{padding-left:12px}.jm-hero small{font-size:10px;letter-spacing:.5px}
  .jm-nav{margin:10px 10px 0}.jm-pane{padding:10px 11px 16px;font-size:13px}
  .jm-summary{padding:10px}.jm-summary strong{font-size:16px}.jm-summary span,.jm-summary p{font-size:12px}

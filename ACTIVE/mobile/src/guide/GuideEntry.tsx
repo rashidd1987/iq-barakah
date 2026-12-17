@@ -1,7 +1,7 @@
 import type { Lesson } from './learningGuide'
-import type { TravellerProps } from './traveller'
+import type { LessonHelpProps } from './lessonHelp'
 
-export function Traveller(_props: TravellerProps) { return null }
+export function LessonHelp(_props: LessonHelpProps) { return null }
 
 export interface PracticeProps {
   step: number

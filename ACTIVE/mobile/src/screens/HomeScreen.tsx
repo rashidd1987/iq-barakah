@@ -9,13 +9,12 @@ import ScreenHeader from '../components/ScreenHeader'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
 import { reminderForDate } from '../data/reminders'
-import { LEVEL_ICONS, LEVEL_LABELS, TOTAL_STEPS, WEEKS, globalWeekIndex } from '../data/weeks'
+import { LEVEL_LABELS, TOTAL_STEPS, WEEKS } from '../data/weeks'
 import { HomeStackParamList, RootTabParamList } from '../navigation/types'
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
 import { lessonRoute, listRoute } from '../navigation/lessons'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
-import { computeDeeds, computeStreak, computeXP } from '../utils/stats'
 
 const SHIP_URL = 'https://rashidd1987.github.io/iq-barakah/ship_barakat_business.html'
 
@@ -43,7 +42,7 @@ interface TrackerPreviewItem {
 }
 
 const EXTRA_LINKS = [
-  { id: 'feed', icon: '✦', title: 'Лента побед', sub: 'Прогресс джамаата' },
+  { id: 'feed', icon: '◎', title: 'Участники', sub: 'Новые зачёты в группе' },
   { id: 'wheel', icon: '◉', title: 'Баланс', sub: 'Восемь сфер жизни' },
   { id: 'muhasaba', icon: '✎', title: 'Вечерний отчёт (Мухасаба)', sub: 'Три вопроса вечером' },
   { id: 'ship', icon: '⚓', title: 'Корабль', sub: 'Диагностика 15 отсеков' },
@@ -79,7 +78,6 @@ export default function HomeScreen({ navigation }: Props) {
   const [todayHabits, setTodayHabits] = useState<HabitBuckets>({})
   const [lessonTitle, setLessonTitle] = useState<string | null>(null)
   const [lessonTasksDone, setLessonTasksDone] = useState(false)
-  const [stats, setStats] = useState({ streak: 0, deeds: 0, xp: 0 })
   const [cohortCount, setCohortCount] = useState<number | null>(null)
 
   const loadGeneration = useRef(0)
@@ -88,7 +86,7 @@ export default function HomeScreen({ navigation }: Props) {
     setLoading(true)
     try {
       if (!snapshot) return
-      const { participant, completedSteps } = snapshot
+      const { participant } = snapshot
       const skill = (['I', 'II', 'III'].includes(participant.vakt_level ?? '') ? participant.vakt_level : 'I') as 'I' | 'II' | 'III'
       const records = await api.tracker(30)
       if (request !== loadGeneration.current) return
@@ -97,9 +95,6 @@ export default function HomeScreen({ navigation }: Props) {
       const habits = (todayRecord?.habits ?? {}) as HabitBuckets
       setTodayHabits(habits)
 
-      const streak = computeStreak(records)
-      const deeds = computeDeeds(records)
-      setStats({ streak, deeds, xp: computeXP(streak, completedSteps, deeds) })
       setError(false)
 
       api
@@ -141,7 +136,7 @@ export default function HomeScreen({ navigation }: Props) {
   const weekData = WEEKS[currentWeek - 1]
   const previousWeek = currentWeek > 1 ? WEEKS[currentWeek - 2] : null
   const nextWeek = currentWeek < TOTAL_STEPS ? WEEKS[currentWeek] : null
-  const progressPct = Math.round(currentWeek / TOTAL_STEPS * 100)
+  const { completedSteps, progressPct } = snapshot
   const reminder = reminderForDate(now)
 
   const trackerItems: TrackerPreviewItem[] = [
@@ -178,22 +173,32 @@ export default function HomeScreen({ navigation }: Props) {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={loading || program.loading} onRefresh={() => { void program.refresh(); void load() }} tintColor={colors.gold} />}
     >
-      <ScreenHeader badge="Главная" title="Ассаляму алейкум" subtitle={greeting(now.getHours())}>
-        <View style={styles.headerStats}>
-          <View style={styles.headerStat}>
-            <Text style={styles.headerStatIcon}>◆</Text>
-            <Text style={styles.headerStatValue}>{stats.streak}</Text>
-            <Text style={styles.headerStatLabel}>дней</Text>
-          </View>
-          <View style={styles.headerStat}>
-            <Text style={styles.headerStatIcon}>✦</Text>
-            <Text style={styles.headerStatValue}>{stats.xp}</Text>
-            <Text style={styles.headerStatLabel}>баллов</Text>
-          </View>
-        </View>
-      </ScreenHeader>
+      <ScreenHeader badge="Главная" title="Ассаляму алейкум" subtitle={greeting(now.getHours())} />
 
       <View style={styles.body}>
+        <View style={styles.lessonCard}>
+          <View style={styles.lessonEyebrowRow}>
+            <Text style={styles.lessonEyebrow}>Шаг {currentWeek} из {TOTAL_STEPS}</Text>
+            <Text style={styles.lessonDuration}>
+              {position && `${LEVEL_LABELS[position.level] ?? position.level} · Уровень ${position.skill}`}
+            </Text>
+          </View>
+          <Text style={styles.lessonTitle}>{(lessonTitle || weekData?.title || 'Текущий урок').replace(/^Шаг\s+\d+\s*[—–:.-]?\s*/i, '')}</Text>
+          <View style={styles.lessonProgressMeta}>
+            <Text style={styles.lessonProgressValue}>Зачтено {completedSteps} из {TOTAL_STEPS}</Text>
+            <Text style={styles.lessonProgressPercent}>{progressPct}%</Text>
+          </View>
+          <View accessibilityRole="progressbar" accessibilityLabel="Зачтённые шаги"
+            accessibilityValue={{ min: 0, now: completedSteps, max: TOTAL_STEPS }} style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+          </View>
+          <Pressable accessibilityRole="button" style={styles.continueButton} onPress={openLesson}>
+            <Text style={styles.continueButtonText}>{snapshot.participant.is_active ? 'Продолжить' : 'Просмотреть урок'}</Text>
+          </Pressable>
+        </View>
+
+        {position && weekData && <PracticeEntry step={currentWeek} skill={position.skill} completed={completedSteps} />}
+
         <GuideEntry
           lesson={position && weekData && snapshot.participant.is_active
             ? { step: currentWeek, title: weekData.title } : null}
@@ -201,33 +206,9 @@ export default function HomeScreen({ navigation }: Props) {
           openLesson={openLesson}
           openList={() => tabs?.navigate('Lessons', listRoute())}
         />
-        <View style={styles.lessonCard}>
-          <View style={styles.lessonEyebrowRow}>
-            <Text style={styles.lessonEyebrow}>
-              {position ? `Программа: ${LEVEL_ICONS[position.level] ?? '◆'} ${LEVEL_LABELS[position.level] ?? position.level}` : 'IQ BARAKAH'}
-            </Text>
-            <Text style={styles.lessonDuration}>
-              {position ? `Уровень диагностики: ${position.skill}` : '5 минут'}
-            </Text>
-          </View>
-          <Text style={styles.lessonTitle}>Шаг {currentWeek} · {(lessonTitle || weekData?.title || 'Текущий урок').replace(/^Шаг\s+\d+\s*[—–:.-]?\s*/i, '')}</Text>
-          <Text style={styles.lessonSubtitle}>{position ? LEVEL_LABELS[position.level] : 'Продолжите свой путь'}</Text>
-          <View style={styles.lessonProgressMeta}>
-            <Text style={styles.lessonProgressValue}>Текущий шаг: {currentWeek} из {TOTAL_STEPS}</Text>
-            <Text style={styles.lessonProgressPercent}>{progressPct}%</Text>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
-          </View>
-          <Pressable accessibilityRole="button" style={styles.continueButton} onPress={openLesson}>
-            <Text style={styles.continueButtonText}>Продолжить</Text>
-          </Pressable>
-        </View>
-
-        {position && weekData && <PracticeEntry step={currentWeek} skill={position.skill} completed={snapshot.completedSteps} />}
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Трекер на сегодня</Text>
+          <Text style={styles.sectionTitle}>Трекер дня</Text>
           <Pressable onPress={() => navigation.getParent<any>()?.navigate('Tracker')} hitSlop={8}>
             <Text style={styles.sectionLink}>Все привычки ›</Text>
           </Pressable>
@@ -312,53 +293,35 @@ const createStyles = (colors: ThemeColors) => {
     container: { flex: 1, backgroundColor: colors.bg },
     content: { paddingBottom: 32 },
     body: { paddingHorizontal: 16, paddingTop: 16 },
-    headerStats: { flexDirection: 'row', gap: 10, marginTop: 18 },
-    headerStat: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: 999,
-      backgroundColor: 'rgba(255,255,255,0.11)',
-      borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.18)',
-    },
-    headerStatIcon: { color: colors.gold2, fontSize: 12 },
-    headerStatValue: { color: colors.onPrimary, fontSize: 14, fontWeight: '800' },
-    headerStatLabel: { color: 'rgba(255,255,255,0.72)', fontSize: 12 },
     lessonCard: {
       backgroundColor: colors.card,
       borderRadius: 22,
       borderWidth: 1,
       borderColor: colors.border,
-      padding: 20,
+      padding: 18,
       ...shadow.card,
     },
-    lessonEyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-    lessonEyebrow: { flex: 1, color: colors.gold, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-    lessonDuration: { flexShrink: 1, color: colors.muted, fontSize: 12, textAlign: 'right' },
-    lessonTitle: { color: colors.text, fontSize: 23, fontWeight: '800', lineHeight: 29, marginTop: 18 },
-    lessonSubtitle: { color: colors.sub, fontSize: 13, lineHeight: 19, marginTop: 6 },
-    lessonProgressMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, marginBottom: 8 },
-    lessonProgressValue: { color: colors.gold, fontSize: 14, fontWeight: '800' },
-    lessonProgressPercent: { color: colors.muted, fontSize: 12 },
+    lessonEyebrowRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+    lessonEyebrow: { color: colors.sub, fontSize: 13, fontWeight: '700' },
+    lessonDuration: { flexShrink: 1, color: colors.sub, fontSize: 12 },
+    lessonTitle: { color: colors.text, fontSize: 24, fontWeight: '700', lineHeight: 29, marginTop: 9 },
+    lessonProgressMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginBottom: 7 },
+    lessonProgressValue: { color: colors.text, fontSize: 14, fontWeight: '600' },
+    lessonProgressPercent: { color: colors.sub, fontSize: 14 },
     progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.gsoft },
     progressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.gold },
     continueButton: {
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: 52,
-      marginTop: 20,
+      minHeight: 48,
+      marginTop: 16,
       borderRadius: radius.button,
       backgroundColor: colors.g2,
-      borderWidth: 1,
-      borderColor: colors.gold,
     },
     continueButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '800' },
-    sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 10 },
+    sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 10 },
     sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '800' },
-    sectionLink: { color: colors.gold, fontSize: 13, fontWeight: '700' },
+    sectionLink: { color: colors.sub, fontSize: 13, fontWeight: '700' },
     trackerCard: {
       backgroundColor: colors.card,
       borderRadius: radius.card,
