@@ -7,8 +7,10 @@ const vm = require('node:vm')
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
 const guide = file => read('src/guide/' + file)
 const prompts = guide('practicePrompts.js').replace('export const ', 'const ')
-const journey = guide('journey.js').replaceAll('export function ', 'function ').replace('export const ', 'const ')
+const rewards = guide('rewards.js').replaceAll('export function ', 'function ').replace('export const ', 'const ')
+const journey = guide('journey.js').replace("import { renderRewards, travellerRank } from './rewards.js'", '').replaceAll('export function ', 'function ').replace('export const ', 'const ')
 const renderer = guide('practice.js')
+  .replace("import { rankNotice, rewardStyles, travellerRank } from './rewards.js'", '')
   .replace("import { showJourney, journeyStyles } from './journey.js'", '')
   .replace("import { practicePrompts } from './practicePrompts.js'", '')
   .replaceAll('export function ', 'function ')
@@ -22,6 +24,8 @@ test('both clients use the same practice renderer and private endpoint', () => {
   assert.ok(inline.includes(prompts))
   assert.ok(inline.includes(renderer))
   assert.ok(inline.includes(journey))
+  assert.ok(inline.includes(rewards))
+  assert.doesNotMatch(rewards, /localStorage|fetch\(|\.post\(|trackerRequest|week-ack/)
   assert.doesNotMatch(journey, /localStorage|fetch\(|\.post\(|trackerRequest|week-ack/)
   assert.doesNotMatch(renderer, /localStorage|fetch\(|week-ack|trackerRequest|innerHTML\s*=\s*draft/)
   const web = guide('GuideEntry.web.tsx').split('export function PracticeEntry')[1].split('export function Traveller')[0]
@@ -123,4 +127,41 @@ test('balance preserves missing ratings on either observation', () => {
   assert.deepEqual({...rows[1]}, {key: 'Намаз', score: 10, before: 1})
   assert.deepEqual({...rows[2]}, {key: 'Семья', score: null, before: 5})
   assert.equal(rows[7].before, null)
+})
+
+const { travellerRank, rankNotice } = vm.runInNewContext(inline + '\n;({travellerRank, rankNotice})')
+test('the traveller levels up on distinct days with retained results, independently of course credits', () => {
+  for (const [days, level, remaining] of [[0,1,1],[1,2,2],[2,2,1],[3,3,4],[6,3,1],[7,4,7],
+    [13,4,1],[14,5,16],[29,5,1],[30,6,0],[150,6,0]]) {
+    const rank = travellerRank(Object.freeze({ days, steps: 30 }))
+    assert.equal(rank.level, level)
+    assert.equal(rank.remaining, remaining)
+    assert.ok(rank.percent >= 0 && rank.percent <= 100)
+    assert.equal(Boolean(rank.next), level < 6)
+  }
+  for (const days of [-1, 1.5, '3', undefined]) assert.equal(travellerRank({ days }), null)
+  assert.equal(travellerRank(null), null)
+})
+test('only a confirmed new day reaching a milestone announces a reward', () => {
+  for (const n of [1,3,7,14,30]) {
+    assert.match(rankNotice({days:n-1},{days:n},'done'), /data-unlocked/)
+    assert.equal(rankNotice({days:n},{days:n},'done'), '')
+    assert.equal(rankNotice({days:n-1},{days:n},'stuck'), '')
+    assert.equal(rankNotice({days:n-1},{days:n},'continuing'), '')
+  }
+  assert.equal(rankNotice({days:1},{days:2},'done'), '')
+  assert.equal(rankNotice({days:0},{days:7},'done'), '')
+  assert.equal(rankNotice(undefined,{days:1},'done'), '')
+})
+
+test('life results compare only real outcomes on two distinct dates, even after a step change', () => {
+  const { personalResults } = vm.runInNewContext(inline + '\n;({personalResults})')
+  const result = (date, answer, step) => Object.freeze({date, answer, status:'done', step})
+  const latest = result('2026-12-17', '<text>', 9)
+  const first = result('2026-12-12', 'Результат', 7)
+  const rows = Object.freeze([entry('2026-12-17'), latest, result('2026-12-17', 'Второй шаг', 8),
+    result('2026-12-16', 'Запись', 8), first, result('2026-12-11', '  ', 6)])
+  assert.deepEqual([...personalResults(rows)], [first, latest])
+  assert.deepEqual([...personalResults(rows.slice(0,3))], [latest])
+  assert.equal(personalResults([entry('2026-12-17')]).length, 0)
 })

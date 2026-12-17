@@ -1,5 +1,7 @@
 // These views read one authenticated server snapshot. Selecting a node or a
 // chart changes only the local view, never the learner's position or marks.
+import { renderRewards, travellerRank } from './rewards.js'
+
 const mapStages = [
   ['Старт', 1, 6], ['Сезон 1', 7, 14], ['Сезон 2', 15, 22], ['Сезон 3', 23, 30],
 ]
@@ -41,6 +43,7 @@ export function mapBalance(wheel) {
 }
 
 function routeView(data) {
+  const rank = travellerRank(data.growth)
   const { passed, stages, percent } = mapProgress(data)
   const stageRows = stages.map(({ title, count, steps }) => {
     const complete = count === steps.length
@@ -56,6 +59,9 @@ function routeView(data) {
     <div class="jm-summary"><div class="jm-medal" style="--arc:${percent}%"><b>${percent}%</b></div>
     <div><strong>Зачтено ${passed.size} из 30</strong><p>${passed.size === 30 ? 'Весь путь пройден' :
       (data.active ? 'Текущий шаг ' : 'Позиция в программе · ') + data.step} · Уровень ${data.skill}</p></div></div>
+    ${rank ? `<button type="button" class="jr-link" data-rewards>
+      <span>Джарвас · ур. ${rank.level}</span><small>Награды ${rank.level - 1} из 5 →</small>
+    </button>` : ''}
     <div class="jm-legend"><span>Зачтено</span>${data.active ? '<span>Текущий</span>' : ''}<span>Без зачёта</span></div>
     ${stageRows}
     <div class="jm-detail" role="status"></div>
@@ -117,7 +123,7 @@ function balanceView(data) {
 
 // This view has no persistence or navigation callbacks. Its inputs are validated
 // numbers, fixed labels and lesson titles from the bundled curriculum.
-export function showJourney(container, data, topics) {
+export function showJourney(container, data, topics, rewards = false) {
   if (!Number.isInteger(data.step) || !topics[data.step - 1] || !['I', 'II', 'III'].includes(data.skill)
       || !Array.isArray(data.days) || data.days.length !== 14 || !Array.isArray(data.completed)
       || !Array.isArray(data.wheel)) throw new Error('Incomplete journey')
@@ -126,7 +132,7 @@ export function showJourney(container, data, topics) {
   root.className = 'jm'
   root.innerHTML = `<div class="jm-hero"><div><small>Пройдено ${progress.stages.filter(s => s.count === s.steps.length).length} из 4 этапов</small>
     <h2 id="jp-heading" tabindex="-1">Мой прогресс</h2></div><span class="jp-avatar ${progress.passed.size === 30 ? 'jp-star' : ''}" aria-hidden="true"></span></div>
-    <div class="jm-nav">${['Путь','Неделя','Баланс'].map((label, i) =>
+    <div class="jm-nav">${['Путь','Неделя','Баланс','Награды'].map((label, i) =>
       `<button type="button" data-view="${i}">${label}</button>`).join('')}</div><div class="jm-pane"></div>`
   const pane = root.querySelector('.jm-pane')
   const select = n => {
@@ -136,13 +142,19 @@ export function showJourney(container, data, topics) {
   }
   const tab = index => {
     root.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.view === index)))
-    pane.innerHTML = index === 0 ? routeView(data) : index === 1 ? activityView(data, 'all') : balanceView(data)
+    root.querySelector('.jm-hero').classList.toggle('jr-open', index === 3)
+    if (index === 3) renderRewards(pane, data)
+    else pane.innerHTML = index === 0 ? routeView(data) : index === 1 ? activityView(data, 'all') : balanceView(data)
     if (!index) select(data.step)
     container.scrollTop = 0
   }
   root.addEventListener('click', e => {
     const btn = e.target.closest('button')
     if (btn?.hasAttribute('data-view')) tab(+btn.dataset.view)
+    if (btn?.hasAttribute('data-rewards')) {
+      tab(3)
+      root.querySelector('[data-view="3"]').focus({ preventScroll: true })
+    }
     if (btn?.hasAttribute('data-node')) {
       select(+btn.dataset.node)
       pane.querySelector('.jm-detail').scrollIntoView({ block: 'nearest' })
@@ -154,8 +166,8 @@ export function showJourney(container, data, topics) {
     pane.querySelector('select').focus({ preventScroll: true })
   })
   container.replaceChildren(root)
-  tab(0)
-  root.querySelector('h2').focus({ preventScroll: true })
+  tab(rewards ? 3 : 0)
+  root.querySelector(rewards ? '[data-view="3"]' : 'h2').focus({ preventScroll: true })
 }
 
 export const journeyStyles = `
@@ -167,9 +179,9 @@ export const journeyStyles = `
 .jm-hero{padding:0 8px 0 20px;background:linear-gradient(90deg,#fff9ec 2%,#fff9ecd6 42%,#fff9ec00 95%),var(--jp-sky) center 60%/cover}
 .jm-hero h2{font:600 clamp(24px,7vw,32px)/1.13 Georgia,serif;color:#123e32;margin:4px 0 0;outline:none}
 .jm-hero .jp-avatar{width:clamp(80px,24vw,108px)}
-.jm-nav,.jm-lifetime{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.jm-nav{margin:12px 16px 0;padding:3px;border-radius:15px;background:#edf2e8}
-.iq-practice .jm-nav button{font-size:14px;border:0;background:none;padding:6px}
+.jm-lifetime{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.jm-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 12px 0;gap:1px;padding:3px;border-radius:15px;background:#edf2e8}
+.iq-practice .jm-nav button{font-size:clamp(12px,3.5vw,14px);border:0;background:none;padding:4px 0}
 .iq-practice .jm-nav button[aria-pressed=true]{background:#13503c;color:white;box-shadow:0 2px 4px #132f2224}
 .jm-pane{padding:12px 17px 21px;font-size:14px;font-variant-numeric:tabular-nums}
 .jm h3{font-size:18px;margin:6px 0}
@@ -217,7 +229,7 @@ export const journeyStyles = `
 @media(max-width:365px){
  .iq-practice .jm-home{gap:6px;padding:12px;font-size:14px}.jm-home span:nth-child(2){font-size:12px}
  .jm-hero{padding-left:12px}.jm-hero small{font-size:10px;letter-spacing:.5px}
- .jm-nav{margin:10px 10px 0}.jm-pane{padding:10px 11px 16px;font-size:13px}
+ .jm-nav{margin:8px 7px 0}.jm-pane{padding:10px 11px 16px;font-size:13px}
  .jm-summary{padding:10px}.jm-summary strong{font-size:16px}.jm-summary span,.jm-summary p{font-size:12px}
  .jm-legend{font-size:11px}.jm-plot,.jm-bars b{font-size:10px}.jm-table>div{grid-template-columns:1fr 15% 22%}
 }
