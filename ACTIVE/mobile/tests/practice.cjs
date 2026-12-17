@@ -24,7 +24,7 @@ test('both clients use the same practice renderer and private endpoint', () => {
   assert.ok(inline.includes(journey))
   assert.doesNotMatch(journey, /localStorage|fetch\(|\.post\(|trackerRequest|week-ack/)
   assert.doesNotMatch(renderer, /localStorage|fetch\(|week-ack|trackerRequest|innerHTML\s*=\s*draft/)
-  const web = guide('GuideEntry.web.tsx').split('export function PracticeEntry')[1].split('export function Traveller')[0]
+  const web = guide('GuideEntry.web.tsx').split('export function PracticeEntry')[1].split('export function LessonHelp')[0]
   const mini = html.split('function syncPracticeHome()')[1].split('function initHome()')[0]
   for (const host of [web, mini]) {
     assert.match(host, /mountPractice\(/)

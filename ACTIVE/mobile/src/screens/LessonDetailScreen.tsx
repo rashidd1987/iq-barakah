@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
-import { Traveller } from '../guide/GuideEntry'
+import { LessonHelp } from '../guide/GuideEntry'
 import ErrorState from '../components/ErrorState'
 import { useTheme } from '../context/ThemeContext'
 import { TOTAL_STEPS } from '../data/weeks'
@@ -171,7 +171,7 @@ function LessonBody({ route, navigation }: Props) {
     const actionLabel = !lastQuestion ? 'Следующий вопрос'
       : !canFinish ? 'Повторить тест'
       : finishError ? 'Повторить сохранение' : 'Завершить шаг'
-    const showCompanion = Platform.OS === 'web' && (!answerCorrect || (lastQuestion && !canFinish))
+    const showLessonHelp = Platform.OS === 'web' && (!answerCorrect || (lastQuestion && !canFinish))
     const quizProgress = ((quizIndex + (answered ? 1 : 0)) / questions.length) * 100
 
     return (
@@ -214,16 +214,16 @@ function LessonBody({ route, navigation }: Props) {
         </View>
 
         {finishError && (Platform.OS === 'web' && canFinish
-          ? <Traveller kind="error" step={globalWeek} />
+          ? <LessonHelp kind="error" step={globalWeek} />
           : <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>)}
-        {answered && showCompanion && !finishError && (
+        {answered && showLessonHelp && !finishError && (
           <View>
-            <Traveller kind={lastQuestion && !canFinish ? 'retry' : 'wrong'} step={globalWeek}
+            <LessonHelp kind={lastQuestion && !canFinish ? 'retry' : 'wrong'} step={globalWeek}
               answer={answerCorrect ? undefined : question.opts[question.correct]} />
             <Text style={styles.scoreText}>Правильных ответов: {correctCount} из {quizIndex + 1}</Text>
           </View>
         )}
-        {answered && !showCompanion && !finishError && (
+        {answered && !showLessonHelp && !finishError && (
           <View style={[styles.feedbackCard, answerCorrect ? styles.feedbackCorrect : styles.feedbackWrong]}>
             <Text style={[styles.feedbackTitle, !answerCorrect && styles.feedbackTitleWrong]}>{answerCorrect ? 'Верно' : 'Стоит повторить'}</Text>
             <Text style={styles.feedbackText}>
@@ -263,7 +263,7 @@ function LessonBody({ route, navigation }: Props) {
       </View>
 
       {finishError && <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>}
-      <Traveller kind="lesson" step={globalWeek} current={current} task={tasks[0]} />
+      <LessonHelp kind="lesson" step={globalWeek} current={current} task={tasks[0]} />
       <View style={styles.skillCard}>
         <Text style={styles.sectionEyebrow}>ВАШ УРОВЕНЬ</Text>
         <View style={styles.skillRow}>

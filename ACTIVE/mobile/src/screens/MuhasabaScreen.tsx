@@ -108,9 +108,9 @@ export default function MuhasabaScreen({ navigation }: Props) {
         <View style={styles.doneIcon}><Ionicons name="leaf" size={34} color={colors.gold} /></View>
         <Text style={styles.doneTitle}>Баракаллаху фик</Text>
         {reflection ? (
-          <View style={styles.jarwasCard}>
-            <Text style={styles.jarwasLabel}>🌱 Джарвас</Text>
-            <Text style={styles.jarwasText}>{reflection}</Text>
+          <View style={styles.reflectionCard}>
+            <Text style={styles.reflectionLabel}>Итог дня</Text>
+            <Text style={styles.reflectionText}>{reflection}</Text>
           </View>
         ) : (
           <Text style={styles.doneText}>Ты завершил день честно. Вечерний самоотчёт записан.</Text>
@@ -186,15 +186,15 @@ const createStyles = (colors: ThemeColors) => {
   doneText: { fontSize: 14, color: colors.sub, textAlign: 'center', marginBottom: 16, lineHeight: 20 },
   streakText: { fontSize: 15, fontWeight: '700', color: colors.gold, marginBottom: 24 },
   doneContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, padding: 24 },
-  jarwasCard: {
+  reflectionCard: {
     backgroundColor: colors.gpale,
     borderRadius: radius.card,
     padding: 16,
     marginBottom: 16,
     width: '100%',
   },
-  jarwasLabel: { fontSize: 12, fontWeight: '700', color: colors.g2, marginBottom: 6 },
-  jarwasText: { fontSize: 14, color: colors.text, lineHeight: 21 },
+  reflectionLabel: { fontSize: 12, fontWeight: '700', color: colors.g2, marginBottom: 6 },
+  reflectionText: { fontSize: 14, color: colors.text, lineHeight: 21 },
   backButton: {
     backgroundColor: colors.g2,
     paddingVertical: 12,

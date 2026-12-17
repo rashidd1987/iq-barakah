@@ -2,7 +2,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
-import { Traveller } from '../guide/GuideEntry'
+import { LessonHelp } from '../guide/GuideEntry'
 import ScreenHeader from '../components/ScreenHeader'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
@@ -61,7 +61,7 @@ export default function LessonsScreen({ navigation, route }: Props) {
 
       <View style={styles.body}>
         {saved && (
-          <Traveller kind="saved" step={saved.step} graduated={saved.graduated} />
+          <LessonHelp kind="saved" step={saved.step} graduated={saved.graduated} />
         )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {FILTERS.map((item) => {

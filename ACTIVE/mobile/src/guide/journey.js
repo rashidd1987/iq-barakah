@@ -125,7 +125,7 @@ export function showJourney(container, data, topics) {
   const root = document.createElement('div')
   root.className = 'jm'
   root.innerHTML = `<div class="jm-hero"><div><small>Пройдено ${progress.stages.filter(s => s.count === s.steps.length).length} из 4 этапов</small>
-    <h2 id="jp-heading" tabindex="-1">Мой прогресс</h2></div><span class="jp-avatar ${progress.passed.size === 30 ? 'jp-star' : ''}" aria-hidden="true"></span></div>
+    <h2 id="jp-heading" tabindex="-1">Мой прогресс</h2></div></div>
     <div class="jm-nav">${['Путь','Неделя','Баланс'].map((label, i) =>
       `<button type="button" data-view="${i}">${label}</button>`).join('')}</div><div class="jm-pane"></div>`
   const pane = root.querySelector('.jm-pane')
@@ -164,9 +164,8 @@ export const journeyStyles = `
 .jm-strip,.jm-gauge{display:block;position:relative;height:8px;border-radius:10px;background:#ffffff30;grid-column:1/-1}
 .jm-strip i,.jm-gauge i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,#cba454,#ffe8aa)}
 .jm-hero,.jm-summary,.jm-stage>div:first-child,.jm-sphere>div:first-child,.jm-legend,.jm-comp{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.jm-hero{padding:0 8px 0 20px;background:linear-gradient(90deg,#fff9ec 2%,#fff9ecd6 42%,#fff9ec00 95%),var(--jp-sky) center 60%/cover}
+.jm-hero{padding:16px 20px;background:#f4f6eb}
 .jm-hero h2{font:600 clamp(24px,7vw,32px)/1.13 Georgia,serif;color:#123e32;margin:4px 0 0;outline:none}
-.jm-hero .jp-avatar{width:clamp(80px,24vw,108px)}
 .jm-nav,.jm-lifetime{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .jm-nav{margin:12px 16px 0;padding:3px;border-radius:15px;background:#edf2e8}
 .iq-practice .jm-nav button{font-size:14px;border:0;background:none;padding:6px}
