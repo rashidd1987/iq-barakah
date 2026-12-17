@@ -28,12 +28,6 @@ const MODE_OPTIONS: { value: ThemeMode; label: string; icon: keyof typeof Ionico
   { value: 'dark', label: 'Тёмная', icon: 'moon-outline' },
 ]
 
-interface Achievement {
-  icon: keyof typeof Ionicons.glyphMap
-  label: string
-  unlocked: boolean
-}
-
 export default function ProfileScreen() {
   const { logout, resetOnboarding } = useAuth()
   const { colors, palette, mode, setPalette, setMode } = useTheme()
@@ -44,8 +38,6 @@ export default function ProfileScreen() {
   const completedSteps = program.snapshot?.completedSteps ?? 0
   const [pushEnabled, setPushEnabled] = useState(false)
   const [togglingPush, setTogglingPush] = useState(false)
-  const [muhasabaStreak, setMuhasabaStreak] = useState(0)
-  const [wheelDone, setWheelDone] = useState(false)
   const [pwaInstallStatus, setPwaInstallStatus] = useState<PwaInstallStatus>(getPwaInstallStatus())
   const [showInstallHelp, setShowInstallHelp] = useState(false)
   const [profile, setProfile] = useState<MobileProfile | null>(null)
@@ -74,9 +66,6 @@ export default function ProfileScreen() {
   }, [program.snapshot])
 
   useEffect(() => {
-    api.muhasabaStreak().then((r) => setMuhasabaStreak(r.streak)).catch(() => {})
-    api.getWheel().then((r) => setWheelDone(!!r.created_at)).catch(() => {})
-
     lsGet(PUSH_ENABLED_KEY, false).then(async (wasEnabled) => {
       if (!wasEnabled) return
       const token = await registerForPushNotifications()
@@ -90,17 +79,6 @@ export default function ProfileScreen() {
     return subscribePwaInstallStatus(setPwaInstallStatus)
   }, [])
 
-  const achievements: Achievement[] = [
-    { icon: 'flame', label: 'Стрик 7 дней', unlocked: muhasabaStreak >= 7 },
-    { icon: 'flame', label: 'Стрик 14 дней', unlocked: muhasabaStreak >= 14 },
-    { icon: 'flame', label: 'Стрик 30 дней', unlocked: muhasabaStreak >= 30 },
-    { icon: 'flame', label: 'Стрик 40 дней', unlocked: muhasabaStreak >= 40 },
-    { icon: 'leaf', label: 'Первый шаг', unlocked: completedSteps >= 1 },
-    { icon: 'book', label: '5 шагов пройдено', unlocked: completedSteps >= 5 },
-    { icon: 'trophy', label: 'Старт завершён', unlocked: completedSteps >= 6 },
-    { icon: 'analytics', label: 'Колесо заполнено', unlocked: wheelDone },
-  ]
-  const unlockedCount = achievements.filter((item) => item.unlocked).length
   const progress = program.snapshot?.progressPct ?? 0
   const installGuide = useMemo(() => getPwaInstallGuide(pwaInstallStatus), [pwaInstallStatus])
 
@@ -239,24 +217,17 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <ScreenHeader badge="Профиль" title="Твой путь" />
+      <ScreenHeader badge="Профиль" title="Ваш путь" />
       <View style={styles.body}>
         <View style={[styles.card, styles.heroCard]}>
           <View style={styles.avatar}><Ionicons name="person" size={30} color={colors.onPrimary} /></View>
           <View style={styles.heroCopy}>
             <Text style={styles.heroEyebrow}>IQ BARAKAH</Text>
-            <Text style={styles.heroTitle}>Путь к постоянству</Text>
-            <Text style={styles.heroMeta}>Шаг {level && week ? globalWeekIndex(level, week) : '—'} из {TOTAL_STEPS}</Text>
+            <Text style={styles.heroTitle}>Зачтено {completedSteps} из {TOTAL_STEPS}</Text>
+            <Text style={styles.heroMeta}>Текущий шаг {level && week ? globalWeekIndex(level, week) : '—'} из {TOTAL_STEPS}</Text>
           </View>
           <View style={styles.percentPill}><Text style={styles.percentText}>{progress}%</Text></View>
           <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
-          <View style={styles.statsRow}>
-            <Stat value={`${completedSteps}/${TOTAL_STEPS}`} label="Шагов" colors={colors} />
-            <View style={styles.statDivider} />
-            <Stat value={`${muhasabaStreak}`} label="Дней подряд" colors={colors} />
-            <View style={styles.statDivider} />
-            <Stat value={`${unlockedCount}/${achievements.length}`} label="Наград" colors={colors} />
-          </View>
         </View>
 
         <Text style={styles.sectionTitle}>Личные данные</Text>
@@ -339,7 +310,7 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Результаты за всё время</Text>
         <View style={[styles.card, styles.journeyCard]}>
           <View style={styles.metricGrid}>
-            <Metric icon="checkmark-done" value={completedSteps} label="шагов пройдено" colors={colors} />
+            <Metric icon="checkmark-done" value={completedSteps} label="зачтено шагов" colors={colors} />
             <Metric icon="list" value={profile?.program.tasks_completed ?? 0} label="отметок заданий" colors={colors} />
             <Metric icon="calendar" value={profile?.program.tracker_days ?? 0} label="дней трекера" colors={colors} />
             <Metric icon="moon" value={profile?.program.muhasaba_count ?? 0} label="мухасаба" colors={colors} />
@@ -477,18 +448,6 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.sectionTitle}>Достижения</Text>
-        <View style={styles.achievementsGrid}>
-          {achievements.map((achievement) => (
-            <View key={achievement.label} style={[styles.achievement, !achievement.unlocked && styles.achievementLocked]}>
-              <View style={[styles.achievementIcon, achievement.unlocked && styles.achievementIconUnlocked]}>
-                <Ionicons name={achievement.unlocked ? achievement.icon : 'lock-closed-outline'} size={21} color={achievement.unlocked ? colors.gold : colors.muted} />
-              </View>
-              <Text style={[styles.achievementLabel, !achievement.unlocked && styles.achievementLabelLocked]}>{achievement.label}</Text>
-            </View>
-          ))}
-        </View>
-
         <Pressable style={styles.logoutButton} onPress={logout}><Ionicons name="log-out-outline" size={19} color={colors.danger} /><Text style={styles.logoutText}>Выйти из аккаунта</Text></Pressable>
         <Pressable
           style={styles.deleteAccountButton}
@@ -610,7 +569,7 @@ const createStyles = (colors: ThemeColors) => {
     heroTitle: { color: colors.text, fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 3 }, heroMeta: { color: colors.sub, fontSize: 12, marginTop: 4 },
     percentPill: { backgroundColor: colors.goldpale, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 }, percentText: { color: colors.g1, fontSize: 12, fontWeight: '800' },
     progressTrack: { width: '100%', height: 7, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden', marginTop: 18 }, progressFill: { height: '100%', borderRadius: 4, backgroundColor: colors.gold },
-    statsRow: { width: '100%', flexDirection: 'row', alignItems: 'center', marginTop: 18 }, statDivider: { width: 1, height: 27, backgroundColor: colors.border },
+    statDivider: { width: 1, height: 27, backgroundColor: colors.border },
     sectionTitle: { fontSize: 11, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 9, marginLeft: 2 },
     profileCard: { padding: 16, marginBottom: 24 },
     cardHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
@@ -670,7 +629,6 @@ const createStyles = (colors: ThemeColors) => {
     modeTitle: { marginTop: 18 }, modeRow: { flexDirection: 'row', gap: 7 }, modeOption: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 12, backgroundColor: colors.cardRaised, borderWidth: 1, borderColor: colors.border }, modeSelected: { borderColor: colors.gold, backgroundColor: colors.overlay }, modeText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
     settingsCard: { paddingHorizontal: 16, marginBottom: 24 }, settingRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center' }, settingIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', marginRight: 12 }, settingCopy: { flex: 1 }, settingTitle: { color: colors.text, fontSize: 14, fontWeight: '700' }, settingSub: { color: colors.muted, fontSize: 11, marginTop: 3 }, separator: { height: 1, backgroundColor: colors.border, marginLeft: 52 },
     installHelp: { flexDirection: 'row', gap: 9, padding: 12, marginBottom: 12, borderRadius: 13, backgroundColor: colors.goldpale }, installHelpCopy: { flex: 1 }, installHelpTitle: { color: colors.text, fontSize: 12, fontWeight: '800', marginBottom: 8 }, installStep: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 5 }, installStepNumber: { width: 19, height: 19, borderRadius: 10, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', marginTop: 1 }, installStepNumberText: { color: colors.onPrimary, fontSize: 10, fontWeight: '900' }, installHelpText: { flex: 1, color: colors.sub, fontSize: 11, lineHeight: 16 }, installHelpNote: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 10 },
-    achievementsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 }, achievement: { width: '48%', minHeight: 74, padding: 11, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.button, ...shadow.card }, achievementLocked: { elevation: 0, shadowOpacity: 0, borderWidth: 1, borderColor: colors.border }, achievementIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.overlay, marginRight: 9 }, achievementIconUnlocked: { backgroundColor: colors.goldpale }, achievementLabel: { flex: 1, color: colors.text, fontSize: 11, lineHeight: 15, fontWeight: '700' }, achievementLabelLocked: { color: colors.muted },
     logoutButton: { minHeight: 52, borderRadius: radius.button, borderWidth: 1, borderColor: colors.dangerSoft, backgroundColor: colors.card, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
     logoutText: { color: colors.danger, fontSize: 14, fontWeight: '700' },
     deleteAccountButton: { minHeight: 46, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', marginTop: 8 },

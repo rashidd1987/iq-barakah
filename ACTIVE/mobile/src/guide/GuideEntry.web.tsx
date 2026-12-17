@@ -17,7 +17,7 @@ export function PracticeEntry({ step, skill, completed }: PracticeProps) {
       if (localStorage.getItem('iq_mobile_jwt') !== session) throw new Error('Session changed')
     }
     const practice = mountPractice(host.current, {
-      step, skill, completed,
+      step, skill,
       journey: async () => {
         checkSession()
         return api.get('/mobile/journey')
@@ -65,5 +65,5 @@ export default function GuideEntry(props: GuideEntryProps) {
     if (props.introductory && !new URLSearchParams(window.location.search).has('step')) guide.offer()
     return () => guide.destroy()
   }, [focused, props.introductory])
-  return <div ref={host} style={{ marginBottom: 14 }} />
+  return <div ref={host} style={{ marginTop: 12 }} />
 }

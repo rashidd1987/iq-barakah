@@ -121,8 +121,8 @@ const guideStyles = `
 }
 .nur-launch,.nur-guide button,.nur-guide summary{cursor:pointer;touch-action:manipulation}
 .nur-launch{
-  display:flex;gap:12px;align-items:center;width:100%;min-height:50px;padding:12px 16px;
-  border:1px solid #d9e2d7;background:#f3f7f1;border-radius:15px;font-size:16px;font-weight:600;
+  display:flex;gap:12px;align-items:center;width:100%;min-height:46px;padding:9px 15px;
+  border:1px solid #d9e2d7;background:#f3f7f1;border-radius:14px;font-size:15px;font-weight:600;
 }
 .nur-launch svg{flex:none}
 .nur-launch span:last-child{margin-left:auto;font-size:24px;line-height:1;font-weight:400}

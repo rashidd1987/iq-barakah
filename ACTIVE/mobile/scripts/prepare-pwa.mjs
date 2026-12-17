@@ -7,7 +7,7 @@ const distDir = resolve(projectRoot, 'dist-pwa')
 const indexPath = resolve(distDir, 'index.html')
 const requestedBasePath = process.env.PWA_BASE_PATH || '/pwa'
 const basePath = `/${requestedBasePath.replace(/^\/+|\/+$/g, '')}`
-const releaseMarker = 'start-20261217'
+const releaseMarker = 'practice-review-20261217'
 
 let html = await readFile(indexPath, 'utf8')
 html = html.replace(

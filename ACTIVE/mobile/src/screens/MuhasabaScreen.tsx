@@ -36,7 +36,6 @@ export default function MuhasabaScreen({ navigation }: Props) {
   const [answers, setAnswers] = useState<string[]>(['', '', ''])
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(false)
-  const [streak, setStreak] = useState<number | null>(null)
   const [reflection, setReflection] = useState<string | null>(null)
   const [checkingToday, setCheckingToday] = useState(true)
   const [alreadyDoneToday, setAlreadyDoneToday] = useState(false)
@@ -70,9 +69,8 @@ export default function MuhasabaScreen({ navigation }: Props) {
     setSaveError(false)
     try {
       const saveRes = await api.saveMuhasaba(QUESTIONS.map((q, i) => ({ q: q.q, a: answers[i] })))
+      if (saveRes?.ok !== true) throw new Error('Unconfirmed reflection')
       setReflection(saveRes.reflection)
-      const res = await api.muhasabaStreak()
-      setStreak(res.streak)
       setDone(true)
     } catch {
       setSaveError(true)
@@ -114,9 +112,6 @@ export default function MuhasabaScreen({ navigation }: Props) {
           </View>
         ) : (
           <Text style={styles.doneText}>Ты завершил день честно. Вечерний самоотчёт записан.</Text>
-        )}
-        {streak !== null && streak > 1 && (
-          <Text style={styles.streakText}>🔥 {streak} {streak === 1 ? 'день' : 'дней'} подряд</Text>
         )}
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
           <Text style={styles.backButtonText}>Спокойной ночи 🌙</Text>
@@ -184,7 +179,6 @@ const createStyles = (colors: ThemeColors) => {
   doneIcon: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.goldpale, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   doneTitle: { fontSize: 22, fontWeight: '700', color: colors.g1, marginBottom: 8, textAlign: 'center' },
   doneText: { fontSize: 14, color: colors.sub, textAlign: 'center', marginBottom: 16, lineHeight: 20 },
-  streakText: { fontSize: 15, fontWeight: '700', color: colors.gold, marginBottom: 24 },
   doneContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, padding: 24 },
   reflectionCard: {
     backgroundColor: colors.gpale,

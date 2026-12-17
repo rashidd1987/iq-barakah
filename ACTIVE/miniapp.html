@@ -32,7 +32,6 @@
 
 html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
 [dir="rtl"] body { direction: rtl; }
-[dir="rtl"] .cw-arr,
 [dir="rtl"] .sheet-close { transform: scaleX(-1); }
 
 /* ── APP SHELL ── */
@@ -149,40 +148,29 @@ nav {
 .btn-g { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: white; box-shadow: 0 4px 16px rgba(201,168,76,.35); }
 
 /* ── HOME SCREEN ── */
-.ring-wrap { display: flex; justify-content: center; align-items: center; padding: 8px 0 16px; position: relative; height: 164px; }
-.ring-label { position: absolute; text-align: center; pointer-events: none; }
-.ring-label .pct { font-size: 30px; font-weight: 800; color: var(--g2); display: block; }
-.ring-label .rs { font-size: 12px; color: var(--muted); }
-
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.stat {
-  background: var(--card); border-radius: 14px;
-  padding: 14px; box-shadow: var(--shadow);
-}
-.stat-e { font-size: 20px; margin-bottom: 2px; }
-.stat-v { font-size: 22px; font-weight: 800; color: var(--g2); }
-.stat-l { font-size: 11px; color: var(--muted); margin-top: 1px; font-weight: 500; }
-
+#sc-home .c { padding: 16px; gap: 12px; --muted: #53655c; }
+#sc-home .hdr { background: linear-gradient(120deg,#173d2a,#326b49); border-radius: 0 0 20px 20px; }
+#practice-entry:empty { display: none; }
+#practice-entry .jp-home { margin: 0; }
 .current-week {
-  background: linear-gradient(135deg, var(--g1), var(--g2));
-  border-radius: var(--r);
-  padding: 16px;
-  display: flex; align-items: center; gap: 12px;
-  cursor: pointer; color: white;
-  box-shadow: 0 6px 24px rgba(26,61,27,.35);
-  transition: opacity .15s;
+  display: block; width: 100%; text-align: start; padding: 18px;
+  font: inherit; cursor: pointer; color: var(--text); background: var(--card);
+  border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 22px;
 }
-.current-week:active { opacity: .85; }
-.cw-icon {
-  width: 46px; height: 46px; border-radius: 14px;
-  background: rgba(255,255,255,.18);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 22px; flex-shrink: 0;
+.current-week:active { opacity: .87; }
+.current-week span { display: block; }
+.current-week .cw-meta, .current-week .cw-count {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
 }
-.cw-info { flex: 1; }
-.cw-info .t { font-weight: 800; font-size: 15px; margin-bottom: 2px; }
-.cw-info .s { font-size: 13px; opacity: .75; }
-.cw-arr { font-size: 20px; opacity: .6; }
+.cw-meta { color: var(--muted); font-size: 12px; line-height: 1.35; }
+#step-progress-slot { font-weight: 700; font-size: 13px; }
+#cw-title { font-size: 24px; line-height: 1.2; margin-top: 9px; font-weight: 700; }
+.cw-count { margin: 16px 0 7px; font-size: 14px; font-weight: 600; }
+#rpct { font-weight: 400; color: var(--muted); }
+.cw-track { width: 100%; height: 6px; background: var(--gpale); border-radius: 6px; overflow: hidden; }
+#cw-fill { height: 100%; background: var(--gold); border-radius: inherit; }
+#cw-sub { padding: 14px; margin-top: 16px; border-radius: 14px; text-align: center; font-size: 16px;
+  font-weight: 700; line-height: 20px; background: #2e6847; color: white; }
 
 .act-item {
   display: flex; align-items: center; gap: 12px;
@@ -274,8 +262,8 @@ nav {
 
 .habit-streak {
   display: flex; align-items: center; gap: 3px;
-  font-size: 12px; font-weight: 700; color: var(--gold);
-  background: var(--goldpale); padding: 3px 8px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; color: var(--sub);
+  padding: 3px 0;
   flex-shrink: 0;
 }
 
@@ -699,17 +687,14 @@ textarea:focus { border-color: var(--g2); }
 .ptasks-cal-btn:active { opacity: .7; }
 
 /* ── Individual habit streaks ───────────────────────────────────────── */
-.habit-streak { font-size: 12px; font-weight: 700; color: #e67e22; min-width: 28px; text-align: right; }
-.habit-streak.hot { color: #e74c3c; animation: pulse .8s ease-in-out infinite alternate; }
-.habit-streak.warm { color: #e67e22; }
-.habit-streak.muted { color: var(--muted); font-size: 14px; }
+.habit-streak:empty { display: none; }
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
 
 .namaz-btn { position: relative; }
 .namaz-streak {
   position: absolute; top: -6px; right: -6px;
-  font-size: 9px; font-weight: 800; color: #fff;
-  background: #e74c3c; border-radius: 10px;
+  font-size: 10px; font-weight: 600; color: #184b37;
+  background: #edf5ec; border-radius: 10px;
   padding: 1px 4px; line-height: 1.4;
   box-shadow: 0 1px 4px rgba(0,0,0,.2);
 }
@@ -902,25 +887,6 @@ textarea:focus { border-color: var(--g2); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ── Streak week dots (home) ────────────────────────────────────────── */
-.streak-week {
-  display: flex; justify-content: space-between;
-  margin: 12px 0 4px; padding: 0 2px;
-}
-.sw-dot {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  flex: 1;
-}
-.sw-icon { font-size: 18px; line-height: 1; }
-.sw-day  { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
-
-/* Stat value animation for streak */
-.streak-hot { color: #ff6b35 !important; animation: pulse-streak 1.5s ease infinite; }
-@keyframes pulse-streak {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.12); }
-}
-
 /* ── Lesson content block in sheet ─────────────────────────────────── */
 .lesson-hadith {
   display: flex; gap: 10px; align-items: flex-start;
@@ -1007,30 +973,6 @@ textarea:focus { border-color: var(--g2); }
   font-size: 13px; color: #92400e; line-height: 1.4;
   text-align: center;
 }
-
-/* ── Streak Banner ───────────────────────────────────────────────── */
-.streak-banner {
-  background: linear-gradient(135deg, #7c2d12, #dc2626);
-  border-radius: 14px; padding: 14px 16px;
-  display: flex; align-items: center; gap: 12px;
-  margin-bottom: 4px;
-}
-.streak-banner-icon { font-size: 32px; }
-.streak-banner-text .t { color: #fff; font-weight: 800; font-size: 16px; }
-.streak-banner-text .s { color: rgba(255,255,255,.7); font-size: 13px; margin-top: 2px; }
-
-/* ── Step Progress (Шаг X из 30) ────────────────────────────────── */
-.step-progress-bar {
-  background: var(--card); border-radius: 14px; padding: 14px 16px;
-  display: flex; align-items: center; gap: 12px; margin-bottom: 4px;
-}
-.sp-icon { font-size: 24px; }
-.sp-info { flex: 1; }
-.sp-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
-.sp-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-.sp-fill { height: 100%; background: linear-gradient(90deg, var(--g2), var(--g3)); border-radius: 3px; transition: width .8s cubic-bezier(.22,1,.36,1); }
-.sp-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
-.sp-pct { font-size: 15px; font-weight: 800; color: var(--g2); }
 
 /* ── Step Summary (Итоги шага) ───────────────────────────────────── */
 #sh-summary .summary-body { padding: 8px 0 16px; }
@@ -1125,11 +1067,11 @@ textarea:focus { border-color: var(--g2); }
     <div class="hdr-top">
       <div class="logo">IQ <em>Barakah</em></div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <div class="pill" id="lvl-pill">🌱 IQ Barakah</div>
+        <div class="pill" id="lvl-pill">IQ Barakah</div>
         <div class="avatar-btn" id="ava">👤</div>
       </div>
     </div>
-    <div class="hdr-title" id="greet">Ас-саляму алейкум 👋</div>
+    <div class="hdr-title" id="greet">Ас-саляму алейкум</div>
     <div class="hdr-sub" id="uname-sub">Загружаем данные...</div>
   </div>
   <div id="preview-banner" style="display:none;background:#1a3d1b;color:#fff;padding:10px 16px;align-items:center;gap:8px;font-size:13px;font-weight:700;">
@@ -1138,49 +1080,23 @@ textarea:focus { border-color: var(--g2); }
   <div id="account-connect-notice" role="status" hidden style="padding:16px;background:#fef3c7;color:#78350f">Аккаунт не подключён. Счётчики на этом экране не подтверждены сервером. <a href="https://t.me/iqbaraka_bot?start=cabinet" target="_blank" rel="noopener">Открыть подключённый кабинет через бота</a></div>
   <div id="sync-debug-status" style="display:none;background:#fef3c7;color:#78350f;padding:8px 16px;font-size:11px;text-align:center;"></div>
   <div class="c">
-    <div id="nur-entry"></div>
-    <div id="streak-banner-slot"></div>
-    <div id="step-progress-slot"></div>
-    <button type="button" class="current-week" id="cw-banner" style="width:100%;text-align:left;font:inherit;color:#fff;">
-      <div class="cw-icon" id="cw-icon">📖</div>
-      <div class="cw-info">
-        <div class="t" id="cw-title" data-i18n="loading">Загрузка...</div>
-        <div class="s" id="cw-sub" data-i18n="openPath">Открыть карту пути →</div>
-      </div>
-      <div class="cw-arr">›</div>
+    <button type="button" class="current-week" id="cw-banner">
+      <span class="cw-meta"><span id="step-progress-slot"></span><span id="cw-level"></span></span>
+      <span id="cw-title">Загрузка…</span>
+      <span id="cw-credits" hidden>
+        <span class="cw-count"><span id="confirmed-progress-label"></span><span id="rpct"></span></span>
+        <span class="cw-track" aria-hidden="true"><span id="cw-fill"></span></span>
+      </span>
+      <span id="cw-sub">Все уроки</span>
     </button>
-      <div id="practice-entry"></div>
-    <div class="act-item" data-screen="tracker"><div class="act-ic gr">📋</div><div class="act-tx"><div class="t" data-i18n="dayTracker">Трекер дня</div><div class="s" data-i18n="dayTrackerSub">Намаз, поминание Всевышнего, самоотчёт</div></div><span style="color:var(--muted)">›</span></div>
-    <div class="card"><div class="cb">
-      <div class="ct" data-i18n="totalProgress">Завершённые шаги</div>
-      <div class="ring-wrap">
-        <svg width="148" height="148" viewBox="0 0 148 148">
-          <circle cx="74" cy="74" r="62" fill="none" stroke="#e5e7eb" stroke-width="11"/>
-          <circle id="ring" cx="74" cy="74" r="62" fill="none" stroke="url(#rg)" stroke-width="11"
-            stroke-linecap="round" stroke-dasharray="389.6" stroke-dashoffset="311.7"
-            transform="rotate(-90 74 74)" style="transition:stroke-dashoffset 1s ease;"/>
-          <defs>
-            <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#2c5f2d"/><stop offset="100%" stop-color="#3d7a3e"/>
-            </linearGradient>
-          </defs>
-        </svg>
-        <div class="ring-label">
-          <span class="pct" id="rpct">0%</span>
-          <span class="rs" id="confirmed-progress-label">Подтверждено: 0 из 30</span>
-        </div>
-      </div>
-      <!-- 7-day streak dots -->
-      <div class="streak-week" id="streak-week"></div>
-      <div class="stats-grid">
-        <div class="stat"><div class="stat-e">🔥</div><div class="stat-v" id="sv-streak">0</div><div class="stat-l" data-i18n="streakDays">дней подряд</div></div>
-        <div class="stat"><div class="stat-e">✅</div><div class="stat-v" id="sv-weeks">0</div><div class="stat-l" data-i18n="weeksDone">недель сдано</div></div>
-        <div class="stat"><div class="stat-e">🙏</div><div class="stat-v" id="sv-deeds">0</div><div class="stat-l" data-i18n="goodDeeds">добрых дел</div></div>
-        <div class="stat"><div class="stat-e">⭐</div><div class="stat-v" id="sv-xp">0</div><div class="stat-l" data-i18n="barakahPoints">баракат-баллов</div></div>
-        <div class="stat" style="grid-column:1/-1"><div class="stat-e">📋</div><div class="stat-v" id="sv-tasks">—</div><div class="stat-l">отметок заданий</div></div>
-      </div>
-    </div></div>
-    <div id="badges-strip" style="display:none;overflow-x:auto;gap:8px;margin-bottom:14px;-webkit-overflow-scrolling:touch;"></div>
+    <div id="practice-entry"></div>
+    <div id="nur-entry"></div>
+    <button type="button" class="act-item" data-screen="tracker" style="text-align:start;border:0;font:inherit;color:inherit">
+      <span class="act-tx"><span class="t" style="display:block" data-i18n="dayTracker">Трекер дня</span>
+        <span class="s" id="sv-task-row" hidden>Отметок заданий за всё время · <span id="sv-tasks"></span></span>
+      </span>
+      <span class="act-arr" aria-hidden="true">›</span>
+    </button>
     <div class="card" id="app-promo-banner" style="padding:16px;margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:12px;">
         <div style="flex:1"><strong>IQ Barakah под рукой</strong><div style="font-size:12px;color:var(--muted);margin-top:4px">Открывайте кабинет с экрана телефона</div></div>
@@ -1563,8 +1479,8 @@ const guideStyles = `
 }
 .nur-launch,.nur-guide button,.nur-guide summary{cursor:pointer;touch-action:manipulation}
 .nur-launch{
-  display:flex;gap:12px;align-items:center;width:100%;min-height:50px;padding:12px 16px;
-  border:1px solid #d9e2d7;background:#f3f7f1;border-radius:15px;font-size:16px;font-weight:600;
+  display:flex;gap:12px;align-items:center;width:100%;min-height:46px;padding:9px 15px;
+  border:1px solid #d9e2d7;background:#f3f7f1;border-radius:14px;font-size:15px;font-weight:600;
 }
 .nur-launch svg{flex:none}
 .nur-launch span:last-child{margin-left:auto;font-size:24px;line-height:1;font-weight:400}
@@ -2242,10 +2158,6 @@ function showJourney(container, data, topics) {
 }
 
 const journeyStyles = `
-.iq-practice .jm-home{display:grid;width:100%;grid-template-columns:1fr auto auto;align-items:center;gap:9px;padding:12px 16px 15px;background:#103e31;color:white;border:0;border-radius:0;text-align:left;font-size:15px}
-.jm-home span:nth-child(2){font-size:13px;color:#f7de9b;font-weight:500}
-.jm-strip,.jm-gauge{display:block;position:relative;height:8px;border-radius:10px;background:#ffffff30;grid-column:1/-1}
-.jm-strip i,.jm-gauge i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,#cba454,#ffe8aa)}
 .jm-hero,.jm-summary,.jm-stage>div:first-child,.jm-sphere>div:first-child,.jm-legend,.jm-comp{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .jm-hero{padding:16px 20px;background:#f4f6eb}
 .jm-hero h2{font:600 clamp(24px,7vw,32px)/1.13 Georgia,serif;color:#123e32;margin:4px 0 0;outline:none}
@@ -2293,11 +2205,10 @@ const journeyStyles = `
 .jm-table>div:first-child,.jm-table b:nth-child(2){font-size:13px;color:#576959;font-weight:500}
 .jm-sphere{margin:14px 0}
 .jm-sphere b{display:inline-block;background:#f7f0dc;color:#715014;border-radius:7px;text-align:center;min-width:32px;padding:1px 4px;margin-left:3px}
-.jm-gauge{height:10px;background:#e7ede3;margin:6px 2px 0 0}
-.jm-gauge i{background:linear-gradient(90deg,#12513c,#338663)}
+.jm-gauge{display:block;position:relative;border-radius:10px;height:10px;background:#e7ede3;margin:6px 2px 0 0}
+.jm-gauge i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,#12513c,#338663)}
 .jm-gauge em{position:absolute;top:-3px;height:16px;width:4px;border-radius:2px;background:#cc9a39;box-shadow:0 0 0 1px white;transform:translateX(-50%)}
 @media(max-width:365px){
- .iq-practice .jm-home{gap:6px;padding:12px;font-size:14px}.jm-home span:nth-child(2){font-size:12px}
  .jm-hero{padding-left:12px}.jm-hero small{font-size:10px;letter-spacing:.5px}
  .jm-nav{margin:10px 10px 0}.jm-pane{padding:10px 11px 16px;font-size:13px}
  .jm-summary{padding:10px}.jm-summary strong{font-size:16px}.jm-summary span,.jm-summary p{font-size:12px}
@@ -2332,9 +2243,16 @@ function practiceWeek(snapshot) {
     if (!barriers.has(key)) barriers.set(key, { step: e.step, reason: e.reason, dates: new Set() })
     barriers.get(key).dates.add(e.date)
   }
+  // Count recorded dates separately from entries. Several steps may share a day.
+  const dates = new Set(entries.map(e => e.date))
+  const results = entries.filter(e => e.status === 'done' && e.answer?.trim())
+  const latest = results[0]
+  // The paired quotes describe the same exercise, never two different lessons.
+  const first = latest && results.slice().reverse().find(e => e.step === latest.step &&
+    e.skill === latest.skill && e.date < latest.date)
   const repeated = [...barriers.values()].sort((a, b) => b.dates.size - a.dates.size)[0]
   return {
-    entries, totals, start, current, previous,
+    entries, totals, start, current, previous, dates, latest, first,
     repeated: repeated && repeated.dates.size >= 2 ? repeated : null,
   }
 }
@@ -2362,19 +2280,30 @@ function mountPractice(host, options) {
   let busy = false, stopped = false, generation = 0
 
   function home() {
-    const status = week.current?.status
-    const label = snapshot.active ? (status ? practiceLabels[status] : 'Выбрать действие') : 'Мои записи'
-    const count = Math.min(30, Math.max(0, Math.trunc(options.completed) || 0))
+    const saved = week.current
+    const active = snapshot.active
+    // The dashboard can be visible in a shared space. Open the journal to see personal text.
+    const resume = !saved && week.previous?.next?.trim()
+    const card = !active ? ['Моя практика', 'Посмотрите записи за последние семь дней.', 'Открыть записи'] :
+      saved?.status === 'done' ? ['Сегодня · Сделал', 'Итог дня сохранён. Его можно перечитать или уточнить.', 'Посмотреть итог'] :
+      saved?.status === 'stuck' ? ['Сегодня · Застрял', 'Вернитесь к подсказке или выберите другое действие.', 'Открыть подсказку'] :
+      saved?.status === 'continuing' ? ['Сегодня · Продолжаю', 'План сохранён. Вернитесь к нему и запишите результат.', 'Открыть план'] :
+      resume ? ['Сегодня', 'У вас есть план с прошлой практики. Проверьте, что удалось сделать.', 'Вернуться к плану'] :
+      ['Сегодня', topic.actions[0], 'Открыть практику']
     shell.innerHTML = `<div class="jp-home">
       <button type="button" class="jp-open" data-practice="open" aria-haspopup="dialog">
-        <span><small>${esc(label)}</small><b>${snapshot.active ? 'Сегодня' : 'Моя практика'}</b></span>
-        <span aria-hidden="true">›</span>
+        <strong>${card[0]}</strong>
+        <span>${esc(card[1])}</span>
+        <b>${card[2]} <span aria-hidden="true">→</span></b>
       </button>
-      <button class="jp-week" type="button" data-practice="week" aria-haspopup="dialog">Обзор за 7 дней <span>→</span></button>
-      <button class="jm-home" type="button" data-practice="journey" aria-haspopup="dialog">
-        <span>Мой прогресс</span><span>Зачтено ${count} из 30</span><span aria-hidden="true">→</span>
-        <span class="jm-strip" aria-hidden="true"><i style="width:${count * 100 / 30}%"></i></span>
-      </button>
+      <div class="jp-tools">
+        <button class="jp-week" type="button" data-practice="week" aria-haspopup="dialog">
+          Обзор за 7 дней<span>Дней с записями · ${week.dates.size}</span>
+        </button>
+        <button class="jm-home" type="button" data-practice="journey" aria-haspopup="dialog">
+          Мой прогресс<span>Шаги и баланс</span>
+        </button>
+      </div>
     </div>`
   }
 
@@ -2468,29 +2397,43 @@ function mountPractice(host, options) {
   }
 
   function weekly() {
-    const { entries, totals, start, repeated } = week
-    let result = `<p>${practiceDay(start)} — ${practiceDay(snapshot.today)} · время Москвы</p>`
-    if (!entries.length) return result + note('За эту неделю пока нет записей',
-      'Здесь появятся результаты практики, трудности и планы продолжить. Пропущенные дни не обнуляют ваш путь.')
+    const { entries, totals, start, repeated, dates, latest, first } = week
+    let result = `<div class="jp-week-summary"><p>${practiceDay(start)} – ${practiceDay(snapshot.today)} · по Москве</p>
+      <h3>Дней с записями · ${dates.size} из 7</h3></div>`
+    if (!entries.length) return result + note('Здесь появятся ваши записи', snapshot.active
+      ? 'В разделе «Сегодня» выберите действие. Вечером запишите, что получилось или что помешало.'
+      : 'За последние семь дней записей практики нет.')
     result += `<div class="jp-counts">${Object.keys(totals).map(k =>
-      `<span><b>${totals[k]}</b>${practiceLabels[k]}</span>`).join('')}</div>`
+      `<span><b>${totals[k]}</b>${practiceLabels[k]}</span>`).join('')}</div>
+      <p class="jp-hint">Статусы считаются по записям. За день можно записать несколько шагов.</p>`
+    if (latest) {
+      const quote = e => `<div><small>${practiceDay(e.date)}</small><p>${esc(e.answer)}</p></div>`
+      result += `<section class="jp-results"><h3>Что получилось</h3>
+        <p>Шаг ${latest.step} · ${esc(practicePrompts[latest.step - 1].title)} · Уровень ${esc(latest.skill)}</p>
+        ${first ? quote(first) : ''}${quote(latest)}</section>`
+    }
     if (repeated) {
       const barrier = practicePrompts[repeated.step - 1].barriers[repeated.reason]
-      result += note('Трудности на шаге ' + repeated.step, 'В нескольких записях вы выбрали «' + barrier[0] +
-        '» (' + [...repeated.dates].map(practiceDay).join(', ') + '). ' + barrier[1])
-    } else {
-      const last = entries[0]
-      const advice = last.next || (last.reason != null && last.status === 'stuck'
-        ? practicePrompts[last.step - 1].barriers[last.reason][1] : '')
-      result += advice ? note(last.next ? 'Что вы хотели продолжить' : 'Подсказка', advice)
-        : note('Вопрос на неделю', totals.done ? 'Какой результат вы хотите повторить на следующей неделе?' : 'С какого действия вам легче продолжить?')
+      result += note('Что повторялось на шаге ' + repeated.step, '«' + barrier[0] +
+        '» · ' + [...repeated.dates].map(practiceDay).join(', ') + '. ' + barrier[1])
     }
-    return result + entries.map(e => `<article>
-      <small>${practiceDay(e.date)} · Шаг ${e.step} · ${practiceLabels[e.status]}</small>
-      <b>${esc(practicePrompts[e.step - 1].title)}</b>
-      ${[reasonOf(e), e.answer, e.obstacle, e.next && 'Дальше — ' + e.next].filter(Boolean)
-        .map(t => '<p>' + esc(t) + '</p>').join('')}
-    </article>`).join('')
+    const recent = week.current || week.previous
+    if (recent?.next?.trim()) {
+      result += note('Ваш план от ' + practiceDay(recent.date), recent.next)
+    } else if (recent?.status === 'stuck' && recent.reason != null && !repeated) {
+      result += note('Что можно попробовать', topic.barriers[recent.reason][1])
+    } else if (snapshot.active) {
+      result += note('Что дальше', latest
+        ? 'Что из сделанного вы хотите повторить? Выберите время для этого в разделе «Сегодня».'
+        : 'Какое одно действие вы готовы сделать сегодня? Запишите свой план в разделе «Сегодня».')
+    }
+    return result + `<details class="jp-history"><summary>Все записи за 7 дней · ${entries.length}</summary>` +
+      entries.map(e => `<article>
+        <small>${practiceDay(e.date)} · Шаг ${e.step} · ${practiceLabels[e.status]}</small>
+        <b>${esc(practicePrompts[e.step - 1].title)}</b>
+        ${[reasonOf(e), e.answer, e.obstacle, e.next && 'Дальше — ' + e.next].filter(Boolean)
+          .map(t => '<p>' + esc(t) + '</p>').join('')}
+      </article>`).join('') + '</details>'
   }
 
   function field(name, label, hint = '') {
@@ -2512,8 +2455,11 @@ function mountPractice(host, options) {
       <div class="jp-actions">${button('done', 'Сделал', 'jp-primary')}${button('continuing', 'Продолжаю')}${button('stuck', 'Застрял', 'jp-help')}</div>`
     return `<h3>${esc(topic.question)}</h3>
       ${carry ? note(previous.next ? 'Ваш план от ' + practiceDay(previous.date) : 'В прошлый раз было трудно', carry) : ''}
-      ${status}${task ? note('Практика урока · уровень ' + skill, task) : ''}
-      ${tools}<p class="jp-hint">Личная запись. Галочки трекера и зачёт по тесту остаются отдельно.</p>
+      ${status}
+      ${saved?.status === 'stuck' && saved.reason != null ? note('Подсказка', topic.barriers[saved.reason][1]) : ''}
+      ${tools}
+      ${task ? `<details class="jp-history"><summary>Задание урока · уровень ${skill}</summary><p>${esc(task)}</p></details>` : ''}
+      <p class="jp-hint">Запись останется в личной практике. Задания отмечайте в трекере. Для зачёта шага пройдите тест.</p>
       ${button('week', 'Обзор за 7 дней →', 'jp-link')}`
   }
 
@@ -2544,11 +2490,11 @@ function mountPractice(host, options) {
       case 'continuing':
         title = 'Продолжаю'
         content = (draft.reason == null ? '' : note('Подсказка', topic.barriers[draft.reason][1])) +
-          field('next', 'Что и когда попробуете?', 'Укажите один конкретный шаг') + save('Сохранить план')
+          field('next', 'Что и когда попробуете?', 'Например, завтра перед работой…') + save('Сохранить план')
         break
       case 'done':
         title = 'Итог дня'
-        content = field('answer', 'Что получилось?', 'Коротко опишите результат') +
+        content = field('answer', 'Что получилось?', 'Что вы сделали и что изменилось?') +
           field('obstacle', 'Что помогло или помешало?', 'По желанию') +
           field('next', 'Что продолжите завтра?', 'По желанию') + save('Сохранить итог')
         break
@@ -2560,7 +2506,7 @@ function mountPractice(host, options) {
     const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + topic.title
     body.innerHTML = `<div class="jp-scene"><div><small>${esc(subtitle)}</small>
       <h2 id="jp-heading" tabindex="-1">${title}</h2></div></div>
-      <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', '← К практике', 'jp-link') : ''}</div>`
+      <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', page === 'week' ? 'Открыть «Сегодня» →' : '← К практике', 'jp-link') : ''}</div>`
     body.scrollTop = 0
     body.querySelector('h2').focus({ preventScroll: true })
   }
@@ -2675,11 +2621,27 @@ const practiceStyles = `
 .iq-practice button:disabled{opacity:.55;cursor:wait}
 .iq-practice button:focus-visible,.iq-practice textarea:focus-visible{outline:3px solid #b99345;outline-offset:1px}
 .iq-practice small{font-weight:750;text-transform:uppercase;letter-spacing:1px;color:#78591d;font-size:11px;line-height:1.4}
-.iq-practice .jp-home{margin:14px 0;border-radius:18px;overflow:hidden;border:1px solid #dbdeca;background:#fffbef}
-.iq-practice .jp-open,.iq-practice .jp-week{display:flex;width:100%;text-align:left;align-items:center;border:none;border-radius:0;background:transparent;gap:12px;padding:9px 16px}
-.iq-practice .jp-open b{display:block;font-size:21px;margin-top:2px}
-.iq-practice .jp-open span:last-child{margin-left:auto;font-size:26px;font-weight:400}
-.iq-practice .jp-week{justify-content:space-between;background:#eff4eb;border-top:1px solid #e0e5d9;font-size:15px}
+.iq-practice .jp-home{margin-top:14px;border-radius:18px;overflow:hidden;border:1px solid #ceddd2;background:#f1f6ef}
+.iq-practice .jp-open,.iq-practice .jp-tools button{display:block;width:100%;text-align:left;background:transparent;border:none;border-radius:0;padding:16px 18px}
+.iq-practice .jp-open strong{display:block;font-size:18px;font-weight:700;line-height:1.3}
+.iq-practice .jp-open>span{display:block;color:#2e493e;font-weight:400;line-height:1.42;font-size:16px;margin:6px 0 11px}
+.iq-practice .jp-open b{display:block;color:#15513b;font-size:15px;font-weight:650}
+.iq-practice .jp-open b span{margin-left:4px}
+.iq-practice .jp-tools{display:grid;grid-template-columns:1fr 1fr;background:#fffefa;border-top:1px solid #d7e2d7}
+.iq-practice .jp-tools button{padding:14px 15px;font-size:15px}
+.iq-practice .jp-tools button+button{border-left:1px solid #d7e2d7}
+.iq-practice .jp-tools span{display:block;font-size:13px;font-weight:400;margin-top:4px;color:#506359}
+.iq-practice .jp-home button:focus-visible{outline-offset:-4px}
+.iq-practice .jp-home button:active{background:#e5eee4}
+.jp-week-summary h3{margin-top:7px}
+.jp-content .jp-history{border-top:1px solid #d5dfd5}
+.jp-content .jp-history summary{cursor:pointer;font-weight:650;font-size:15px;line-height:1.35;padding:14px 0}
+.jp-content .jp-results{margin-top:20px}
+.jp-content .jp-results h3{margin-bottom:5px}
+.jp-content .jp-results>div{margin-top:12px;padding-left:12px;border-left:3px solid #c0a366}
+.jp-content .jp-results>div p{white-space:pre-wrap;color:#18392f}
+.jp-content .jp-results>div+div{border-color:#366951}
+@media(max-width:365px){.iq-practice .jp-tools button{padding:12px 9px;font-size:14px}.iq-practice .jp-tools span{font-size:12px}}
 .jp-dialog{width:min(94vw,490px);min-width:0;margin:auto;border:0;border-radius:23px;max-width:none;max-height:90vh;max-height:90dvh;padding:0;background:#fffefa;overflow:hidden;box-shadow:0 20px 64px #072a2033}
 .jp-dialog[open]{display:block}
 .jp-dialog::backdrop{background:#0b251eca}
@@ -2725,7 +2687,7 @@ const practiceStyles = `
   <div class="sh"></div>
   <div class="s-icon">🏆</div>
   <div class="s-title" id="sum-title">Шаг завершён!</div>
-  <div class="s-sub" id="sum-sub">Альхамдулиллях — ты сделал это</div>
+  <div class="s-sub" id="sum-sub">Результат теста сохранён</div>
   <div class="summary-body" id="sum-body"></div>
   <div class="s-btns">
     <button class="btn btn-p" id="sum-next-btn">→ К следующему шагу</button>
@@ -2838,7 +2800,7 @@ function todayKey() {
 
 // --- utils/stats.js ---
 /**
- * stats.js — вычисляет стрик, добрые дела и баракат-баллы из localStorage.
+ * Счётчик активности для отчёта бота.
  * Не требует серверных запросов.
  */
 
@@ -2861,81 +2823,6 @@ function computeStreak() {
   }
   return streak
 }
-
-// ── Добрые дела ──────────────────────────────────────────────────────────────
-// Сумма: записей «доброе дело» в трекере + выполненных заданий по урокам.
-function computeDeeds() {
-  return Object.entries(lsGet('checked', {})).filter(([key, items]) => /^\d{4}-\d{2}-\d{2}$/.test(key) && items?.deed === true).length
-}
-
-// ── Баракат-баллы (XP) ───────────────────────────────────────────────────────
-// Формула: стрик × 5 + недель_сдано × 50 + добрых_дел × 10
-function computeXP(streak, weeksDone, deeds) {
-  return streak * 5 + weeksDone * 50 + deeds * 10
-}
-
-// ── Всё сразу ────────────────────────────────────────────────────────────────
-function computeAllStats(level, weeksDone) {
-  const streak = computeStreak()
-  const deeds  = computeDeeds(level)
-  const xp     = computeXP(streak, weeksDone, deeds)
-  return { streak, deeds, xp }
-}
-
-// ── Бейджи — «что уже умею» ──────────────────────────────────────────────────
-const BADGES = [
-  { id: 'fajr7',     icon: '🌅', title: 'Держит Фаджр',        sub: '7 дней подряд' },
-  { id: 'streak7',   icon: '🔥', title: 'Неделя без пропусков', sub: '7 дней стрика' },
-  { id: 'quran7',    icon: '📖', title: 'Коран каждый день',   sub: '7 дней подряд' },
-  { id: 'muhasaba10',icon: '🌙', title: 'Мастер самоотчёта',   sub: '10 записей мухасабы' },
-  { id: 'step1',     icon: '✅', title: 'Первый шаг пройден',  sub: 'Шаг 1 завершён' },
-  { id: 'step10',     icon: '🎯', title: 'Треть пути',          sub: '10 из 30 шагов' },
-  { id: 'deeds10',   icon: '🤲', title: 'Щедрое сердце',       sub: '10 добрых дел' },
-  { id: 'streak30',  icon: '💪', title: 'Постоянство',         sub: '30 дней стрика' },
-]
-
-function _habitStreakDays(habitId) {
-  const checked = lsGet('checked', {})
-  let n = 0
-  const today = new Date()
-  for (let i = 0; i < 90; i++) {
-    const d = new Date(today)
-    d.setDate(today.getDate() - i)
-    const key = localDayKey(d)
-    if (checked[key] && checked[key][habitId]) n++
-    else if (i === 0) continue
-    else break
-  }
-  return n
-}
-
-function checkBadges(U) {
-  const earned = lsGet('badges_earned', [])
-  const earnedIds = new Set(earned.map(b => b.id))
-  const newlyEarned = []
-
-  const conditions = {
-    fajr7:      _habitStreakDays('fajr') >= 7,
-    streak7:    (U.streak || 0) >= 7,
-    quran7:     _habitStreakDays('quran') >= 7,
-    muhasaba10: (U.muhasabaCount || 0) >= 10,
-    step1:      confirmedCompletedSteps() >= 1,
-    step10:     confirmedCompletedSteps() >= 10,
-    deeds10:    (U.deeds || 0) >= 10,
-    streak30:   (U.streak || 0) >= 30,
-  }
-
-  for (const badge of BADGES) {
-    if (!earnedIds.has(badge.id) && conditions[badge.id]) {
-      earned.push({ id: badge.id, date: new Date().toISOString() })
-      newlyEarned.push(badge)
-    }
-  }
-
-  if (newlyEarned.length > 0) lsSet('badges_earned', earned)
-  return { earned, newlyEarned }
-}
-
 
 // --- data/weeks.js ---
 const WEEKS = [
@@ -8007,8 +7894,6 @@ const U = {
   currentWeek: 0,
   skill: 'I',   // I / II / III — уровень навыка участника
   streak: 0,
-  deeds: 0,
-  xp: 0,
 }
 
 function initLearningGuide() {
@@ -8047,7 +7932,7 @@ function syncPracticeHome() {
     finally { clearTimeout(timer) }
   }
   personalPractice = key ? mountPractice(document.getElementById('practice-entry'), {
-    step: U.currentWeek, skill, completed,
+    step: U.currentWeek, skill,
     journey: () => send('/mobile/journey'),
     request: entry => send('/mobile/practice', entry),
   }) : null
@@ -8072,127 +7957,42 @@ function initHome() {
 
   // Greeting
   const h = new Date().getHours()
-  const greets = ['Ас-саляму алейкум', t('goodMorning'), t('goodDay'), t('goodEvening'), t('goodNight')]
-  const gi = h < 5 ? 4 : h < 12 ? 1 : h < 17 ? 2 : h < 22 ? 3 : 4
+  const greets = [t('goodMorning'), t('goodDay'), t('goodEvening'), t('goodNight')]
+  const gi = h < 5 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 22 ? 2 : 3
   const greetEl = document.getElementById('greet')
-  if (greetEl) greetEl.textContent = greets[gi] + ' 👋'
+  if (greetEl) greetEl.textContent = greets[gi]
 
   const subEl = document.getElementById('uname-sub')
-  if (subEl) subEl.textContent = U.name + (U.level ? ' · ' + (LEVEL_LABELS[U.level] || U.level) : '')
+  if (subEl) subEl.textContent = U.name
 
   const pillEl = document.getElementById('lvl-pill')
-  if (pillEl) pillEl.textContent = U.level
-    ? (LEVEL_ICONS[U.level] || '🌱') + ' ' + (LEVEL_LABELS[U.level] || U.level)
-    : '🌱 IQ Barakah'
+  if (pillEl) pillEl.textContent = t('home') || 'Главная'
 
-  // Stats — вычисляем из реальных данных localStorage
-  const weeksDone = U.currentWeek > 0 ? confirmedCompletedSteps() : 0
-  const stats = computeAllStats(U.level, weeksDone)
-  U.streak = stats.streak
-  U.deeds  = stats.deeds
-  U.xp     = stats.xp
-
-  document.getElementById('sv-streak').textContent = U.streak
-  document.getElementById('sv-weeks').textContent  = weeksDone
-  document.getElementById('sv-deeds').textContent  = U.deeds
-  document.getElementById('sv-xp').textContent     = U.xp
-  const taskMarksEl = document.getElementById('sv-tasks')
-  if (taskMarksEl) taskMarksEl.textContent = U.completedTaskMarks ?? '—'
-
-  // Streak fire animation
-  const streakEl = document.getElementById('sv-streak')
-  if (U.streak >= 7) streakEl.classList.add('streak-hot')
-  else streakEl.classList.remove('streak-hot')
-
-  // 7-day streak dots
-  _renderStreakWeek()
-
-  // Streak banner (7+ дней)
-  _renderStreakBanner()
-
-  // Step progress bar
-  _renderStepProgress()
-
-  // Ring progress
-  const pct = Math.round(weeksDone / 30 * 100)
+  // Keep the legacy report field independent of the lesson counter.
+  U.streak = computeStreak()
+  const showCredits = U.serverHydrated && !U.previewMode
+  const count = confirmedCompletedSteps()
+  const pct = Math.round(count * 100 / WEEKS.length)
+  document.getElementById('cw-credits').hidden = !showCredits
+  document.getElementById('confirmed-progress-label').textContent = `Зачтено ${count} из ${WEEKS.length}`
   document.getElementById('rpct').textContent = pct + '%'
-  const confirmedLabel = document.getElementById('confirmed-progress-label')
-  if (confirmedLabel) confirmedLabel.textContent = `Подтверждено: ${weeksDone} из 30`
+  document.getElementById('cw-fill').style.width = pct + '%'
+  document.getElementById('sv-task-row').hidden = !showCredits || U.completedTaskMarks == null
+  document.getElementById('sv-tasks').textContent = U.completedTaskMarks ?? ''
+
   const installPromo = document.getElementById('app-promo-banner')
   if (installPromo) installPromo.hidden = lsGet('install_promo_hidden', false)
   const shortcut = document.getElementById('home-screen-promo')
   if (shortcut) shortcut.hidden = !(tg?.addToHomeScreen && tg?.isVersionAtLeast?.('8.0'))
-  const circ = 2 * Math.PI * 62
-  document.getElementById('ring')?.setAttribute('stroke-dashoffset', (circ * (1 - pct / 100)).toFixed(1))
-
-  // Current week banner
-  if (U.currentWeek > 0 && U.currentWeek <= WEEKS.length) {
-    const cw = WEEKS[U.currentWeek - 1]
-    if (cw) {
-      document.getElementById('cw-icon').textContent  = cw.icon
-      document.getElementById('cw-title').textContent = 'Шаг ' + U.currentWeek + ' · ' + cw.title
-      document.getElementById('cw-sub').textContent   = cw.sub.replace(/\s*·\s*Шаг\s+\d+/gi, '') + ' · ' + (U.serverHydrated && !U.isActive ? 'Просмотреть урок' : 'Продолжить →')
-      document.getElementById('act-cur-week').textContent = 'Шаг ' + U.currentWeek + ' · ' + cw.title
-    }
-  } else {
-    document.getElementById('cw-title').textContent = t('programNotStarted')
-    document.getElementById('cw-sub').textContent   = t('openBotStart')
-  }
-}
-
-function _renderStreakWeek() {
-  const el = document.getElementById('streak-week')
-  if (!el) return
-
-  const checked = lsGet('checked', {})
-  const today = new Date()
-  const DAYS_RU = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
-
-  let html = ''
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(today)
-    d.setDate(today.getDate() - i)
-    const key = localDayKey(d)
-    const isToday = i === 0
-    const hasDone = checked[key] && Object.values(checked[key]).some(value => value === true)
-
-    // Count how many habits done for fill %
-    const dayHabits = checked[key] ? Object.values(checked[key]).filter(value => value === true).length : 0
-    const full = dayHabits >= 5  // 5+ привычек = полный день
-    const partial = dayHabits >= 1 && dayHabits < 5
-
-    const cls = isToday ? 'sw-dot today' : full ? 'sw-dot full' : partial ? 'sw-dot partial' : 'sw-dot empty'
-    html += `
-      <div class="${cls}">
-        <div class="sw-icon">${full ? '✅' : partial ? '🟡' : isToday ? '📍' : '⬜'}</div>
-        <div class="sw-day">${DAYS_RU[d.getDay()]}</div>
-      </div>`
-  }
-  el.innerHTML = html
-}
-
-function _renderStreakBanner() {
-  const container = document.getElementById('streak-banner-slot')
-  if (!container) return
-  if (U.streak >= 7) {
-    container.innerHTML = `
-      <div class="streak-banner">
-        <div class="streak-banner-icon">🔥</div>
-        <div class="streak-banner-text">
-          <div class="t">${U.streak} дней подряд — машааллах!</div>
-          <div class="s">Продолжай — серия строит характер</div>
-        </div>
-      </div>`
-  } else {
-    container.innerHTML = ''
-  }
-}
-
-function _renderStepProgress() {
-  const container = document.getElementById('step-progress-slot')
-  if (!container) return
-  container.textContent = U.previewMode ? 'Предпросмотр программы' : U.currentWeek > 0 ? `Текущий шаг: ${U.currentWeek} из 30` : ''
-  container.style.cssText = 'font-size:14px;font-weight:700;color:var(--muted);padding:4px 2px 12px'
+  const week = WEEKS[U.currentWeek - 1]
+  document.getElementById('step-progress-slot').textContent = week ? `Шаг ${U.currentWeek} из ${WEEKS.length}` : ''
+  document.getElementById('cw-level').textContent = week && U.level
+    ? (LEVEL_LABELS[U.level] || U.level) + (U.skill ? ' · Уровень ' + U.skill : '') : ''
+  document.getElementById('cw-title').textContent = week ? week.title :
+    U.previewMode ? 'Предпросмотр программы' : t('programNotStarted')
+  document.getElementById('cw-sub').textContent = !week ? 'Все уроки' :
+    U.serverHydrated && !U.isActive ? 'Просмотреть урок' : 'Продолжить'
+  document.getElementById('act-cur-week').textContent = week ? `Шаг ${U.currentWeek} · ${week.title}` : ''
 }
 
 function readUrlParams() {
@@ -8430,30 +8230,6 @@ function renderTracker() {
   renderWeeklyList()
   renderOnetimeList()
   updateProgress()
-
-  const { newlyEarned } = checkBadges(U)
-  renderBadgesStrip()
-  newlyEarned.forEach(badge => {
-    haptic('success')
-    showToast(`${badge.icon} Новый бейдж: ${badge.title}`)
-  })
-}
-
-function renderBadgesStrip() {
-  const el = document.getElementById('badges-strip')
-  if (!el) return
-  const earned = lsGet('badges_earned', [])
-  const earnedIds = new Set(earned.map(b => b.id))
-  if (earnedIds.size === 0) { el.style.display = 'none'; return }
-  el.style.display = 'flex'
-  const ordered = BADGES.filter(b => earnedIds.has(b.id)).reverse()
-  el.innerHTML = ordered.map(b => `
-    <div style="flex:0 0 auto;background:var(--card);border-radius:12px;padding:10px 12px;min-width:96px;text-align:center;">
-      <div style="font-size:22px;">${b.icon}</div>
-      <div style="font-size:11px;font-weight:700;margin-top:4px;">${b.title}</div>
-      <div style="font-size:10px;color:var(--muted);">${b.sub}</div>
-    </div>
-  `).join('')
 }
 
 // ── Month Calendar ────────────────────────────────────────────────────────────
@@ -8735,13 +8511,6 @@ function getHabitStreak(id) {
   return streak
 }
 
-function streakBadge(id) {
-  const s = getHabitStreak(id)
-  if (s < 2) return ''
-  const color = s >= 7 ? '#e74c3c' : s >= 3 ? '#e67e22' : '#f39c12'
-  return `<div class="habit-streak-badge" style="background:${color}">🔥${s}</div>`
-}
-
 function renderWeekStrip() {
   const strip = document.getElementById('week-strip')
   strip.innerHTML = ''
@@ -8776,7 +8545,7 @@ function renderNamaz() {
     btn.innerHTML = `
       <span class="nl">${n.label}</span>
       <span class="ni">${done ? '✅' : n.icon}</span>
-      ${s >= 2 ? `<span class="namaz-streak">🔥${s}</span>` : ''}`
+      ${s >= 2 ? `<span class="namaz-streak">${s} дн.</span>` : ''}`
     btn.onclick = () => {
       haptic()
       toggle(n.id)
@@ -8786,7 +8555,7 @@ function renderNamaz() {
       btn.innerHTML = `
         <span class="nl">${n.label}</span>
         <span class="ni">${d ? '✅' : n.icon}</span>
-        ${s2 >= 2 ? `<span class="namaz-streak">🔥${s2}</span>` : ''}`
+        ${s2 >= 2 ? `<span class="namaz-streak">${s2} дн.</span>` : ''}`
       updateProgress()
     }
     ng.appendChild(btn)
@@ -8809,7 +8578,7 @@ function renderDaily() {
         <div class="t">${h.label}${hasInfo ? '<span class="gterm-info">ℹ</span>' : ''}</div>
         <div class="s">${h.sub}</div>
       </div>
-      ${s >= 1 ? `<div class="habit-streak ${s >= 7 ? 'hot' : s >= 3 ? 'warm' : ''}">🔥${s}</div>` : '<div class="habit-streak muted">○</div>'}`
+      <div class="habit-streak">${s ? s + ' дн.' : ''}</div>`
     el.querySelector('.gterm-info')?.addEventListener('click', (e) => {
       e.stopPropagation()
       haptic()
@@ -8827,8 +8596,7 @@ function renderDaily() {
       const s2 = getHabitStreak(h.id)
       const sd = el.querySelector('.habit-streak')
       if (sd) {
-        sd.className = `habit-streak ${s2 >= 7 ? 'hot' : s2 >= 3 ? 'warm' : s2 >= 1 ? '' : 'muted'}`
-        sd.textContent = s2 >= 1 ? `🔥${s2}` : '○'
+        sd.textContent = s2 ? s2 + ' дн.' : ''
       }
       updateProgress()
     }
@@ -9055,8 +8823,8 @@ function _showStepSummary(globalWeekIndex, graduated) {
   const done = lsGet(storageKey, {})
   const doneCount = Object.values(done).filter(Boolean).length
 
-  document.getElementById('sum-title').textContent = `Шаг ${globalWeekIndex} завершён! 🏆`
-  document.getElementById('sum-sub').textContent = 'Альхамдулиллях — ты сделал это'
+  document.getElementById('sum-title').textContent = `Шаг ${globalWeekIndex} зачтён`
+  document.getElementById('sum-sub').textContent = 'Результат теста сохранён'
 
   const body = document.getElementById('sum-body')
   body.innerHTML = `
@@ -9064,14 +8832,14 @@ function _showStepSummary(globalWeekIndex, graduated) {
       <div class="sum-icon">${week?.icon || '📚'}</div>
       <div class="sum-info">
         <div class="t">${week?.title || 'Шаг ' + globalWeekIndex}</div>
-        <div class="s">Пройден и закреплён тестом</div>
+        <div class="s">Тест пройден</div>
       </div>
-      <div class="sum-badge">✅ Готово</div>
+      <div class="sum-badge">Зачтено</div>
     </div>
     <div class="sum-row">
       <div class="sum-icon">📋</div>
       <div class="sum-info">
-        <div class="t">Задания выполнены</div>
+        <div class="t">Задания урока</div>
         <div class="s">${doneCount} заданий отмечено сегодня</div>
       </div>
       <div class="sum-badge">${doneCount} ✓</div>
@@ -9088,7 +8856,7 @@ function _showStepSummary(globalWeekIndex, graduated) {
     <div class="sum-row">
       <div class="sum-icon">${nextWeek.icon || '➡️'}</div>
       <div class="sum-info">
-        <div class="t">Следующий: ${nextWeek.title}</div>
+        <div class="t">${nextWeek.title}</div>
         <div class="s">${nextOpen ? 'Шаг ' + (globalWeekIndex + 1) + ' открыт' : graduated ? 'Следующий сезон активирует куратор' : 'Проверьте доступ в «Уроках»'}</div>
       </div>
     </div>` : `

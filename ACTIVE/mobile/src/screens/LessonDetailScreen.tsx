@@ -248,18 +248,12 @@ function LessonBody({ route, navigation }: Props) {
 
   const paragraphs = lessonParagraphs(content.text[skill])
   const tasks = content.tasks[skill] ?? []
-  const progressPct = Math.round((globalWeek / TOTAL_STEPS) * 100)
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.lessonHero}>
         <Text style={styles.lessonEyebrow}>ШАГ {globalWeek} ИЗ {TOTAL_STEPS}</Text>
         <Text style={styles.title}>{content.title.replace(/^Шаг\s+\d+\s*[—–:.-]?\s*/i, '')}</Text>
-        <View style={styles.heroProgressMeta}>
-          <Text style={styles.heroProgressText}>Позиция шага в программе</Text>
-          <Text style={styles.heroProgressValue}>{progressPct}%</Text>
-        </View>
-        <View style={styles.heroProgressTrack}><View style={[styles.heroProgressFill, { width: `${progressPct}%` }]} /></View>
       </View>
 
       {finishError && <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>}
@@ -332,11 +326,6 @@ const createStyles = (colors: ThemeColors) => {
     lessonHero: { padding: 20, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
     lessonEyebrow: { color: colors.gold, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
     title: { color: colors.text, fontSize: 26, fontWeight: '800', lineHeight: 32, marginTop: 12 },
-    heroProgressMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 22, marginBottom: 8 },
-    heroProgressText: { color: colors.muted, fontSize: 11 },
-    heroProgressValue: { color: colors.gold, fontSize: 11, fontWeight: '900' },
-    heroProgressTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.gsoft },
-    heroProgressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.gold },
     sectionEyebrow: { color: colors.gold, fontSize: 10, fontWeight: '900', letterSpacing: 0.9 },
     skillCard: { marginTop: 14, padding: 16, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
     skillRow: { flexDirection: 'row', marginTop: 14 },

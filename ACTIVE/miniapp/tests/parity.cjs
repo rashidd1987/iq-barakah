@@ -9,6 +9,25 @@ function add(c,names){for(const st of ast.statements)if(ts.isFunctionDeclaration
 const tick=()=>new Promise(setImmediate);
 (async()=>{
  const nodes={};const document={getElementById:id=>nodes[id]??=( {style:{},textContent:'',onclick:null,replaceChildren(){}})};
+ const home={
+  U:{currentWeek:8,level:'Б',skill:'III',completedSteps:3,completedTaskMarks:19,serverHydrated:true,isActive:true},
+  WEEKS:Array.from({length:30},(_,i)=>({title:'Урок '+(i+1)})),LEVEL_LABELS:{'Б':'Сезон 1'},
+  document,readUrlParams(){},syncPracticeHome(){},getTgUser(){},computeStreak:()=>0,t:key=>key,lsGet:()=>false,tg:null,
+ };
+ add(home,['confirmedCompletedSteps','initHome']);
+ home.initHome();
+ assert.equal(nodes['step-progress-slot'].textContent,'Шаг 8 из 30');
+ assert.equal(nodes['confirmed-progress-label'].textContent,'Зачтено 3 из 30');
+ assert.equal(nodes['cw-fill'].style.width,'10%');
+ assert.equal(nodes.rpct.textContent,'10%');
+ assert.equal(nodes['cw-sub'].textContent,'Продолжить');
+ assert.equal(nodes['cw-credits'].hidden,false);
+ home.U.isActive=false;home.initHome();
+ assert.equal(nodes['cw-sub'].textContent,'Просмотреть урок');
+ home.U.previewMode=true;home.initHome();
+ assert.equal(nodes['cw-credits'].hidden,true);
+ home.U.previewMode=false;home.U.serverHydrated=false;home.initHome();
+ assert.equal(nodes['cw-credits'].hidden,true);
  const notices=[],requests=[],saved=[];let fail=false;
  const notes=[];
  const c={renderLessonHelp:(_el,state)=>notes.push(state.kind),_stAns:[1,1,1],URLSearchParams,window:{location:{search:''}},U:{level:'Б',currentWeek:8,skill:'I'},tg:{initData:'synthetic'},document,showToast:x=>notices.push(x),haptic(){},closeSheet(){},renderLessons(){},initHome(){},renderTracker(){},rerenderCurrentScreen(){},setCurrentWeek:x=>c.currentWeek=x,_syncDebug(){},lsSet:(...x)=>saved.push(x),_rvSave:(...x)=>saved.push(x),

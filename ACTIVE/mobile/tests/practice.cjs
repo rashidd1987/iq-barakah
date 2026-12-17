@@ -124,3 +124,62 @@ test('balance preserves missing ratings on either observation', () => {
   assert.deepEqual({...rows[2]}, {key: 'Семья', score: null, before: 5})
   assert.equal(rows[7].before, null)
 })
+
+test('weekly review counts dates once and only pairs written results for one step and skill', () => {
+  const done = (date, answer, extra) => entry(date, { status: 'done', reason: null, answer, ...extra })
+  const rows = Object.freeze([
+    done('2027-01-03', '   '),
+    entry('2027-01-03', { status: 'continuing', next: 'План' }),
+    done('2027-01-02', 'Второй результат'),
+    done('2027-01-02', 'Другой урок', { step: 20 }),
+    done('2026-12-30', 'Первый результат'),
+    done('2026-12-29', 'Другой уровень', { skill: 'I' }),
+    done('2026-12-28', 'Ещё один урок', { step: 19 }),
+    done('2026-12-27', 'За пределами недели'),
+  ].map(Object.freeze))
+  const w = snapshot(rows)
+  assert.equal(w.dates.size, 5)
+  assert.equal(w.entries.length, 7)
+  assert.equal(w.first, rows[4])
+  assert.equal(w.latest, rows[2])
+  assert.equal(snapshot([rows[2], rows[3], rows[5], rows[6]]).first, undefined)
+  assert.equal(snapshot([rows[0], rows[1]]).latest, undefined)
+  assert.equal(snapshot([]).dates.size, 0)
+})
+
+test('private text is shown as text in the journal only, with no storage calls during review', async () => {
+  const entries = [
+    entry('2027-01-03', { status: 'done', reason: null, answer: '<img src=x>', next: 'Завтра & послезавтра' }),
+    entry('2027-01-01', { status: 'done', reason: null, answer: 'Первый итог' }),
+  ]
+  function node() {
+    return {
+      innerHTML: '', querySelector: () => body, setAttribute() {}, focus() {}, remove() {}, replaceChildren() {},
+      appendChild(item) { this.child = item },
+      addEventListener(name, fn) { this[name] = fn }, removeEventListener() {},
+    }
+  }
+  const body = node()
+  const host = node()
+  const document = Object.assign(node(), { body: node(), getElementById() { return true }, createElement: node })
+  const mount = vm.runInNewContext(inline + '\nmountPractice', { document, window: node() })
+  const calls = []
+  const instance = mount(host, {
+    step: 22, skill: 'II',
+    request: async value => {
+      calls.push(value)
+      return { active: true, step: 22, skill: 'II', today: '2027-01-03', entries }
+    },
+  })
+  await new Promise(resolve => setImmediate(resolve))
+  const shell = host.child
+  assert.match(shell.innerHTML, /Посмотреть итог/)
+  assert.doesNotMatch(shell.innerHTML, /Первый итог|Завтра|img src/)
+  await shell.click({ target: { closest: () => ({ dataset: { practice: 'week' } }) } })
+  assert.match(body.innerHTML, /Что получилось/)
+  assert.match(body.innerHTML, /Первый итог.*&lt;img src=x&gt;/s)
+  assert.doesNotMatch(body.innerHTML, /<img/)
+  assert.match(body.innerHTML, /Завтра &amp; послезавтра/)
+  assert.deepEqual(calls, [undefined, undefined])
+  instance.destroy()
+})

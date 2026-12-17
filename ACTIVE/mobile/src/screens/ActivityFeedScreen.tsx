@@ -58,15 +58,15 @@ export default function ActivityFeedScreen() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
-      <ScreenHeader badge="Джамаат" title="Лента побед" subtitle="Кто чего достиг на пути — читай, вдохновляйся" />
+      <ScreenHeader badge="Джамаат" title="Участники" subtitle="Зачтённые шаги участников группы" />
       <View style={styles.body}>
-        {items.length === 0 && <View style={styles.empty}><View style={styles.emptyIcon}><Ionicons name="people-outline" size={29} color={colors.gold} /></View><Text style={styles.emptyTitle}>Пока здесь тихо</Text><Text style={styles.emptyText}>Заверши шаг и стань первым в ленте побед.</Text></View>}
+        {items.length === 0 && <View style={styles.empty}><View style={styles.emptyIcon}><Ionicons name="people-outline" size={29} color={colors.gold} /></View><Text style={styles.emptyTitle}>Пока нет записей</Text><Text style={styles.emptyText}>Здесь появятся результаты после прохождения тестов.</Text></View>}
         {items.map((item, i) => (
           <View key={i} style={[styles.card, item.is_me && styles.cardMe]}>
-            <View style={styles.icon}><Ionicons name="sparkles" size={20} color={colors.gold} /></View>
+            <View style={styles.icon}><Ionicons name="checkmark-circle-outline" size={20} color={colors.gold} /></View>
             <View style={styles.info}>
               <Text style={styles.text}>
-                <Text style={styles.name}>{item.is_me ? 'Ты' : item.first_name}</Text> прошёл Шаг {item.global_week}
+                <Text style={styles.name}>{item.is_me ? 'Вы' : item.first_name}</Text> · Шаг {item.global_week} зачтён
               </Text>
               <Text style={styles.time}>{timeAgo(item.acked_at)}</Text>
             </View>
