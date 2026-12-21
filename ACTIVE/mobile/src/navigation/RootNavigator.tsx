@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import React, { useMemo } from 'react'
 import { ActivityIndicator, Platform, View } from 'react-native'
 import TabBar from './TabBar'
+import { GuideTab } from '../guide/GuideEntry'
 import { firstLessonLink, listRoute } from './lessons'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -30,6 +31,7 @@ const TAB_ICONS = {
   Lessons: { active: 'book', inactive: 'book-outline' },
   Tracker: { active: 'checkbox', inactive: 'checkbox-outline' },
   Wheel: { active: 'analytics', inactive: 'analytics-outline' },
+  Guide: { active: 'help-circle', inactive: 'help-circle-outline' },
   Profile: { active: 'person', inactive: 'person-outline' },
 } as const
 
@@ -119,6 +121,7 @@ function Tabs() {
       />
       {Platform.OS !== 'web' && <Tab.Screen name="Tracker" component={TrackerScreen} options={{ title: 'Трекер', headerShown: false }} />}
       <Tab.Screen name="Wheel" component={WheelScreen} options={{ title: 'Баланс', headerShown: false }} />
+      {Platform.OS === 'web' && <Tab.Screen name="Guide" component={GuideTab} options={{ title: 'Как пройти', headerShown: false }} />}
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Профиль', headerShown: false }} />
     </Tab.Navigator>
   )

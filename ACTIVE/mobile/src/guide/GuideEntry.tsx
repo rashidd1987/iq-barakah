@@ -1,6 +1,9 @@
 import type { Lesson } from './learningGuide'
 import type { LessonHelpProps } from './lessonHelp'
 
+// Navigation registers this tab on the web only.
+export function GuideTab() { return null }
+
 export function LessonHelp(_props: LessonHelpProps) { return null }
 
 export interface PracticeProps {

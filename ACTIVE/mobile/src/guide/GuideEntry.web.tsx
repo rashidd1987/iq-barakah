@@ -3,8 +3,20 @@ import React, { useEffect, useRef } from 'react'
 import type { GuideEntryProps, PracticeProps } from './GuideEntry'
 import { api } from '../utils/api'
 import { mountPractice } from './practice'
-import { mountLearningGuide } from './learningGuide'
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
+import { listRoute } from '../navigation/lessons'
+import type { RootTabParamList } from '../navigation/types'
+import { mountHowTo, mountLearningGuide } from './learningGuide'
 import { renderLessonHelp, type LessonHelpProps } from './lessonHelp'
+
+export function GuideTab({ navigation }: BottomTabScreenProps<RootTabParamList, 'Guide'>) {
+  const host = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!host.current) return
+    return mountHowTo(host.current, 'pwa', () => navigation.navigate('Lessons', listRoute()))
+  }, [navigation])
+  return <div ref={host} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }} />
+}
 
 export function PracticeEntry({ step, skill, completed }: PracticeProps) {
   const host = useRef<HTMLDivElement>(null)
