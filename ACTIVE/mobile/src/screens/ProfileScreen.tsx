@@ -9,7 +9,7 @@ import ErrorState from '../components/ErrorState'
 import useProgramProgress from '../hooks/useProgramProgress'
 import { useTheme } from '../context/ThemeContext'
 import { TOTAL_STEPS, globalWeekIndex } from '../data/weeks'
-import { makeShadow, radius, ThemeColors, ThemeMode, ThemePalette } from '../theme/colors'
+import { makeShadow, radius, ThemeColors, ThemeMode, ThemePalette, themes } from '../theme/colors'
 import { api, MobileProfile, setToken } from '../utils/api'
 import { registerForPushNotifications } from '../utils/push'
 import { getPwaInstallGuide, getPwaInstallStatus, promptPwaInstall, PwaInstallStatus, subscribePwaInstallStatus } from '../utils/pwaInstall'
@@ -17,9 +17,9 @@ import { lsGet, lsSet } from '../utils/storage'
 
 const PUSH_ENABLED_KEY = 'push_enabled'
 
-const PALETTE_OPTIONS: { value: ThemePalette; label: string; sub: string; colors: [string, string] }[] = [
-  { value: 'classic', label: 'Классическая', sub: 'Зелёный и золото', colors: ['#2E6847', '#C9A84C'] },
-  { value: 'feminine', label: 'Женская', sub: 'Слива, роза и золото', colors: ['#7B5365', '#C6A15B'] },
+const PALETTE_OPTIONS: { value: ThemePalette; label: string; sub: string }[] = [
+  { value: 'classic', label: 'Лён и графит', sub: 'Зелёный и охра' },
+  { value: 'feminine', label: 'Женская', sub: 'Слива, роза и золото' },
 ]
 
 const MODE_OPTIONS: { value: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
@@ -213,7 +213,7 @@ export default function ProfileScreen() {
   }
 
   if (program.error) return <ErrorState onRetry={program.refresh} />
-  if (!program.snapshot || !profile) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка профиля" color={colors.gold} /></View>
+  if (!program.snapshot || !profile) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка профиля" color={colors.accent} /></View>
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -238,7 +238,7 @@ export default function ProfileScreen() {
               <Text style={styles.cardHint}>Вход защищён через Telegram</Text>
             </View>
             <Pressable style={styles.smallAction} onPress={() => setEditing((value) => !value)}>
-              <Ionicons name={editing ? 'close' : 'create-outline'} size={17} color={colors.g2} />
+              <Ionicons name={editing ? 'close' : 'create-outline'} size={17} color={colors.accent} />
               <Text style={styles.smallActionText}>{editing ? 'Отмена' : 'Изменить'}</Text>
             </Pressable>
           </View>
@@ -247,7 +247,7 @@ export default function ProfileScreen() {
           {!editing && email.trim() && !emailLoginEnabled ? (
             <View style={styles.emailLinkPanel}>
               <View style={styles.emailLinkHeading}>
-                <Ionicons name="mail-outline" size={18} color={colors.g2} />
+                <Ionicons name="mail-outline" size={18} color={colors.accent} />
                 <View style={styles.authCopy}>
                   <Text style={styles.fieldLabel}>ВХОД ПО EMAIL</Text>
                   <Text style={styles.emailLinkHint}>Подтвердите адрес кодом, чтобы входить без Telegram.</Text>
@@ -285,18 +285,18 @@ export default function ProfileScreen() {
           ) : null}
           {!editing && email.trim() && emailLoginEnabled ? (
             <View style={styles.emailLinkedRow}>
-              <Ionicons name="checkmark-circle" size={18} color={colors.g2} />
+              <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
               <Text style={styles.emailLinkedText}>Вход по email включён</Text>
             </View>
           ) : null}
           <ProfileField label="Телефон" value={phone} editing={editing} onChangeText={setPhone} keyboardType="phone-pad" colors={colors} placeholder="Добавить телефон" />
           <View style={styles.authRow}>
-            <Ionicons name="paper-plane-outline" size={18} color={colors.g2} />
+            <Ionicons name="paper-plane-outline" size={18} color={colors.accent} />
             <View style={styles.authCopy}>
               <Text style={styles.fieldLabel}>СПОСОБ ВХОДА</Text>
               <Text style={styles.fieldValue}>Telegram{profile?.personal.username ? ` · @${profile.personal.username}` : ''}</Text>
             </View>
-            <Ionicons name="shield-checkmark" size={20} color={colors.completed} />
+            <Ionicons name="shield-checkmark" size={20} color={colors.accent} />
           </View>
           {editing && (
             <Pressable style={[styles.primaryButton, saving && styles.buttonDisabled]} onPress={handleSaveProfile} disabled={saving}>
@@ -316,7 +316,7 @@ export default function ProfileScreen() {
             <Metric icon="moon" value={profile?.program.muhasaba_count ?? 0} label="мухасаба" colors={colors} />
           </View>
           <View style={styles.journeyFooter}>
-            <Ionicons name="time-outline" size={18} color={colors.gold} />
+            <Ionicons name="time-outline" size={18} color={colors.accent} />
             <Text style={styles.journeyFooterText}>
               {profile?.program.first_step_at
                 ? `Первый шаг: ${new Date(profile.program.first_step_at).toLocaleDateString('ru-RU')}`
@@ -365,7 +365,7 @@ export default function ProfileScreen() {
 
         <Text style={styles.sectionTitle}>Вклад в благотворительность</Text>
         <View style={[styles.card, styles.charityCard]}>
-          <View style={styles.charityIcon}><Ionicons name="heart" size={24} color={colors.gold} /></View>
+          <View style={styles.charityIcon}><Ionicons name="heart" size={24} color={colors.accent} /></View>
           <View style={styles.charityLead}>
             <Text style={styles.charityAmount}>{profile?.charity.own_reserved ?? 0} ₽</Text>
             <Text style={styles.charityLabel}>рассчитано из твоих оплат</Text>
@@ -384,7 +384,7 @@ export default function ProfileScreen() {
               const selected = palette === option.value
               return (
                 <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={[styles.paletteOption, selected && styles.optionSelected]} onPress={() => setPalette(option.value)}>
-                  <View style={styles.swatchRow}><View style={[styles.swatch, { backgroundColor: option.colors[0] }]} /><View style={[styles.swatch, styles.swatchOverlap, { backgroundColor: option.colors[1] }]} />{selected && <Ionicons name="checkmark-circle" size={20} color={colors.g2} style={styles.checkmark} />}</View>
+                  <View style={styles.swatchRow}><View style={[styles.swatch, { backgroundColor: themes[option.value].light.accent }]} /><View style={[styles.swatch, styles.swatchOverlap, { backgroundColor: themes[option.value].light.gold }]} />{selected && <Ionicons name="checkmark-circle" size={20} color={colors.accent} style={styles.checkmark} />}</View>
                   <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{option.label}</Text>
                   <Text style={styles.optionSub}>{option.sub}</Text>
                 </Pressable>
@@ -397,7 +397,7 @@ export default function ProfileScreen() {
               const selected = mode === option.value
               return (
                 <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={[styles.modeOption, selected && styles.modeSelected]} onPress={() => setMode(option.value)}>
-                  <Ionicons name={option.icon} size={17} color={selected ? colors.g2 : colors.muted} />
+                  <Ionicons name={option.icon} size={17} color={selected ? colors.accent : colors.muted} />
                   <Text style={[styles.modeText, selected && styles.optionLabelSelected]}>{option.label}</Text>
                 </Pressable>
               )
@@ -410,7 +410,7 @@ export default function ProfileScreen() {
           {Platform.OS === 'web' && pwaInstallStatus !== 'installed' && (
             <>
               <Pressable style={styles.settingRow} onPress={handlePwaInstall}>
-                <View style={styles.settingIcon}><Ionicons name="phone-portrait-outline" size={21} color={colors.g2} /></View>
+                <View style={styles.settingIcon}><Ionicons name="phone-portrait-outline" size={21} color={colors.accent} /></View>
                 <View style={styles.settingCopy}>
                   <Text style={styles.settingTitle}>Установить на телефон</Text>
                   <Text style={styles.settingSub}>{pwaInstallStatus === 'installable' ? 'Установить IQ Barakah одним нажатием' : 'Добавить отдельную иконку IQ Barakah'}</Text>
@@ -419,7 +419,7 @@ export default function ProfileScreen() {
               </Pressable>
               {showInstallHelp && (
                 <View style={styles.installHelp}>
-                  <Ionicons name="information-circle-outline" size={20} color={colors.gold} />
+                  <Ionicons name="information-circle-outline" size={20} color={colors.accent} />
                   <View style={styles.installHelpCopy}>
                     <Text style={styles.installHelpTitle}>{installGuide.title}</Text>
                     {installGuide.steps.map((step, index) => (
@@ -436,13 +436,13 @@ export default function ProfileScreen() {
             </>
           )}
           <View style={styles.settingRow}>
-            <View style={styles.settingIcon}><Ionicons name="notifications-outline" size={21} color={colors.g2} /></View>
+            <View style={styles.settingIcon}><Ionicons name="notifications-outline" size={21} color={colors.accent} /></View>
             <View style={styles.settingCopy}><Text style={styles.settingTitle}>Напоминания</Text><Text style={styles.settingSub}>Фаджр и пятница</Text></View>
-            <Switch value={pushEnabled} onValueChange={handlePushToggle} disabled={togglingPush} trackColor={{ false: colors.border, true: colors.gsoft }} thumbColor={pushEnabled ? colors.g2 : colors.muted} />
+            <Switch value={pushEnabled} onValueChange={handlePushToggle} disabled={togglingPush} trackColor={{ false: colors.border, true: colors.gpale }} thumbColor={pushEnabled ? colors.accent : colors.muted} />
           </View>
           <View style={styles.separator} />
           <Pressable style={styles.settingRow} onPress={resetOnboarding}>
-            <View style={styles.settingIcon}><Ionicons name="compass-outline" size={21} color={colors.g2} /></View>
+            <View style={styles.settingIcon}><Ionicons name="compass-outline" size={21} color={colors.accent} /></View>
             <View style={styles.settingCopy}><Text style={styles.settingTitle}>Повторить диагностику</Text><Text style={styles.settingSub}>Обновить точку старта</Text></View>
             <Ionicons name="chevron-forward" size={19} color={colors.muted} />
           </Pressable>
@@ -480,7 +480,7 @@ export default function ProfileScreen() {
             <Pressable
               style={[
                 styles.deleteAccountConfirm,
-                (deleteConfirmation.trim() !== 'УДАЛИТЬ' || deletingAccount) && styles.buttonDisabled,
+                (deleteConfirmation.trim() !== 'УДАЛИТЬ' || deletingAccount) && styles.deleteAccountDisabled,
               ]}
               onPress={handleDeleteAccount}
               disabled={deleteConfirmation.trim() !== 'УДАЛИТЬ' || deletingAccount}
@@ -537,7 +537,7 @@ function ProfileField({
 function Metric({ icon, value, label, colors }: { icon: keyof typeof Ionicons.glyphMap; value: number; label: string; colors: ThemeColors }) {
   return (
     <View style={[metricStyles.item, { backgroundColor: colors.cardRaised, borderColor: colors.border }]}>
-      <View style={[metricStyles.icon, { backgroundColor: colors.overlay }]}><Ionicons name={icon} size={19} color={colors.g2} /></View>
+      <View style={[metricStyles.icon, { backgroundColor: colors.panel }]}><Ionicons name={icon} size={19} color={colors.accent} /></View>
       <Text style={[metricStyles.value, { color: colors.text }]}>{value}</Text>
       <Text style={[metricStyles.label, { color: colors.muted }]}>{label}</Text>
     </View>
@@ -565,18 +565,18 @@ const createStyles = (colors: ThemeColors) => {
     card: { backgroundColor: colors.card, borderRadius: radius.card, ...shadow.card },
     heroCard: { padding: 18, marginBottom: 24, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
     avatar: { width: 54, height: 54, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.g2 },
-    heroCopy: { flex: 1, paddingHorizontal: 13 }, heroEyebrow: { color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+    heroCopy: { flex: 1, paddingHorizontal: 13 }, heroEyebrow: { color: colors.step, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
     heroTitle: { color: colors.text, fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 3 }, heroMeta: { color: colors.sub, fontSize: 12, marginTop: 4 },
-    percentPill: { backgroundColor: colors.goldpale, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 }, percentText: { color: colors.g1, fontSize: 12, fontWeight: '800' },
-    progressTrack: { width: '100%', height: 7, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden', marginTop: 18 }, progressFill: { height: '100%', borderRadius: 4, backgroundColor: colors.gold },
+    percentPill: { backgroundColor: colors.panel, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 }, percentText: { color: colors.step, fontSize: 12, fontWeight: '800' },
+    progressTrack: { width: '100%', height: 7, borderRadius: 4, backgroundColor: colors.track, overflow: 'hidden', marginTop: 18 }, progressFill: { height: '100%', borderRadius: 4, backgroundColor: colors.gold },
     statDivider: { width: 1, height: 27, backgroundColor: colors.border },
     sectionTitle: { fontSize: 11, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 9, marginLeft: 2 },
     profileCard: { padding: 16, marginBottom: 24 },
     cardHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
     cardTitleNoMargin: { color: colors.text, fontSize: 15, fontWeight: '800' },
     cardHint: { color: colors.muted, fontSize: 10, marginTop: 3 },
-    smallAction: { flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 10, height: 34, borderRadius: 11, backgroundColor: colors.overlay },
-    smallActionText: { color: colors.g2, fontSize: 11, fontWeight: '800' },
+    smallAction: { flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 10, height: 34, borderRadius: 11, backgroundColor: colors.panel },
+    smallActionText: { color: colors.accent, fontSize: 11, fontWeight: '800' },
     inlineError: { color: colors.danger, fontSize: 11, lineHeight: 16, padding: 10, borderRadius: 10, backgroundColor: colors.dangerSoft, marginBottom: 8 },
     fieldLabel: { color: colors.muted, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
     fieldValue: { color: colors.text, fontSize: 14, fontWeight: '600', marginTop: 4 },
@@ -588,32 +588,32 @@ const createStyles = (colors: ThemeColors) => {
     emailCodeInput: { height: 46, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, color: colors.text, backgroundColor: colors.cardRaised, fontSize: 16, marginBottom: 9 },
     emailLinkButton: { minHeight: 44, borderRadius: 12, backgroundColor: colors.g2, alignItems: 'center', justifyContent: 'center' },
     emailLinkButtonText: { color: colors.onPrimary, fontSize: 13, fontWeight: '800' },
-    emailLinkRetry: { color: colors.g2, fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 10 },
+    emailLinkRetry: { color: colors.accent, fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 10 },
     emailLinkMessage: { color: colors.sub, fontSize: 11, lineHeight: 16, marginTop: 9, textAlign: 'center' },
     emailLinkedRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
-    emailLinkedText: { color: colors.g2, fontSize: 12, fontWeight: '700' },
+    emailLinkedText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
     primaryButton: { height: 48, borderRadius: 14, backgroundColor: colors.g2, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
     primaryButtonText: { color: colors.onPrimary, fontSize: 14, fontWeight: '800' },
-    buttonDisabled: { opacity: 0.55 },
+    buttonDisabled: { opacity: 0.9 },
     journeyCard: { padding: 14, marginBottom: 24 },
     metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     journeyFooter: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingTop: 13, paddingHorizontal: 3 },
     journeyFooterText: { flex: 1, color: colors.sub, fontSize: 11, lineHeight: 16 },
     referralCard: { padding: 16, marginBottom: 24 },
     referralTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'center' },
-    referralLink: { color: colors.g2, fontSize: 10, marginTop: 5, maxWidth: 260 },
+    referralLink: { color: colors.accent, fontSize: 10, marginTop: 5, maxWidth: 260 },
     shareButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.g2 },
     referralStats: { flexDirection: 'row', alignItems: 'center', marginTop: 19, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
     peopleList: { paddingTop: 7 },
     personRow: { minHeight: 59, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border },
-    personAvatar: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-    personAvatarText: { color: colors.g2, fontSize: 13, fontWeight: '900' },
+    personAvatar: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+    personAvatarText: { color: colors.accent, fontSize: 13, fontWeight: '900' },
     personCopy: { flex: 1 },
     personName: { color: colors.text, fontSize: 12, fontWeight: '800' },
     personMeta: { color: colors.muted, fontSize: 10, marginTop: 3 },
     personSteps: { color: colors.sub, fontSize: 10, fontWeight: '700' },
     charityCard: { padding: 17, marginBottom: 24 },
-    charityIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.goldpale, alignItems: 'center', justifyContent: 'center' },
+    charityIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
     charityLead: { position: 'absolute', left: 76, top: 17 },
     charityAmount: { color: colors.text, fontSize: 22, fontWeight: '900' },
     charityLabel: { color: colors.muted, fontSize: 10, marginTop: 2 },
@@ -623,12 +623,12 @@ const createStyles = (colors: ThemeColors) => {
     charityRowValue: { color: colors.text, fontSize: 12, fontWeight: '800' },
     charityNote: { color: colors.muted, fontSize: 9, lineHeight: 14, marginTop: 9, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border },
     themeCard: { padding: 16, marginBottom: 24 }, cardTitle: { color: colors.text, fontSize: 14, fontWeight: '700', marginBottom: 10 }, paletteGrid: { flexDirection: 'row', gap: 10 },
-    paletteOption: { flex: 1, minHeight: 105, borderWidth: 1, borderColor: colors.border, borderRadius: radius.button, padding: 12, backgroundColor: colors.cardRaised }, optionSelected: { borderColor: colors.gold, backgroundColor: colors.overlay },
+    paletteOption: { flex: 1, minHeight: 105, borderWidth: 1, borderColor: colors.border, borderRadius: radius.button, padding: 12, backgroundColor: colors.cardRaised }, optionSelected: { borderColor: colors.accent, backgroundColor: colors.gpale },
     swatchRow: { flexDirection: 'row', alignItems: 'center', height: 26, marginBottom: 8 }, swatch: { width: 27, height: 27, borderRadius: 14, borderWidth: 2, borderColor: colors.cardRaised }, swatchOverlap: { marginLeft: -8 }, checkmark: { marginLeft: 'auto' },
-    optionLabel: { color: colors.text, fontSize: 13, fontWeight: '700' }, optionLabelSelected: { color: colors.g2 }, optionSub: { color: colors.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
-    modeTitle: { marginTop: 18 }, modeRow: { flexDirection: 'row', gap: 7 }, modeOption: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 12, backgroundColor: colors.cardRaised, borderWidth: 1, borderColor: colors.border }, modeSelected: { borderColor: colors.gold, backgroundColor: colors.overlay }, modeText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-    settingsCard: { paddingHorizontal: 16, marginBottom: 24 }, settingRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center' }, settingIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', marginRight: 12 }, settingCopy: { flex: 1 }, settingTitle: { color: colors.text, fontSize: 14, fontWeight: '700' }, settingSub: { color: colors.muted, fontSize: 11, marginTop: 3 }, separator: { height: 1, backgroundColor: colors.border, marginLeft: 52 },
-    installHelp: { flexDirection: 'row', gap: 9, padding: 12, marginBottom: 12, borderRadius: 13, backgroundColor: colors.goldpale }, installHelpCopy: { flex: 1 }, installHelpTitle: { color: colors.text, fontSize: 12, fontWeight: '800', marginBottom: 8 }, installStep: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 5 }, installStepNumber: { width: 19, height: 19, borderRadius: 10, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', marginTop: 1 }, installStepNumberText: { color: colors.onPrimary, fontSize: 10, fontWeight: '900' }, installHelpText: { flex: 1, color: colors.sub, fontSize: 11, lineHeight: 16 }, installHelpNote: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 10 },
+    optionLabel: { color: colors.text, fontSize: 13, fontWeight: '700' }, optionLabelSelected: { color: colors.accent }, optionSub: { color: colors.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
+    modeTitle: { marginTop: 18 }, modeRow: { flexDirection: 'row', gap: 7 }, modeOption: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 12, backgroundColor: colors.cardRaised, borderWidth: 1, borderColor: colors.border }, modeSelected: { borderColor: colors.accent, backgroundColor: colors.gpale }, modeText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
+    settingsCard: { paddingHorizontal: 16, marginBottom: 24 }, settingRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center' }, settingIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', marginRight: 12 }, settingCopy: { flex: 1 }, settingTitle: { color: colors.text, fontSize: 14, fontWeight: '700' }, settingSub: { color: colors.muted, fontSize: 11, marginTop: 3 }, separator: { height: 1, backgroundColor: colors.border, marginLeft: 52 },
+    installHelp: { flexDirection: 'row', gap: 9, padding: 12, marginBottom: 12, borderRadius: 13, backgroundColor: colors.panel }, installHelpCopy: { flex: 1 }, installHelpTitle: { color: colors.text, fontSize: 12, fontWeight: '800', marginBottom: 8 }, installStep: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 5 }, installStepNumber: { width: 19, height: 19, borderRadius: 10, backgroundColor: colors.g2, alignItems: 'center', justifyContent: 'center', marginTop: 1 }, installStepNumberText: { color: colors.onPrimary, fontSize: 10, fontWeight: '900' }, installHelpText: { flex: 1, color: colors.sub, fontSize: 11, lineHeight: 16 }, installHelpNote: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 10 },
     logoutButton: { minHeight: 52, borderRadius: radius.button, borderWidth: 1, borderColor: colors.dangerSoft, backgroundColor: colors.card, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
     logoutText: { color: colors.danger, fontSize: 14, fontWeight: '700' },
     deleteAccountButton: { minHeight: 46, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
@@ -638,7 +638,8 @@ const createStyles = (colors: ThemeColors) => {
     deleteAccountHint: { color: colors.sub, fontSize: 11, lineHeight: 17, marginTop: 7 },
     deleteAccountInput: { height: 46, borderWidth: 1, borderColor: colors.dangerSoft, borderRadius: 12, color: colors.text, backgroundColor: colors.cardRaised, paddingHorizontal: 12, fontSize: 13, fontWeight: '700', marginTop: 12 },
     deleteAccountConfirm: { height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.danger, marginTop: 10 },
-    deleteAccountConfirmText: { color: colors.onPrimary, fontSize: 13, fontWeight: '800' },
+    deleteAccountDisabled: { backgroundColor: colors.muted },
+    deleteAccountConfirmText: { color: colors.card, fontSize: 13, fontWeight: '800' },
     buildTag: { textAlign: 'center', color: colors.muted, fontSize: 10, marginTop: 14 },
   })
 }

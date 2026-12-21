@@ -128,7 +128,7 @@ export default function HomeScreen({ navigation }: Props) {
   )
 
   if (program.error) return <ErrorState onRetry={program.refresh} />
-  if (!snapshot) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка прогресса" color={colors.gold} /></View>
+  if (!snapshot) return <View style={styles.container}><ActivityIndicator accessibilityLabel="Загрузка прогресса" color={colors.accent} /></View>
   if (error) return <ErrorState onRetry={load} />
 
   const now = new Date()
@@ -171,7 +171,7 @@ export default function HomeScreen({ navigation }: Props) {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={loading || program.loading} onRefresh={() => { void program.refresh(); void load() }} tintColor={colors.gold} />}
+      refreshControl={<RefreshControl refreshing={loading || program.loading} onRefresh={() => { void program.refresh(); void load() }} tintColor={colors.accent} colors={[colors.accent]} />}
     >
       <ScreenHeader badge="Главная" title="Ассаляму алейкум" subtitle={greeting(now.getHours())} />
 
@@ -302,13 +302,13 @@ const createStyles = (colors: ThemeColors) => {
       ...shadow.card,
     },
     lessonEyebrowRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-    lessonEyebrow: { color: colors.sub, fontSize: 13, fontWeight: '700' },
-    lessonDuration: { flexShrink: 1, color: colors.sub, fontSize: 12 },
+    lessonEyebrow: { color: colors.step, fontSize: 13, fontWeight: '700' },
+    lessonDuration: { flexShrink: 1, color: colors.muted, fontSize: 12 },
     lessonTitle: { color: colors.text, fontSize: 24, fontWeight: '700', lineHeight: 29, marginTop: 9 },
     lessonProgressMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginBottom: 7 },
     lessonProgressValue: { color: colors.text, fontSize: 14, fontWeight: '600' },
-    lessonProgressPercent: { color: colors.sub, fontSize: 14 },
-    progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.gsoft },
+    lessonProgressPercent: { color: colors.muted, fontSize: 14 },
+    progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.track },
     progressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.gold },
     continueButton: {
       alignItems: 'center',
@@ -318,10 +318,10 @@ const createStyles = (colors: ThemeColors) => {
       borderRadius: radius.button,
       backgroundColor: colors.g2,
     },
-    continueButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '800' },
+    continueButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
     sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 10 },
     sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '800' },
-    sectionLink: { color: colors.sub, fontSize: 13, fontWeight: '700' },
+    sectionLink: { color: colors.accent, fontSize: 13, fontWeight: '700' },
     trackerCard: {
       backgroundColor: colors.card,
       borderRadius: radius.card,
@@ -335,16 +335,16 @@ const createStyles = (colors: ThemeColors) => {
     trackerRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center' },
     trackerRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     trackerIconBox: { width: 34, alignItems: 'center' },
-    trackerIcon: { color: colors.gold, fontSize: 22 },
+    trackerIcon: { color: colors.accent, fontSize: 22 },
     trackerLabel: { flex: 1, marginLeft: 10, color: colors.text, fontSize: 14, fontWeight: '600' },
-    trackerLabelDone: { color: colors.completed },
+    trackerLabelDone: { color: colors.accent },
     trackerCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.incomplete, alignItems: 'center', justifyContent: 'center' },
-    trackerCheckDone: { backgroundColor: colors.completed, borderColor: colors.completed },
+    trackerCheckDone: { backgroundColor: colors.g2, borderColor: colors.accent },
     trackerCheckMark: { color: colors.onPrimary, fontSize: 13, fontWeight: '900' },
     trackerProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
-    trackerProgressValue: { minWidth: 36, color: colors.gold, fontSize: 13, fontWeight: '800' },
-    trackerProgressTrack: { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.gsoft },
-    trackerProgressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.completed },
+    trackerProgressValue: { minWidth: 36, color: colors.step, fontSize: 13, fontWeight: '800' },
+    trackerProgressTrack: { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.track },
+    trackerProgressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.gold },
     pathCard: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -357,18 +357,18 @@ const createStyles = (colors: ThemeColors) => {
       ...shadow.card,
     },
     pathNode: { width: '28%', alignItems: 'center' },
-    pathLine: { flex: 1, height: 1, marginTop: 23, backgroundColor: colors.gold },
+    pathLine: { flex: 1, height: 1, marginTop: 23, backgroundColor: colors.accent },
     pathCircle: { width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.incomplete, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardRaised },
     pathCircleDone: { borderColor: colors.completed, backgroundColor: colors.gpale },
-    pathCircleCurrent: { borderColor: colors.gold, borderWidth: 2, backgroundColor: colors.overlay, shadowColor: colors.gold, shadowOpacity: 0.24, shadowRadius: 10, elevation: 3 },
-    pathCircleText: { color: colors.incomplete, fontSize: 16, fontWeight: '800' },
-    pathCircleTextDone: { color: colors.completed },
-    pathCircleTextCurrent: { color: colors.gold },
+    pathCircleCurrent: { borderColor: colors.step, borderWidth: 2, backgroundColor: colors.panel, shadowColor: colors.shadow, shadowOpacity: 0.24, shadowRadius: 10, elevation: 3 },
+    pathCircleText: { color: colors.muted, fontSize: 16, fontWeight: '800' },
+    pathCircleTextDone: { color: colors.accent },
+    pathCircleTextCurrent: { color: colors.step },
     pathTitle: { color: colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center', lineHeight: 16, marginTop: 8 },
     pathTextLocked: { color: colors.muted },
     pathSub: { color: colors.muted, fontSize: 10, textAlign: 'center', lineHeight: 14, marginTop: 3 },
-    pathSubDone: { color: colors.completed },
-    pathSubCurrent: { color: colors.gold },
+    pathSubDone: { color: colors.accent },
+    pathSubCurrent: { color: colors.step },
     cohortText: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 10 },
     reminderCard: {
       flexDirection: 'row',
@@ -381,16 +381,16 @@ const createStyles = (colors: ThemeColors) => {
       borderColor: colors.border,
       ...shadow.card,
     },
-    reminderIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.overlay },
-    reminderIconText: { color: colors.gold, fontSize: 26 },
+    reminderIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel },
+    reminderIconText: { color: colors.accent, fontSize: 26 },
     reminderContent: { flex: 1 },
-    reminderEyebrow: { color: colors.gold, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
+    reminderEyebrow: { color: colors.accent, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
     reminderText: { color: colors.text, fontSize: 15, fontWeight: '600', lineHeight: 22, marginTop: 8 },
     reminderSource: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 8 },
     moreTitle: { marginTop: 24, marginBottom: 10 },
     extraGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     extraCard: { width: '48.5%', minHeight: 112, padding: 14, borderRadius: radius.button, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-    extraIcon: { color: colors.gold, fontSize: 22 },
+    extraIcon: { color: colors.accent, fontSize: 22 },
     extraTitle: { color: colors.text, fontSize: 14, fontWeight: '700', marginTop: 10 },
     extraSub: { color: colors.muted, fontSize: 11, lineHeight: 15, marginTop: 3 },
   })

@@ -144,8 +144,8 @@ interface Props {
 }
 
 export default function DiagnosticScreen({ onContinue }: Props) {
-  const { colors, isDark } = useTheme()
-  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark])
+  const { colors } = useTheme()
+  const styles = useMemo(() => createStyles(colors), [colors])
   const [step, setStep] = useState(0)
   const [scores, setScores] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
@@ -185,7 +185,7 @@ export default function DiagnosticScreen({ onContinue }: Props) {
             <View key={i} style={[styles.dot, i === step && styles.dotActive, i < step && styles.dotDone]} />
           ))}
         </View>
-        <View style={styles.iconCircle}><Ionicons name="navigate" size={36} color={colors.gold} /></View>
+        <View style={styles.iconCircle}><Ionicons name="navigate" size={36} color={colors.accent} /></View>
         <Text style={styles.stepCounter}>Отсек {step + 1} из {QUESTIONS.length}</Text>
         <Text style={styles.question}>{q.text}</Text>
         <View style={styles.options}>
@@ -236,16 +236,16 @@ export default function DiagnosticScreen({ onContinue }: Props) {
   )
 }
 
-const createStyles = (colors: ThemeColors, isDark: boolean) => {
+const createStyles = (colors: ThemeColors) => {
   const shadow = makeShadow(colors)
   return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 24, paddingTop: 56, flexGrow: 1, justifyContent: 'center' },
-  eyebrow: { fontSize: 13, fontWeight: '600', color: colors.gold, marginBottom: 16, textAlign: 'center' },
+  eyebrow: { fontSize: 13, fontWeight: '600', color: colors.accent, marginBottom: 16, textAlign: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 24, flexWrap: 'wrap' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
-  dotActive: { backgroundColor: colors.g2, width: 22 },
-  dotDone: { backgroundColor: colors.g3 },
+  dotActive: { backgroundColor: colors.accent, width: 22 },
+  dotDone: { backgroundColor: colors.gold },
   iconCircle: {
     alignSelf: 'center',
     width: 84,
@@ -256,17 +256,14 @@ const createStyles = (colors: ThemeColors, isDark: boolean) => {
     justifyContent: 'center',
     marginBottom: 16,
   },
-  stepCounter: { fontSize: 13, fontWeight: '600', color: colors.muted, textAlign: 'center', marginBottom: 12 },
+  stepCounter: { fontSize: 13, fontWeight: '600', color: colors.step, textAlign: 'center', marginBottom: 12 },
   question: {
     fontSize: 21,
     fontWeight: '800',
-    color: isDark ? colors.goldpale : colors.g1,
+    color: colors.text,
     textAlign: 'center',
     marginBottom: 32,
     lineHeight: 30,
-    textShadowColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'transparent',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: isDark ? 2 : 0,
   },
   options: { gap: 12 },
   optionCard: {
@@ -279,7 +276,7 @@ const createStyles = (colors: ThemeColors, isDark: boolean) => {
   optionLabel: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.text },
   privacyRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 24 },
   privacyNote: { fontSize: 12, color: colors.muted, textAlign: 'center', flexShrink: 1 },
-  mapTitle: { fontSize: 22, fontWeight: '800', color: colors.g1, textAlign: 'center', marginBottom: 20 },
+  mapTitle: { fontSize: 22, fontWeight: '800', color: colors.text, textAlign: 'center', marginBottom: 20 },
   mapCard: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
@@ -289,10 +286,10 @@ const createStyles = (colors: ThemeColors, isDark: boolean) => {
   },
   mapRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
   mapRowHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  mapIcon: { fontSize: 18, marginRight: 8 },
+  mapIcon: { color: colors.accent, fontSize: 18, marginRight: 8 },
   mapLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
   mapDesc: { fontSize: 13, color: colors.sub, lineHeight: 19 },
-  mapStep: { fontSize: 12, color: colors.g2, fontWeight: '600', marginTop: 4 },
+  mapStep: { fontSize: 12, color: colors.accent, fontWeight: '600', marginTop: 4 },
   totalNote: { fontSize: 12, color: colors.muted, textAlign: 'center', marginBottom: 24 },
   saveError: { color: colors.danger, fontSize: 13, fontWeight: '600', textAlign: 'center', marginBottom: 12 },
   continueButton: {
@@ -302,7 +299,7 @@ const createStyles = (colors: ThemeColors, isDark: boolean) => {
     borderRadius: radius.button,
     alignSelf: 'center',
   },
-  continueButtonDisabled: { opacity: 0.7 },
+  continueButtonDisabled: { opacity: 0.85 },
   continueButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '600' },
   })
 }

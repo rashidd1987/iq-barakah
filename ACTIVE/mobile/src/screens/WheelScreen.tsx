@@ -8,18 +8,18 @@ import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
 
 // Ported 1:1 from the miniapp's SECTORS (ACTIVE/site/miniapp.html) — same 8 spheres,
-// same Russian labels and colors, same 1-10 scale — but saved to the real
+// same Russian labels and 1-10 scale — but saved to the real
 // wheel_records table instead of localStorage, so it survives reinstalls and is
 // visible to curators.
 const SECTORS = [
-  { key: 'Вера (Иман)', color: '#2c5f2d' },
-  { key: 'Намаз', color: '#3d7a3e' },
-  { key: 'Семья', color: '#c9a84c' },
-  { key: 'Здоровье', color: '#5b8fa8' },
-  { key: 'Финансы', color: '#7b5ea7' },
-  { key: 'Знание', color: '#e07b39' },
-  { key: 'Ахляк (нрав)', color: '#d4547a' },
-  { key: 'Умма', color: '#4a9e8c' },
+  { key: 'Вера (Иман)' },
+  { key: 'Намаз' },
+  { key: 'Семья' },
+  { key: 'Здоровье' },
+  { key: 'Финансы' },
+  { key: 'Знание' },
+  { key: 'Ахляк (нрав)' },
+  { key: 'Умма' },
 ]
 
 const DEFAULT_SCORE = 5
@@ -75,7 +75,7 @@ export default function WheelScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.g2} />
+        <ActivityIndicator color={colors.accent} />
       </View>
     )
   }
@@ -89,7 +89,7 @@ export default function WheelScreen() {
       <ScreenHeader badge="Баланс" title="Колесо жизни" subtitle="Оцените каждую сферу от 1 до 10" />
       <View style={styles.body}>
       <View style={styles.summaryCard}>
-        <View style={styles.summaryIcon}><Ionicons name="analytics" size={25} color={colors.gold} /></View>
+        <View style={styles.summaryIcon}><Ionicons name="analytics" size={25} color={colors.accent} /></View>
         <View style={styles.summaryCopy}><Text style={styles.summaryLabel}>Текущий баланс</Text><Text style={styles.summaryHint}>{lastSaved ? `Обновлено ${new Date(lastSaved).toLocaleDateString('ru-RU')}` : 'Первая оценка'}</Text></View>
         <Text style={styles.average}>{average}<Text style={styles.averageMax}>/10</Text></Text>
       </View>
@@ -98,9 +98,9 @@ export default function WheelScreen() {
         {SECTORS.map((s) => (
           <View key={s.key} style={styles.row}>
             <View style={styles.rowHead}>
-              <View style={[styles.dot, { backgroundColor: s.color }]} />
+              <View style={styles.dot} />
               <Text style={styles.rowLabel}>{s.key}</Text>
-              <Text style={[styles.rowValue, { color: s.color }]}>{scores[s.key]}</Text>
+              <Text style={styles.rowValue}>{scores[s.key]}</Text>
             </View>
             <View style={styles.scale}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
@@ -108,7 +108,7 @@ export default function WheelScreen() {
                   key={n}
                   style={[
                     styles.scaleCell,
-                    n <= scores[s.key] && { backgroundColor: s.color },
+                    n <= scores[s.key] && styles.scaleCellFilled,
                   ]}
                   onPress={() => setScore(s.key, n)}
                 />
@@ -134,7 +134,7 @@ const createStyles = (colors: ThemeColors) => {
   content: { paddingBottom: 32 },
   body: { padding: 16, marginTop: -16 },
   summaryCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.card, padding: 15, marginBottom: 12, ...shadow.card },
-  summaryIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: colors.goldpale, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  summaryIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   summaryCopy: { flex: 1 }, summaryLabel: { color: colors.text, fontSize: 14, fontWeight: '800' }, summaryHint: { color: colors.muted, fontSize: 11, marginTop: 3 },
   average: { color: colors.text, fontSize: 23, fontWeight: '800' }, averageMax: { color: colors.muted, fontSize: 11, fontWeight: '600' },
   card: {
@@ -146,11 +146,12 @@ const createStyles = (colors: ThemeColors) => {
   },
   row: { marginBottom: 18 },
   rowHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
+  dot: { backgroundColor: colors.accent, width: 10, height: 10, borderRadius: 5, marginRight: 8 },
   rowLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text },
-  rowValue: { fontSize: 15, fontWeight: '800' },
+  rowValue: { color: colors.step, fontSize: 15, fontWeight: '800' },
   scale: { flexDirection: 'row', gap: 4 },
-  scaleCell: { flex: 1, height: 14, borderRadius: 4, backgroundColor: colors.border },
+  scaleCell: { flex: 1, height: 14, borderRadius: 4, backgroundColor: colors.track },
+  scaleCellFilled: { backgroundColor: colors.gold },
   saveButton: {
     backgroundColor: colors.g2,
     paddingVertical: 14,
