@@ -30,7 +30,7 @@ const MODE_OPTIONS: { value: ThemeMode; label: string; icon: keyof typeof Ionico
 
 export default function ProfileScreen() {
   const { logout, resetOnboarding } = useAuth()
-  const { colors, palette, mode, setPalette, setMode } = useTheme()
+  const { colors, palette, mode, setPalette, setMode, themeStatus } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
   const program = useProgramProgress()
   const level = program.snapshot?.participant.level ?? null
@@ -383,7 +383,7 @@ export default function ProfileScreen() {
             {PALETTE_OPTIONS.map((option) => {
               const selected = palette === option.value
               return (
-                <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={[styles.paletteOption, selected && styles.optionSelected]} onPress={() => setPalette(option.value)}>
+                <Pressable key={option.value} accessibilityRole="radio" aria-checked={selected} accessibilityState={{ checked: selected }} style={[styles.paletteOption, selected && styles.optionSelected]} onPress={() => setPalette(option.value)}>
                   <View style={styles.swatchRow}><View style={[styles.swatch, { backgroundColor: themes[option.value].light.accent }]} /><View style={[styles.swatch, styles.swatchOverlap, { backgroundColor: themes[option.value].light.gold }]} />{selected && <Ionicons name="checkmark-circle" size={20} color={colors.accent} style={styles.checkmark} />}</View>
                   <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{option.label}</Text>
                   <Text style={styles.optionSub}>{option.sub}</Text>
@@ -396,13 +396,16 @@ export default function ProfileScreen() {
             {MODE_OPTIONS.map((option) => {
               const selected = mode === option.value
               return (
-                <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: selected }} style={[styles.modeOption, selected && styles.modeSelected]} onPress={() => setMode(option.value)}>
+                <Pressable key={option.value} accessibilityRole="radio" aria-checked={selected} accessibilityState={{ checked: selected }} style={[styles.modeOption, selected && styles.modeSelected]} onPress={() => setMode(option.value)}>
                   <Ionicons name={option.icon} size={17} color={selected ? colors.accent : colors.muted} />
                   <Text style={[styles.modeText, selected && styles.optionLabelSelected]}>{option.label}</Text>
                 </Pressable>
               )
             })}
           </View>
+          {Platform.OS === 'web' && <Text accessibilityLiveRegion="polite" style={{color: colors.sub, fontSize: 13, marginTop: 12}}>
+            {themeStatus || 'Оформление общее для Telegram и PWA.'}
+          </Text>}
         </View>
 
         <Text style={styles.sectionTitle}>Настройки</Text>

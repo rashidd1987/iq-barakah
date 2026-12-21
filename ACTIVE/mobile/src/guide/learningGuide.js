@@ -298,7 +298,7 @@ const howToStyles = `
 .how-example button{background:var(--iq-card);color:var(--iq-text);font-size:15px}
 .how-example [data-how="mark"]{width:100%;text-align:left;justify-content:flex-start;gap:10px}
 .how-tick{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--iq-muted);color:transparent}
-.how-example [aria-checked="true"] .how-tick{background:var(--iq-accent);border-color:var(--iq-accent);color:var(--iq-onPrimary)}
+.how-example [aria-checked="true"] .how-tick{background:var(--iq-g2);border-color:var(--iq-g2);color:var(--iq-onPrimary)}
 .how-example [role=status]{font-size:14px;color:var(--iq-sub);margin-top:9px}
 .how-example [role=status]:empty{margin:0}
 .how-answers,.how-actions{display:flex;gap:10px}

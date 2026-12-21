@@ -1,7 +1,10 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Platform, useColorScheme } from 'react-native'
 import { ResolvedThemeMode, ThemeColors, ThemeMode, ThemePalette, themes } from '../theme/colors'
 import { lsGet, lsSet } from '../utils/storage'
+import { api } from '../utils/api'
+import { useAuth } from './AuthContext'
+import { themeChoice, syncAccountTheme, type Choice } from '../theme/accountTheme'
 
 const PALETTE_KEY = 'theme_palette'
 const MODE_KEY = 'theme_mode'
@@ -13,6 +16,7 @@ interface ThemeContextValue {
   mode: ThemeMode
   resolvedMode: ResolvedThemeMode
   isDark: boolean
+  themeStatus: string
   setPalette: (palette: ThemePalette) => void
   setMode: (mode: ThemeMode) => void
   toggleMode: () => void
@@ -20,12 +24,13 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
-function isPalette(value: unknown): value is ThemePalette {
-  return value === 'classic' || value === 'feminine'
-}
-
-function isMode(value: unknown): value is ThemeMode {
-  return value === 'system' || value === 'light' || value === 'dark'
+function previousChoice(): Choice {
+  try {
+    return themeChoice({
+      mode: JSON.parse(window.localStorage.getItem('iq_' + MODE_KEY) || 'null'),
+      palette: JSON.parse(window.localStorage.getItem('iq_' + PALETTE_KEY) || 'null'),
+    })
+  } catch { return {} }
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -33,23 +38,54 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [palette, setPaletteState] = useState<ThemePalette>('classic')
   const [mode, setModeState] = useState<ThemeMode>(defaultMode)
 
+  const { isLoggedIn, isLoading } = useAuth()
+  const sync = useRef<ReturnType<typeof syncAccountTheme> | null>(null)
+  const [themeStatus, setThemeStatus] = useState('')
+
+  function apply({ mode, palette }: Choice) {
+    if (mode) setModeState(mode)
+    if (palette) setPaletteState(palette)
+  }
+
   useEffect(() => {
-    Promise.all([lsGet<unknown>(PALETTE_KEY, 'classic'), lsGet<unknown>(MODE_KEY, defaultMode)]).then(
-      ([savedPalette, savedMode]) => {
-        if (isPalette(savedPalette)) setPaletteState(savedPalette)
-        if (isMode(savedMode)) setModeState(savedMode)
-      },
-    )
+    if (Platform.OS === 'web') return
+    void Promise.all([lsGet(PALETTE_KEY, 'classic'), lsGet(MODE_KEY, defaultMode)])
+      .then(([palette, mode]) => apply(themeChoice({palette, mode})))
   }, [])
 
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || isLoading) return
+    if (!isLoggedIn) {
+      apply({palette: 'classic', mode: defaultMode})
+      setThemeStatus('')
+      return
+    }
+    const legacy = previousChoice()
+    apply(legacy)
+    const remote = syncAccountTheme({
+      request: change => change ? api.post('/mobile/theme', change) : api.get('/mobile/theme'),
+      apply, status: setThemeStatus, legacy,
+      migrated() {
+        try {
+          window.localStorage.removeItem('iq_' + MODE_KEY)
+          window.localStorage.removeItem('iq_' + PALETTE_KEY)
+        } catch { /* Private browsing */ }
+      },
+    })
+    sync.current = remote
+    return () => { remote.destroy(); sync.current = null }
+  }, [isLoggedIn, isLoading])
+
   const setPalette = (next: ThemePalette) => {
+    if (sync.current) return sync.current.change({palette: next})
     setPaletteState(next)
-    void lsSet(PALETTE_KEY, next).catch(() => {})
+    if (Platform.OS !== 'web') void lsSet(PALETTE_KEY, next).catch(() => {})
   }
 
   const setMode = (next: ThemeMode) => {
+    if (sync.current) return sync.current.change({mode: next})
     setModeState(next)
-    void lsSet(MODE_KEY, next).catch(() => {})
+    if (Platform.OS !== 'web') void lsSet(MODE_KEY, next).catch(() => {})
   }
 
   const resolvedMode: ResolvedThemeMode = mode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : mode
@@ -70,6 +106,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<ThemeContextValue>(
     () => ({
       colors,
+      themeStatus,
       palette,
       mode,
       resolvedMode,
@@ -78,7 +115,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setMode,
       toggleMode: () => setMode(resolvedMode === 'dark' ? 'light' : 'dark'),
     }),
-    [colors, mode, palette, resolvedMode],
+    [colors, mode, palette, resolvedMode, themeStatus],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

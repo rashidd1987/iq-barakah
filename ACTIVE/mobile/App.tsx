@@ -7,17 +7,19 @@ function ThemedApp() {
   const { isDark } = useTheme()
 
   return (
-    <AuthProvider>
+    <>
       <RootNavigator />
       <StatusBar style={isDark ? 'light' : 'dark'} />
-    </AuthProvider>
+    </>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <ThemedApp />
-    </ThemeProvider>
+    <AuthProvider>
+      <ThemeProvider>
+        <ThemedApp />
+      </ThemeProvider>
+    </AuthProvider>
   )
 }

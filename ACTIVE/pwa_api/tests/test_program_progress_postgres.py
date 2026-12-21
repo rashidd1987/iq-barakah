@@ -62,6 +62,49 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   return await self.pool.fetchval('INSERT INTO participants(user_id,level,week,vakt_level,is_active) VALUES($1,$2,$3,\'III\',$4) RETURNING id',self.uid,level,week,active)
  async def ack(self,level='Б',week=2):
   return await self.client.post('/mobile/week-ack',json={'level':level,'week':week,'answers':[q['correct'] for q in (api._load_quiz(level,week) or {}).get('III',[])]})
+ async def test_theme_is_account_scoped_and_never_edits_learning_records(self):
+  await api._run_migrations()
+  await self.participant()
+  await self.pool.execute("INSERT INTO tracker_records(user_id,date,habits) VALUES($1,CURRENT_DATE,$2)",self.uid,{'tasks':{'a':True,'b':False}})
+  async def snapshot():
+   return [await self.pool.fetch('SELECT * FROM '+table) for table in ('tracker_records','week_acks','participants')]
+  before=await snapshot()
+  path='/mobile/theme'
+  account=str(self.uid)
+  baseline=await self.client.get(path)
+  self.assertIn('no-store',baseline.headers['cache-control'])
+  self.assertEqual(baseline.json(),dict(account=account,palette='classic',mode='light',revision=0))
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM mobile_theme'),0)
+  for payload,status in [({'mode':'system','account':'1'},409),({'mode':'night'},422),({'palette':'red'},422),
+                         ({'initialize':'true','mode':'light'},422),({'mode':'dark','user_id':1},422),({},422)]:
+   self.assertEqual((await self.client.post(path,json={'account':account,**payload})).status_code,status)
+  self.assertEqual((await self.client.get(path,headers={'Authorization':'Bearer invalid'})).status_code,401)
+  self.assertEqual((await self.client.post(path,headers={'Authorization':'Bearer invalid'},json={'account':account,'mode':'light'})).status_code,401)
+  saved=(await self.client.post(path,json=dict(account=account,mode='dark',palette='feminine',initialize=True))).json()
+  self.assertEqual(saved,dict(account=account,mode='dark',palette='feminine',revision=1))
+  await api._run_migrations()
+  self.assertEqual((await self.client.post(path,json=dict(account=account,mode='light',initialize=True))).json(),saved)
+  await self.pool.execute("INSERT INTO users(id,name) VALUES(91002,'Other')")
+  other=await self.client.get(path,headers={'Authorization':'Bearer '+api.make_mobile_token(91002)})
+  self.assertEqual(other.json()['revision'],0)
+  self.assertEqual((await self.client.get(path)).json(),saved)
+  self.assertEqual(await snapshot(),before)
+
+ async def test_theme_concurrent_import_and_partial_updates(self):
+  await api._run_migrations()
+  async def change(**fields):
+   r=await self.client.post('/mobile/theme',json={'account':str(self.uid),**fields})
+   self.assertEqual(r.status_code,200)
+   return r.json()
+  await asyncio.gather(change(mode='dark'),change(palette='feminine'),
+                       change(mode='light',palette='classic',initialize=True))
+  saved=(await self.client.get('/mobile/theme')).json()
+  self.assertEqual((saved['mode'],saved['palette']),('dark','feminine'))
+  self.assertIn(saved['revision'],(2,3))
+  changed=await change(mode='system')
+  self.assertEqual(changed['palette'],'feminine')
+  self.assertEqual(changed['revision'],saved['revision']+1)
+
  async def test_task_counter_uses_all_retained_marks_not_legacy_events(self):
   await self.participant()
   await self.pool.execute('INSERT INTO task_completions(user_id) VALUES($1),($1)', self.uid)

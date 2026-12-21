@@ -93,3 +93,10 @@ CREATE TABLE IF NOT EXISTS mobile_habits (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, habit_id)
 );
+
+CREATE TABLE IF NOT EXISTS mobile_theme (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    palette TEXT NOT NULL CHECK (palette IN ('classic', 'feminine')),
+    mode TEXT NOT NULL CHECK (mode IN ('light', 'dark', 'system')),
+    revision BIGINT NOT NULL DEFAULT 1 CHECK (revision > 0)
+);

@@ -157,6 +157,12 @@ async def _run_migrations():
             platform TEXT NOT NULL,
             updated_at TIMESTAMP NOT NULL DEFAULT NOW()
         )''',
+        '''CREATE TABLE IF NOT EXISTS mobile_theme (
+            user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            palette TEXT NOT NULL CHECK (palette IN ('classic', 'feminine')),
+            mode TEXT NOT NULL CHECK (mode IN ('light', 'dark', 'system')),
+            revision BIGINT NOT NULL DEFAULT 1 CHECK (revision > 0)
+        )''',
         '''CREATE TABLE IF NOT EXISTS mobile_habits (
             user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             habit_id VARCHAR(40) NOT NULL,
@@ -1784,6 +1790,57 @@ HABIT_PRESETS = {
     'guest': ('weekly', 'Пятничный гость'), 'mirror': ('weekly', 'Зеркало прогресса'),
     'letter': ('onetime', 'Письмо себе'), 'anchor': ('onetime', 'Брат/сестра по пути'),
 }
+
+
+class ThemeEdit(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    # A stale tab must not carry a change over to a different login.
+    account: str
+    palette: Optional[Literal['classic', 'feminine']] = None
+    mode: Optional[Literal['light', 'dark', 'system']] = None
+    initialize: bool = False
+
+
+async def _read_theme(conn, tg_id):
+    row = await conn.fetchrow(
+        '''SELECT u.id::text AS account, COALESCE(t.palette, 'classic') AS palette,
+                  COALESCE(t.mode, 'light') AS mode, COALESCE(t.revision, 0) AS revision
+           FROM users u LEFT JOIN mobile_theme t ON t.user_id=u.id WHERE u.id=$1''', tg_id)
+    if not row:
+        raise HTTPException(404, 'Пользователь не найден')
+    return dict(row)
+
+
+@app.get('/mobile/theme')
+async def mobile_theme(tg_id: int = Depends(verify_mobile_token)):
+    if not db_pool:
+        raise HTTPException(503, 'База данных не подключена')
+    async with db_pool.acquire() as conn:
+        return JSONResponse(await _read_theme(conn, tg_id), headers={'Cache-Control': 'private, no-store'})
+
+
+@app.post('/mobile/theme')
+async def mobile_edit_theme(req: ThemeEdit, tg_id: int = Depends(verify_mobile_token)):
+    if req.account != str(tg_id):
+        raise HTTPException(409, 'Сменился аккаунт')
+    if req.palette is None and req.mode is None:
+        raise HTTPException(422, 'Не выбрано оформление')
+    if not db_pool:
+        raise HTTPException(503, 'База данных не подключена')
+    async with db_pool.acquire() as conn:
+        # Import the previous browser choice at most once. Concurrent edits of
+        # different fields preserve each other even on the first insert.
+        row = await conn.fetchrow(
+            '''INSERT INTO mobile_theme (user_id, palette, mode)
+               SELECT id, COALESCE($2::text, 'classic'), COALESCE($3::text, 'light')
+               FROM users WHERE id=$1
+               ON CONFLICT (user_id) DO UPDATE
+               SET palette=COALESCE($2, mobile_theme.palette),
+                   mode=COALESCE($3, mobile_theme.mode), revision=mobile_theme.revision+1
+               WHERE NOT $4::boolean
+               RETURNING user_id::text AS account, palette, mode, revision''',
+            tg_id, req.palette, req.mode, req.initialize)
+        return dict(row) if row else await _read_theme(conn, tg_id)
 
 
 class HabitEdit(BaseModel):
