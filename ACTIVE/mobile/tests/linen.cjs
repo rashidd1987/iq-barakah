@@ -13,6 +13,7 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
 })
 const context = { exports: {}, require(name) {
+  if (name === './variants.json') return require('../src/theme/variants.json')
   assert.equal(name, './linen.json')
   return linen
 } }

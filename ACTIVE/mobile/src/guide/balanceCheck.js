@@ -322,7 +322,7 @@ const balanceStyles = `
 .bc-tabs button{flex:1;color:var(--iq-sub);min-height:42px}
 .bc-tabs button[aria-selected=true]{color:var(--iq-accent);background:var(--iq-card);box-shadow:0 1px 5px var(--iq-overlay)}
 #bc-test{display:grid;gap:12px;padding:14px 0 calc(36px + env(safe-area-inset-bottom,0px))}
-.bc-hero,.bc-tip{border-radius:20px;padding:21px;position:relative;overflow:hidden;background:#104c3c;color:#fffdf5}
+.bc-hero,.bc-tip{border-radius:20px;padding:21px;position:relative;overflow:hidden;background:var(--iq-g2);color:var(--iq-onPrimary)}
 .bc-rose{position:absolute;width:168px;right:-48px;top:-30px;color:#e8cb8a;opacity:.62;pointer-events:none}
 .bc-kicker{color:#f2d799;font-size:11px;font-weight:750;letter-spacing:.8px;text-transform:uppercase}
 .bc-hero h2{font-size:27px;letter-spacing:-.6px;margin:13px 0 8px}

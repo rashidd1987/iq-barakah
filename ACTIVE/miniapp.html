@@ -87,7 +87,7 @@ nav {
   display: flex; align-items: center; justify-content: center;
   transition: background .15s, transform .15s;
 }
-.nb.active { color: var(--iq-g2); }
+.nb.active { color: var(--iq-accent); }
 .nb.active .ni { background: var(--iq-gpale); transform: scale(1.05); }
 .nb .badge-dot {
   position: absolute; top: 4px; right: calc(50% - 18px);
@@ -111,6 +111,7 @@ nav {
 .hdr-title { font-size: 24px; font-weight: 800; letter-spacing: -.4px; margin-bottom: 3px; position: relative; }
 .hdr-sub { font-size: 14px; color: var(--iq-sub); position: relative; }
 .avatar-btn {
+  color: var(--iq-text); font-weight: 700;
   width: 38px; height: 38px; border-radius: 50%;
   background: var(--iq-card);
   border: 1.5px solid var(--iq-border);
@@ -158,8 +159,8 @@ a, a:visited { color: var(--iq-accent); text-decoration: underline; }
 ::placeholder { color: var(--iq-muted); opacity: 1; }
 .btn:active { opacity: .82; transform: scale(.97); }
 .btn-p, .btn-g { background: var(--iq-g2); color: var(--iq-onPrimary); }
-.btn-p2 { background: var(--iq-gpale); color: var(--iq-g2); border: 1.5px solid var(--iq-g3); }
-.btn-o { background: var(--iq-gpale); color: var(--iq-g2); }
+.btn-p2 { background: var(--iq-gpale); color: var(--iq-accent); border: 1.5px solid var(--iq-g3); }
+.btn-o { background: var(--iq-gpale); color: var(--iq-accent); }
 
 /* ── HOME SCREEN ── */
 #sc-home .c { padding: 16px; gap: 12px; }
@@ -226,7 +227,7 @@ a, a:visited { color: var(--iq-accent); text-decoration: underline; }
 .day-chip.today { background: var(--iq-g2); }
 .day-chip.today .dn { color: var(--iq-onPrimary); }
 .day-chip.today .dd { color: var(--iq-onPrimary); }
-.day-chip.done-day:not(.today) .dd { color: var(--iq-g2); }
+.day-chip.done-day:not(.today) .dd { color: var(--iq-accent); }
 .day-chip .dc { width: 5px; height: 5px; border-radius: 50%; background: var(--iq-g2); margin-top: 2px; opacity: 0; }
 .day-chip.done-day .dc { opacity: 1; }
 
@@ -236,7 +237,7 @@ a, a:visited { color: var(--iq-accent); text-decoration: underline; }
 .tp-text { flex: 1; }
 .tp-text .t { font-size: 15px; font-weight: 700; }
 .tp-text .s { font-size: 12px; color: var(--iq-muted); margin-top: 1px; }
-.tp-count { font-size: 22px; font-weight: 800; color: var(--iq-g2); }
+.tp-count { font-size: 22px; font-weight: 800; color: var(--iq-accent); }
 .prog-bar { height: 6px; background: var(--iq-track); border-radius: 3px; overflow: hidden; margin-top: 8px; }
 .prog-fill { height: 100%; border-radius: 3px; background: var(--iq-gold); transition: width .5s ease; }
 
@@ -385,7 +386,7 @@ textarea:focus { border-color: var(--iq-g2); }
   font-size: 15px; cursor: pointer; font-family: inherit; font-weight: 700; color: var(--iq-muted);
   transition: all .15s;
 }
-.rb.sel { border-color: var(--iq-g2); background: var(--iq-gpale); color: var(--iq-g2); }
+.rb.sel { border-color: var(--iq-g2); background: var(--iq-gpale); color: var(--iq-accent); }
 .ok-state {
   display: none; text-align: center; padding: 28px 16px;
   flex-direction: column; align-items: center; gap: 10px;
@@ -395,12 +396,12 @@ textarea:focus { border-color: var(--iq-g2); }
   width: 72px; height: 72px; background: var(--iq-gpale); border-radius: 50%;
   display: flex; align-items: center; justify-content: center; font-size: 36px;
 }
-.ok-t { font-size: 20px; font-weight: 800; color: var(--iq-g2); }
+.ok-t { font-size: 20px; font-weight: 800; color: var(--iq-accent); }
 .ok-s { font-size: 14px; color: var(--iq-muted); line-height: 1.5; }
 
 /* ── MISC ── */
 .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; }
-.bg { background: var(--iq-gpale); color: var(--iq-g2); }
+.bg { background: var(--iq-gpale); color: var(--iq-accent); }
 .ba { background: var(--iq-panel); color: var(--iq-sub); }
 .hdr .badge { background: var(--iq-card); color: var(--iq-text); border: 1px solid var(--iq-border); }
 .pbar { height: 5px; background: var(--iq-track); border-radius: 3px; overflow: hidden; margin-top: 8px; }
@@ -546,7 +547,7 @@ textarea:focus { border-color: var(--iq-g2); }
 .gterm-info {
   display: inline-flex; align-items: center; justify-content: center;
   width: 16px; height: 16px; border-radius: 50%;
-  background: var(--iq-gsoft); color: var(--iq-g2);
+  background: var(--iq-gsoft); color: var(--iq-accent);
   font-size: 10px; font-weight: 800; font-style: normal;
   cursor: pointer; margin-left: 5px; vertical-align: middle;
   flex-shrink: 0; user-select: none;
@@ -564,7 +565,7 @@ textarea:focus { border-color: var(--iq-g2); }
 }
 .glossary-popup.show { bottom: 0; }
 .gp-term {
-  font-size: 18px; font-weight: 800; color: var(--iq-g1); margin-bottom: 6px;
+  font-size: 18px; font-weight: 800; color: var(--iq-accent); margin-bottom: 6px;
 }
 .gp-ar {
   font-size: 16px; color: var(--iq-accent); font-weight: 700; margin-left: 8px;
@@ -600,7 +601,7 @@ textarea:focus { border-color: var(--iq-g2); }
   transition: transform .2s;
 }
 .mcal-nav {
-  background: none; border: none; font-size: 22px; color: var(--iq-g2);
+  background: none; border: none; font-size: 22px; color: var(--iq-accent);
   cursor: pointer; padding: 0 8px; line-height: 1; font-weight: 700;
   -webkit-tap-highlight-color: transparent;
 }
@@ -622,7 +623,7 @@ textarea:focus { border-color: var(--iq-g2); }
 .mcal-cell.empty {}
 .mcal-cell.future { opacity: .3; }
 .mcal-day { font-size: 12px; font-weight: 600; color: var(--iq-text); }
-.mcal-cell.today .mcal-day { color: var(--iq-g2); font-weight: 800; }
+.mcal-cell.today .mcal-day { color: var(--iq-accent); font-weight: 800; }
 .mcal-dot {
   width: 6px; height: 6px; border-radius: 50%; margin-top: 2px; flex-shrink: 0;
 }
@@ -708,7 +709,7 @@ textarea:focus { border-color: var(--iq-g2); }
   background: var(--iq-gold);
   transition: width .3s ease;
 }
-.tasks-pct { font-size: 12px; font-weight: 700; color: var(--iq-g2); min-width: 32px; text-align: right; }
+.tasks-pct { font-size: 12px; font-weight: 700; color: var(--iq-accent); min-width: 32px; text-align: right; }
 
 .task-item {
   display: flex; align-items: flex-start; gap: 10px;
@@ -724,7 +725,7 @@ textarea:focus { border-color: var(--iq-g2); }
 .task-done .task-text { color: var(--iq-muted); text-decoration: line-through; }
 
 .task-pct {
-  font-size: 11px; font-weight: 700; color: var(--iq-g2);
+  font-size: 11px; font-weight: 700; color: var(--iq-accent);
   background: var(--iq-gpale); border-radius: 8px; padding: 2px 6px;
 }
 
@@ -735,7 +736,7 @@ textarea:focus { border-color: var(--iq-g2); }
   animation: fadeIn .4s ease;
 }
 .all-done-icon { font-size: 28px; flex-shrink: 0; }
-.all-done-text { font-size: 14px; font-weight: 700; color: var(--iq-g2); }
+.all-done-text { font-size: 14px; font-weight: 700; color: var(--iq-accent); }
 .all-done-sub { font-size: 12px; color: var(--iq-sub); margin-top: 3px; }
 
 /* Tracker program-tasks celebration */
@@ -806,7 +807,7 @@ textarea:focus { border-color: var(--iq-g2); }
 .lesson-task-row:last-of-type { border-bottom: none; }
 .lesson-task-num {
   min-width: 20px; height: 20px; border-radius: 50%;
-  background: var(--iq-gpale); color: var(--iq-g2);
+  background: var(--iq-gpale); color: var(--iq-accent);
   font-size: 11px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; margin-top: 1px;
@@ -857,8 +858,31 @@ textarea:focus { border-color: var(--iq-g2); }
 .sum-icon { font-size: 28px; width: 40px; text-align: center; }
 .sum-info .t { font-size: 15px; font-weight: 700; }
 .sum-info .s { font-size: 13px; color: var(--iq-muted); margin-top: 2px; }
-.sum-badge { margin-left: auto; background: var(--iq-gpale); color: var(--iq-g2); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+.sum-badge { margin-left: auto; background: var(--iq-gpale); color: var(--iq-accent); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
 
+#theme-panel {
+  margin:auto; padding:20px; width:min(400px, 95vw); max-height:90vh; border-radius:20px;
+  color:var(--iq-text); background:var(--iq-bg); border:1px solid var(--iq-border);
+}
+#theme-panel::backdrop { background:rgba(0,0,0,.44) }
+#theme-panel header { display:flex; justify-content:space-between; align-items:center }
+#theme-panel h2 { font-size:22px }
+#theme-panel fieldset { display:flex; gap:8px; border:0; margin-top:18px; min-width:0 }
+#theme-panel legend { margin-bottom:10px; font-size:14px; font-weight:700 }
+#theme-panel label {
+  flex:1; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px;
+  background:var(--iq-cardRaised); border:1px solid var(--iq-border); padding:11px 4px;
+  border-radius:14px; font-weight:600; font-size:13px; text-align:center; min-width:0;
+}
+#theme-panel label:has(:checked) { border-color:var(--iq-accent); background:var(--iq-gpale); color:var(--iq-accent) }
+#theme-panel input { width:18px; height:18px }
+#theme-panel small { color:var(--iq-sub); font-weight:400; font-size:12px }
+#theme-status { margin-top:16px; color:var(--iq-sub); font-size:13px; line-height:1.45 }
+@media(max-width:375px) {
+  #sc-home .hdr { padding-inline:12px }
+  #sc-home .hdr-top .logo { font-size:14px }
+  #lvl-pill { padding-inline:7px; font-size:11px }
+}
   </style>
 <style>[hidden]{display:none!important}#cw-banner:focus-visible{outline:3px solid var(--iq-accent);outline-offset:3px}</style>
 </head>
@@ -928,6 +952,22 @@ textarea:focus { border-color: var(--iq-g2); }
   </div>
 </div>
 
+<dialog id="theme-panel" aria-labelledby="theme-heading">
+  <header><h2 id="theme-heading">Оформление</h2>
+    <form method="dialog"><button class="avatar-btn" aria-label="Закрыть оформление">×</button></form>
+  </header>
+  <fieldset><legend>Палитра</legend>
+    <label><input type="radio" name="palette" value="classic" aria-label="Лён и графит">Лён и графит<small>Зелёный и охра</small></label>
+    <label><input type="radio" name="palette" value="feminine" aria-label="Женская">Женская<small>Слива, роза и золото</small></label>
+  </fieldset>
+  <fieldset><legend>Яркость</legend>
+    <label><input type="radio" name="mode" value="system">Система</label>
+    <label><input type="radio" name="mode" value="light">Светлая</label>
+    <label><input type="radio" name="mode" value="dark">Тёмная</label>
+  </fieldset>
+  <p id="theme-status" role="status"></p>
+</dialog>
+
 <div id="app">
 <div class="screens">
 
@@ -937,8 +977,9 @@ textarea:focus { border-color: var(--iq-g2); }
     <div class="hdr-top">
       <div class="logo">IQ <em>Barakah</em></div>
       <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="avatar-btn" id="theme-toggle" aria-label="Включить тёмную тему">◐</button>
         <div class="pill" id="lvl-pill">IQ Barakah</div>
-        <div class="avatar-btn" id="ava">👤</div>
+        <button type="button" class="avatar-btn" id="ava" aria-label="Оформление" aria-haspopup="dialog">👤</button>
       </div>
     </div>
     <div class="hdr-title" id="greet">Ас-саляму алейкум</div>
@@ -1500,7 +1541,7 @@ const howToStyles = `
 .how-example button{background:var(--iq-card);color:var(--iq-text);font-size:15px}
 .how-example [data-how="mark"]{width:100%;text-align:left;justify-content:flex-start;gap:10px}
 .how-tick{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--iq-muted);color:transparent}
-.how-example [aria-checked="true"] .how-tick{background:var(--iq-accent);border-color:var(--iq-accent);color:var(--iq-onPrimary)}
+.how-example [aria-checked="true"] .how-tick{background:var(--iq-g2);border-color:var(--iq-g2);color:var(--iq-onPrimary)}
 .how-example [role=status]{font-size:14px;color:var(--iq-sub);margin-top:9px}
 .how-example [role=status]:empty{margin:0}
 .how-answers,.how-actions{display:flex;gap:10px}
@@ -3018,7 +3059,7 @@ const balanceStyles = `
 .bc-tabs button{flex:1;color:var(--iq-sub);min-height:42px}
 .bc-tabs button[aria-selected=true]{color:var(--iq-accent);background:var(--iq-card);box-shadow:0 1px 5px var(--iq-overlay)}
 #bc-test{display:grid;gap:12px;padding:14px 0 calc(36px + env(safe-area-inset-bottom,0px))}
-.bc-hero,.bc-tip{border-radius:20px;padding:21px;position:relative;overflow:hidden;background:#104c3c;color:#fffdf5}
+.bc-hero,.bc-tip{border-radius:20px;padding:21px;position:relative;overflow:hidden;background:var(--iq-g2);color:var(--iq-onPrimary)}
 .bc-rose{position:absolute;width:168px;right:-48px;top:-30px;color:#e8cb8a;opacity:.62;pointer-events:none}
 .bc-kicker{color:#f2d799;font-size:11px;font-weight:750;letter-spacing:.8px;text-transform:uppercase}
 .bc-hero h2{font-size:27px;letter-spacing:-.6px;margin:13px 0 8px}
@@ -3077,6 +3118,154 @@ const balanceStyles = `
   .bc-head span{font-size:12px}
 }
 `
+
+const accountThemes = {"classic": {"light": {"bg": "#f6f3eb", "card": "#fffefa", "cardRaised": "#fffefa", "panel": "#f1eee5", "text": "#242928", "sub": "#414846", "muted": "#5c615d", "border": "#e1ddd3", "accent": "#104c3c", "g1": "#103c32", "g2": "#104c3c", "g3": "#326957", "gpale": "#e2ebe5", "gsoft": "#ceded5", "step": "#865b14", "gold": "#ab782a", "gold2": "#865b14", "goldpale": "#f7efdd", "track": "#eeeae0", "completed": "#104c3c", "incomplete": "#686d68", "successSoft": "#e2ebe5", "danger": "#963e35", "dangerSoft": "#f9e9e5", "onPrimary": "#ffffff", "overlay": "rgba(36,41,40,0.08)", "shadow": "#332913"}, "dark": {"accent": "#a5d7bf", "step": "#e6c587", "track": "#393b35", "panel": "#292c29", "g1": "#15362d", "g2": "#1c5b49", "g3": "#316950", "gpale": "#253a32", "gsoft": "#345244", "gold": "#d9b370", "gold2": "#ead3a9", "goldpale": "#3e3526", "bg": "#181b1a", "card": "#222624", "cardRaised": "#292d2b", "text": "#f6f3eb", "sub": "#d1d3ca", "muted": "#b3bab3", "border": "#424742", "completed": "#a5d7bf", "incomplete": "#b3bab3", "successSoft": "#253a32", "danger": "#f4a99e", "dangerSoft": "#432b28", "onPrimary": "#fffefa", "overlay": "rgba(246,243,235,0.08)", "shadow": "#000000"}}, "feminine": {"light": {"accent": "#7B5365", "step": "#845821", "track": "#F1E6DD", "panel": "#F5EBE7", "g1": "#3D2835", "g2": "#7B5365", "g3": "#9A6878", "gpale": "#F5E9EB", "gsoft": "#ECDADC", "gold": "#9C742D", "gold2": "#D9BC7C", "goldpale": "#FBF1DD", "bg": "#FAF6F0", "card": "#FFFDFC", "cardRaised": "#FFFFFF", "text": "#3D2835", "sub": "#74636A", "muted": "#775F68", "border": "#EBDADD", "completed": "#74866A", "incomplete": "#A77482", "successSoft": "#ECF2E9", "danger": "#A64B5B", "dangerSoft": "#F8E8EC", "onPrimary": "#FFF9F5", "overlay": "rgba(185,122,133,0.09)", "shadow": "#3D2835"}, "dark": {"accent": "#E5B5C9", "step": "#EAC689", "track": "#493440", "panel": "#32242D", "g1": "#241720", "g2": "#593A49", "g3": "#744C5D", "gpale": "#2B2029", "gsoft": "#392A35", "gold": "#C6A15B", "gold2": "#D8B873", "goldpale": "#483723", "bg": "#160F17", "card": "#1D151D", "cardRaised": "#241A23", "text": "#F7EFE7", "sub": "#C1AFB5", "muted": "#BAA4AF", "border": "rgba(198,161,91,0.17)", "completed": "#71815F", "incomplete": "#A96E80", "successSoft": "#252C21", "danger": "#D98798", "dangerSoft": "#321C25", "onPrimary": "#FFF8F3", "overlay": "rgba(185,122,133,0.10)", "shadow": "#000000"}}}
+// Both clients use this queue. Never submit the other field from a stale view.
+function themeChoice(value) {
+  const choice = {}
+  if (value?.palette === 'classic' || value?.palette === 'feminine') choice.palette = value.palette
+  if (['light', 'dark', 'system'].includes(value?.mode)) choice.mode = value.mode
+  return choice
+}
+
+function syncAccountTheme({ request, apply, status, legacy, migrated }) {
+  let current = null
+  let pending = {}
+  let busy = false
+  let stopped = false
+  let firstRead = true
+  const has = obj => Object.keys(obj).length !== 0
+
+  function accept(result) {
+    if (!result?.account || (current && result.account !== current.account) ||
+        !Number.isInteger(result.revision) || result.revision < (current?.revision ?? 0) ||
+        Object.keys(themeChoice(result)).length !== 2) throw Error('Invalid theme response')
+    current = result
+  }
+
+  async function refresh() {
+    if (stopped || busy) return
+    busy = true
+    let sending = {}
+    try {
+      if (!current || !has(pending)) {
+        const data = await request()
+        if (stopped) return
+        accept(data)
+        // Only the PWA has a pre-sync preference. The server ignores this
+        // insert if another device already made an explicit choice.
+        if (firstRead && !current.revision && has(themeChoice(legacy))) {
+          const imported = await request({account: current.account, ...themeChoice(legacy), initialize: true})
+          if (stopped) return
+          accept(imported)
+        }
+        if (firstRead) migrated?.()
+        firstRead = false
+      }
+      while (has(pending)) {
+        sending = pending
+        pending = {}
+        const saved = await request({account: current.account, ...sending})
+        if (stopped) return
+        accept(saved)
+        sending = {}
+      }
+      apply(themeChoice(current))
+      status('')
+    } catch {
+      if (stopped) return
+      pending = {...sending, ...pending}
+      status(has(pending) ? 'Не сохранено. Повторим при подключении.' : 'Нет связи с настройками аккаунта.')
+    } finally {
+      busy = false
+    }
+  }
+
+  const resume = () => { if (!document.hidden) void refresh() }
+  const events = ['focus', 'pageshow', 'online']
+  for (const event of events) window.addEventListener(event, resume)
+  document.addEventListener('visibilitychange', resume)
+  // Covers two windows that stay visible without a focus change.
+  const timer = window.setInterval(resume, 20000)
+  void refresh()
+  return {
+    change(input) {
+      if (stopped) return
+      const choice = themeChoice(input)
+      if (!has(choice)) return
+      apply(choice)
+      Object.assign(pending, choice)
+      status('Сохранение…')
+      void refresh()
+    },
+    refresh,
+    destroy() {
+      stopped = true
+      window.clearInterval(timer)
+      for (const event of events) window.removeEventListener(event, resume)
+      document.removeEventListener('visibilitychange', resume)
+    },
+  }
+}
+
+// Embedded after the same palettes and sync controller used by the PWA.
+function initAccountAppearance() {
+  const panel = document.getElementById('theme-panel')
+  const toggle = document.getElementById('theme-toggle')
+  const message = document.getElementById('theme-status')
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  const connected = tg?.initData && trackerOwner() && !U.previewMode
+  const cacheKey = connected ? 'theme_' + trackerOwner() : 'local_theme'
+  let choice = {palette: 'classic', mode: 'light', ...themeChoice(lsGet(cacheKey))}
+  let resolved
+  let previous
+  const status = text => {
+    message.textContent = text || (connected ? 'Оформление общее для Telegram и PWA.' : 'Оформление только на этом устройстве.')
+  }
+  function apply(change) {
+    choice = {...choice, ...change}
+    resolved = choice.mode === 'system' ? (media.matches ? 'dark' : 'light') : choice.mode
+    for (const input of panel.querySelectorAll('input')) input.checked = choice[input.name] === input.value
+    const colors = accountThemes[choice.palette][resolved]
+    if (colors === previous) return
+    previous = colors
+    const root = document.documentElement
+    for (const [key, value] of Object.entries(colors)) root.style.setProperty('--iq-' + key, value)
+    root.style.colorScheme = resolved
+    document.querySelector('meta[name="theme-color"]').content = colors.bg
+    toggle.textContent = resolved === 'dark' ? '☀︎' : '◐'
+    toggle.setAttribute('aria-label', resolved === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему')
+    if (tg?.isVersionAtLeast?.('6.9')) {
+      try { tg.setHeaderColor(colors.bg); tg.setBackgroundColor(colors.bg) } catch { /* Older Telegram */ }
+    }
+    if (current === 'wheel') drawWheel()
+  }
+  function update(change) {
+    apply(change)
+    try { lsSet(cacheKey, choice) } catch { /* Private browsing */ }
+  }
+  apply({})
+  status('')
+  const sync = connected && syncAccountTheme({
+    request: async change => {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 15000)
+      try { return await trackerRequest('/mobile/theme', change, controller.signal) }
+      finally { clearTimeout(timer) }
+    },
+    apply: update, status,
+  })
+  const choose = change => sync ? sync.change(change) : update(change)
+  toggle.onclick = () => choose({mode: resolved === 'dark' ? 'light' : 'dark'})
+  document.getElementById('ava').onclick = () => {
+    panel.showModal()
+    if (sync) void sync.refresh()
+  }
+  panel.onchange = event => choose({[event.target.name]: event.target.value})
+  const followSystem = () => apply({})
+  if (media.addEventListener) media.addEventListener('change', followSystem)
+  else media.addListener(followSystem)
+}
 
 </script>
 <!-- END NUR -->
@@ -9507,6 +9696,7 @@ initI18n()
 // Make glossary tip available globally (for inline HTML onclick)
 window.showGlossaryTip = showGlossaryTip
 initHome()
+initAccountAppearance()
 const nurGuide = initLearningGuide()
 // Installation is offered by the dismissible home card, never during startup.
 

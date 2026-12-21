@@ -35,6 +35,16 @@ def build():
     src += "\n" + practice.replace("import { practicePrompts } from './practicePrompts.js'", "").replace("export function ", "function ")
     balance = (MOBILE / "src/guide/balanceCheck.js").read_text(encoding="utf-8")
     src += "\n" + balance.replace("export function ", "function ")
+    variants = json.loads((MOBILE / "src/theme/variants.json").read_text(encoding="utf-8"))
+    linen = json.loads((MOBILE / "src/theme/linen.json").read_text(encoding="utf-8"))
+    palettes = {
+        "classic": {"light": linen, "dark": variants["classicDark"]},
+        "feminine": {"light": variants["feminineLight"], "dark": variants["feminineDark"]},
+    }
+    src += "\nconst accountThemes = " + json.dumps(palettes) + "\n"
+    sync = (MOBILE / "src/theme/accountTheme.js").read_text(encoding="utf-8")
+    src += sync.replace("export function ", "function ")
+    src += "\n" + (ACTIVE / "miniapp/src/accountAppearance.js").read_text(encoding="utf-8")
     if "</script" in src.lower():
         raise ValueError("Guide cannot contain an inline script terminator")
     block = f"""{START}
