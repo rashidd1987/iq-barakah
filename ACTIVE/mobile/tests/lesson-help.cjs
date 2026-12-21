@@ -77,11 +77,14 @@ function lessonSheet(skill) {
   const ctx = {
     document: { getElementById: get, createElement: node },
     U: Object.freeze({ skill, serverHydrated: true, isActive: true }),
-    haptic() {}, t: s => s, openSheet() {},
+    haptic() {}, openSheet() {},
     renderLessonHelp: (host, state) => { host.state = state },
   }
   const section = (start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)))
   vm.runInNewContext([
+    section('const TEXT =', 'const EXTRA_TEXT'),
+    "let currentLang = 'ru'",
+    section('function t(key)', 'function tf(key'),
     section('const WEEKS =', 'const PHASE_LABELS'),
     section('const PROGRAM_TASKS =', '// --- utils/crm_adapter.js'),
     section('function getWeekTasks(', '// ── Render lessons list'),
@@ -123,7 +126,8 @@ test('Telegram lesson sheets clear the guide, lesson and jump target on locked s
   open(15, false, false, true)
   assert.equal(host.state, undefined)
   assert.deepEqual(get('sl-rows').children, [])
-  assert.match(get('sl-rows').markup, /unlockHint/)
+  assert.match(get('sl-rows').markup, /Трекере.*Пройти тест шага/)
+  assert.doesNotMatch(get('sl-rows').markup, /куратор|самоотчёт|в боте/i)
   assert.equal(get('sl-jump').hidden, true)
   assert.equal(get('sl-jump').onclick, null)
   assert.doesNotMatch(get('sl-btns').markup, /sl-calendar/)
