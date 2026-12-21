@@ -36,7 +36,7 @@ interface ParticipantPosition {
 const EXTRA_LINKS = [
   { id: 'feed', icon: '◎', title: 'Участники', sub: 'Новые зачёты в группе' },
   { id: 'wheel', icon: '◉', title: 'Баланс', sub: 'Восемь сфер жизни' },
-  { id: 'muhasaba', icon: '✎', title: 'Вечерний отчёт (Мухасаба)', sub: 'Три вопроса вечером' },
+  { id: 'muhasaba', icon: '✎', title: 'Вечерний самоотчёт', sub: 'Три вопроса вечером' },
 ] as const
 
 function localDateKey(date = new Date()): string {

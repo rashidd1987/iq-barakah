@@ -49,8 +49,9 @@ test('canvas drawing commands match the published Telegram algorithm and sector 
     })
     drawWheel(web.ctx, Object.fromEntries(labels.map((key, i) => [key, values[i]])), colors)
     assert.equal(web.calls.filter(([op]) => op === 'fillText').length, 16)
-    assert.ok(web.calls.some(([op,label]) => op === 'fillText' && label === 'Нрав'))
-    assert.ok(!web.calls.some(([op,label]) => op === 'fillText' && label.includes('Ахляк')))
+    const chartLabels = web.calls.filter(([op]) => op === 'fillText').map(([,label]) => String(label))
+    for (const name of ['Вера', 'Нрав', 'Община']) assert.ok(chartLabels.includes(name))
+    assert.doesNotMatch(chartLabels.join(' '), /Ахляк|Иман|Умма/)
     assert.deepEqual(web.calls, mini.calls)
   }
 })

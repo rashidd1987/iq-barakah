@@ -17,8 +17,8 @@ test('both clients use one read-only check, with one question pair for each exis
   const keys = Array.from(read('src/utils/wheel.ts').matchAll(/\{ key: '([^']+)'/g), m => m[1])
   assert.deepEqual(Array.from(report, r => r.key), keys)
   assert.equal(report.length, 8)
-  assert.equal(report[6].name, 'Нрав')
-  assert.doesNotMatch(balanceResult(report, -1), /Ахляк/)
+  assert.deepEqual(Array.from(report, r => r.name), ['Вера', 'Намаз', 'Семья', 'Здоровье', 'Финансы', 'Знание', 'Нрав', 'Община'])
+  assert.doesNotMatch(balanceResult(report, -1), /Ахляк|Иман|Умма/)
   assert.equal(new Set(report.flatMap(r => r.questions.map(q => q[0]))).size, 16)
 })
 

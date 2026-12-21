@@ -71,7 +71,7 @@ function LessonBody({ route, navigation }: Props) {
         navigation.navigate('LessonsList', { savedStep: { step: globalWeek, graduated: result.graduated === true } }, { pop: true })
         return
       }
-      const shareStep = () => Share.share({ message: `Я прошёл Шаг ${globalWeek} программы IQ Barakah. Альхамдулиллях.` }).catch(() => {})
+      const shareStep = () => Share.share({ message: `Я прошёл Шаг ${globalWeek} программы IQ Barakah.` }).catch(() => {})
       if (result.graduated) {
         Alert.alert(
           'Уровень завершён',

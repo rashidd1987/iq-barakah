@@ -4,9 +4,10 @@ const mapStages = [
   ['Старт', 1, 6], ['Сезон 1', 7, 14], ['Сезон 2', 15, 22], ['Сезон 3', 23, 30],
 ]
 const mapSpheres = ['Вера (Иман)', 'Намаз', 'Семья', 'Здоровье', 'Финансы', 'Знание', 'Ахляк (нрав)', 'Умма']
+const sphereLabels = { 'Вера (Иман)': 'Вера', 'Ахляк (нрав)': 'Нрав', 'Умма': 'Община' }
 const mapMetrics = [
   ['all', 'Все отметки трекера'], ['namaz', 'Намаз'], ['daily', 'Ежедневные'], ['weekly', 'Еженедельные'],
-  ['onetime', 'Разовые'], ['tasks', 'Задания'], ['reflections', 'Мухасаба'], ['done', 'Практика · Сделал'],
+  ['onetime', 'Разовые'], ['tasks', 'Задания'], ['reflections', 'Вечерние отчёты'], ['done', 'Практика · Сделал'],
   ['continuing', 'Практика · Продолжаю'], ['stuck', 'Практика · Застрял'],
 ]
 const shortMapDate = value => /^(\d{4})-(\d{2})-(\d{2})$/.test(value) ? value.slice(8) + '.' + value.slice(5, 7) : ''
@@ -104,7 +105,7 @@ function balanceView(data) {
       : 'Сохраните первую оценку в разделе «Колесо жизни». Здесь появятся восемь шкал.'}</p>
     ${rows.map(({ key, score, before }) => {
       const diff = score != null && before != null ? score - before : null
-      return `<div class="jm-sphere"><div><strong>${key === 'Ахляк (нрав)' ? 'Нрав' : key}</strong>
+      return `<div class="jm-sphere"><div><strong>${sphereLabels[key] || key}</strong>
         <span>${score == null ? 'Нет данных' : score + ' из 10'}${diff == null ? '' :
           ' <b aria-label="Изменение ' + mapDelta(diff) + '">' + (diff ? mapDelta(diff) : '=') + '</b>'}</span></div>
         <div class="jm-gauge" aria-hidden="true"><i style="width:${(score ?? 0)*10}%"></i>
@@ -131,7 +132,7 @@ export function showJourney(container, data, topics) {
   const pane = root.querySelector('.jm-pane')
   const select = n => {
     const status = progress.passed.has(n) ? 'Зачтён' : 'Без зачёта'
-    pane.querySelector('.jm-detail').textContent = `Шаг ${n} · ${topics[n - 1].title} · ${status}`
+    pane.querySelector('.jm-detail').textContent = `Шаг ${n} · ${topics[n - 1].label || topics[n - 1].title} · ${status}`
     pane.querySelectorAll('[data-node]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.node === n)))
   }
   const tab = index => {

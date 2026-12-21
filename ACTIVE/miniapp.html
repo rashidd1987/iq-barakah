@@ -1185,7 +1185,7 @@ textarea:focus { border-color: var(--iq-g2); }
     <button class="btn btn-p" id="rv-next3">Завершить</button>
   </div>
   <div id="rv-done" class="rv-step" style="display:none">
-    <div class="rv-q-label" style="text-align:center;">Вечерний самоотчёт (мухасаба)</div>
+    <div class="rv-q-label" style="text-align:center;">Вечерний самоотчёт</div>
     <div style="font-size:48px;text-align:center;margin-bottom:12px;">🌿</div>
     <div class="rv-done-title">Баракаллаху фик</div>
     <div class="rv-done-msg">Ваш вечерний самоотчёт сохранён.</div>
@@ -1632,7 +1632,7 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Тауба',
+    title: 'Тауба', label: 'Раскаяние',
     question: 'Какой шаг к исправлению вы можете сделать сегодня?',
     actions: [
       'Выберите тихое место. Подумайте, что хотели бы оставить в прошлом. Личные подробности сохраните при себе.',
@@ -1668,7 +1668,7 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Нафс и корни',
+    title: 'Нафс и корни', label: 'Причины моих реакций',
     question: 'Какой недавний случай поможет вам лучше понять свою реакцию?',
     actions: [
       'Вспомните одну сильную реакцию. Отдельно назовите, что случилось и что вы почувствовали.',
@@ -1716,11 +1716,11 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Закят',
+    title: 'Закят', label: 'Обязательная помощь нуждающимся',
     question: 'Какую часть выбранного дела вы можете подготовить сегодня?',
     actions: [
       'Определите, что понадобится для выбранного дела. Например, уточните, кому предназначена помощь и как её передать.',
-      'Подготовьте сведения для расчёта закята или выберите надёжный способ передать садака. Отметьте, что ещё нужно уточнить.',
+      'Подготовьте сведения для расчёта закята или выберите надёжный способ сделать добровольное пожертвование. Отметьте, что ещё нужно уточнить.',
     ],
     barriers: [
       ['Есть вопросы по расчёту закята', 'Соберите нужные сведения для себя. Отдельно запишите, в чём сомневаетесь, чтобы задать конкретный вопрос знающему человеку.'],
@@ -1824,7 +1824,7 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Истикама',
+    title: 'Истикама', label: 'Постоянство после курса',
     question: 'Какую практику вы хотите продолжить после окончания программы?',
     actions: [
       'Выберите одну практику, к которой хотите возвращаться. Решите, после какого ежедневного дела вы её повторите.',
@@ -1843,9 +1843,10 @@ const mapStages = [
   ['Старт', 1, 6], ['Сезон 1', 7, 14], ['Сезон 2', 15, 22], ['Сезон 3', 23, 30],
 ]
 const mapSpheres = ['Вера (Иман)', 'Намаз', 'Семья', 'Здоровье', 'Финансы', 'Знание', 'Ахляк (нрав)', 'Умма']
+const sphereLabels = { 'Вера (Иман)': 'Вера', 'Ахляк (нрав)': 'Нрав', 'Умма': 'Община' }
 const mapMetrics = [
   ['all', 'Все отметки трекера'], ['namaz', 'Намаз'], ['daily', 'Ежедневные'], ['weekly', 'Еженедельные'],
-  ['onetime', 'Разовые'], ['tasks', 'Задания'], ['reflections', 'Мухасаба'], ['done', 'Практика · Сделал'],
+  ['onetime', 'Разовые'], ['tasks', 'Задания'], ['reflections', 'Вечерние отчёты'], ['done', 'Практика · Сделал'],
   ['continuing', 'Практика · Продолжаю'], ['stuck', 'Практика · Застрял'],
 ]
 const shortMapDate = value => /^(\d{4})-(\d{2})-(\d{2})$/.test(value) ? value.slice(8) + '.' + value.slice(5, 7) : ''
@@ -1943,7 +1944,7 @@ function balanceView(data) {
       : 'Сохраните первую оценку в разделе «Колесо жизни». Здесь появятся восемь шкал.'}</p>
     ${rows.map(({ key, score, before }) => {
       const diff = score != null && before != null ? score - before : null
-      return `<div class="jm-sphere"><div><strong>${key === 'Ахляк (нрав)' ? 'Нрав' : key}</strong>
+      return `<div class="jm-sphere"><div><strong>${sphereLabels[key] || key}</strong>
         <span>${score == null ? 'Нет данных' : score + ' из 10'}${diff == null ? '' :
           ' <b aria-label="Изменение ' + mapDelta(diff) + '">' + (diff ? mapDelta(diff) : '=') + '</b>'}</span></div>
         <div class="jm-gauge" aria-hidden="true"><i style="width:${(score ?? 0)*10}%"></i>
@@ -1970,7 +1971,7 @@ function showJourney(container, data, topics) {
   const pane = root.querySelector('.jm-pane')
   const select = n => {
     const status = progress.passed.has(n) ? 'Зачтён' : 'Без зачёта'
-    pane.querySelector('.jm-detail').textContent = `Шаг ${n} · ${topics[n - 1].title} · ${status}`
+    pane.querySelector('.jm-detail').textContent = `Шаг ${n} · ${topics[n - 1].label || topics[n - 1].title} · ${status}`
     pane.querySelectorAll('[data-node]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.node === n)))
   }
   const tab = index => {
@@ -2249,7 +2250,7 @@ function mountPractice(host, options) {
     if (latest) {
       const quote = e => `<div><small>${practiceDay(e.date)}</small><p>${esc(e.answer)}</p></div>`
       result += `<section class="jp-results"><h3>Что получилось</h3>
-        <p>Шаг ${latest.step} · ${esc(practicePrompts[latest.step - 1].title)} · Уровень ${esc(latest.skill)}</p>
+        <p>Шаг ${latest.step} · ${esc(practicePrompts[latest.step - 1].label || practicePrompts[latest.step - 1].title)} · Уровень ${esc(latest.skill)}</p>
         ${first ? quote(first) : ''}${quote(latest)}</section>`
     }
     if (repeated) {
@@ -2270,7 +2271,7 @@ function mountPractice(host, options) {
     return result + `<details class="jp-history"><summary>Все записи за 7 дней · ${entries.length}</summary>` +
       entries.map(e => `<article>
         <small>${practiceDay(e.date)} · Шаг ${e.step} · ${practiceLabels[e.status]}</small>
-        <b>${esc(practicePrompts[e.step - 1].title)}</b>
+        <b>${esc(practicePrompts[e.step - 1].label || practicePrompts[e.step - 1].title)}</b>
         ${[reasonOf(e), e.answer, e.obstacle, e.next && 'Дальше — ' + e.next].filter(Boolean)
           .map(t => '<p>' + esc(t) + '</p>').join('')}
       </article>`).join('') + '</details>'
@@ -2343,7 +2344,7 @@ function mountPractice(host, options) {
         content = weekly()
         break
     }
-    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + topic.title
+    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + (topic.label || topic.title)
     body.innerHTML = `<div class="jp-scene"><div><small>${esc(subtitle)}</small>
       <h2 id="jp-heading" tabindex="-1">${title}</h2></div></div>
       <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', page === 'week' ? 'Открыть «Сегодня» →' : '← К практике', 'jp-link') : ''}</div>`
@@ -2579,7 +2580,7 @@ const balanceAreas = [
     ],
   },
   {
-    key: 'Умма', name: 'Умма',
+    key: 'Умма', name: 'Община',
     icon: 'M15 21v-2a6 6 0 0 0-12 0v2m18 0v-2a6 6 0 0 0-4-5.7M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8Zm7-8a4 4 0 0 1 0 8',
     questions: [
       ['Вы сами выходили на связь с людьми из своей общины?', 'Напишите человеку из общины, с которым давно не говорили, и узнайте, как у него дела.'],
@@ -8475,7 +8476,7 @@ function renderProgramTasks() {
       banner.innerHTML = `
         <div class="ptasks-done-icon">🎉</div>
         <div>
-          <div class="ptasks-done-text">Все задания выполнены! Альхамдулиллях</div>
+          <div class="ptasks-done-text">Все задания выполнены!</div>
           <div class="ptasks-done-sub">Ты молодец — продолжай в том же духе 💚</div>
         </div>`
       container.appendChild(banner)
@@ -9085,7 +9086,7 @@ function _showAllDoneBanner(container) {
   banner.innerHTML = `
     <div class="all-done-icon">🎉</div>
     <div>
-      <div class="all-done-text">Все задания выполнены! Альхамдулиллях</div>
+      <div class="all-done-text">Все задания выполнены!</div>
       <div class="all-done-sub">Ты молодец — продолжай в том же духе 💚</div>
     </div>`
   container.appendChild(banner)
@@ -9141,14 +9142,14 @@ function closeSheetById(id) {
 // --- screens/wheel.js ---
 
 const SECTORS = [
-  { name: 'Вера (Иман)', val: 5 },
+  { name: 'Вера (Иман)', label: 'Вера', val: 5 },
   { name: 'Намаз',       val: 5 },
   { name: 'Семья',       val: 5 },
   { name: 'Здоровье',    val: 5 },
   { name: 'Финансы',     val: 5 },
   { name: 'Знание',      val: 5 },
   { name: 'Ахляк (нрав)', label: 'Нрав', val: 5 },
-  { name: 'Умма',         val: 5 },
+  { name: 'Умма', label: 'Община', val: 5 },
 ]
 
 // Keep an unsaved local edit when switching tabs. Only a clean view refreshes.

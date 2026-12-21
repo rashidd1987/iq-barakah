@@ -333,7 +333,7 @@ export default function TrackerScreen() {
             )}
             <Pressable
               style={styles.shareButton}
-              onPress={() => Share.share({ message: 'Я выполнил все задания дня в программе IQ Barakah. Альхамдулиллях.' }).catch(() => {})}
+              onPress={() => Share.share({ message: 'Я выполнил все задания дня в программе IQ Barakah.' }).catch(() => {})}
             >
               <Text style={styles.shareButtonText}>Поделиться результатом</Text>
             </Pressable>
