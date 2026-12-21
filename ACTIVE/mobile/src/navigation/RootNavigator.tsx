@@ -4,6 +4,8 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import React, { useMemo } from 'react'
 import { ActivityIndicator, Platform, View } from 'react-native'
+import TabBar from './TabBar'
+import ShipScreen from '../screens/ShipScreen'
 import { firstLessonLink, listRoute } from './lessons'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -29,6 +31,7 @@ const TAB_ICONS = {
   Lessons: { active: 'book', inactive: 'book-outline' },
   Tracker: { active: 'checkbox', inactive: 'checkbox-outline' },
   Wheel: { active: 'analytics', inactive: 'analytics-outline' },
+  Ship: { active: 'boat', inactive: 'boat-outline' },
   Profile: { active: 'person', inactive: 'person-outline' },
 } as const
 
@@ -71,6 +74,7 @@ function Tabs() {
     ? firstLessonLink(window.location.search) : undefined, [])
   return (
     <Tab.Navigator
+      tabBar={props => <TabBar {...props} />}
       initialRouteName={linkedLesson ? 'Lessons' : 'Home'}
       screenOptions={({ route }) => ({
         headerTintColor: colors.accent,
@@ -101,6 +105,7 @@ function Tabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeNavigator} options={{ title: 'Главная', headerShown: false }} />
+      {Platform.OS === 'web' && <Tab.Screen name="Tracker" component={TrackerScreen} options={{ title: 'Трекер', headerShown: false }} />}
       <Tab.Screen
         name="Lessons"
         component={LessonsNavigator}
@@ -108,14 +113,15 @@ function Tabs() {
         options={{ title: 'Уроки', headerShown: false }}
         listeners={({ navigation }) => ({
           tabPress: event => {
-            // An explicit tap on the book always opens the list, even from Home.
+            // An explicit tap on Lessons always opens the list, even from Home.
             event.preventDefault()
             navigation.navigate('Lessons', listRoute())
           },
         })}
       />
-      <Tab.Screen name="Tracker" component={TrackerScreen} options={{ title: 'Трекер', headerShown: false }} />
+      {Platform.OS !== 'web' && <Tab.Screen name="Tracker" component={TrackerScreen} options={{ title: 'Трекер', headerShown: false }} />}
       <Tab.Screen name="Wheel" component={WheelScreen} options={{ title: 'Баланс', headerShown: false }} />
+      {Platform.OS === 'web' && <Tab.Screen name="Ship" component={ShipScreen} options={{ title: 'Корабль', headerShown: false }} />}
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Профиль', headerShown: false }} />
     </Tab.Navigator>
   )

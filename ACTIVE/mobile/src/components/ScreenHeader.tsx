@@ -7,10 +7,12 @@ interface Props {
   badge: string
   title: string
   subtitle?: string
+  compact?: boolean
+  avatar?: { initial: string; onPress: () => void }
   children?: React.ReactNode
 }
 
-export default function ScreenHeader({ badge, title, subtitle, children }: Props) {
+export default function ScreenHeader({ badge, title, subtitle, compact, avatar, children }: Props) {
   const { colors, isDark, toggleMode } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
   return (
@@ -18,7 +20,7 @@ export default function ScreenHeader({ badge, title, subtitle, children }: Props
       <View style={styles.hdrTop}>
         <Text style={styles.logo}>IQ Barakah</Text>
         <View style={styles.hdrActions}>
-          <Pressable
+          {!compact && <Pressable
             accessibilityRole="button"
             accessibilityLabel={isDark ? 'Включить светлую тему' : 'Включить тёмную тему'}
             hitSlop={8}
@@ -26,10 +28,13 @@ export default function ScreenHeader({ badge, title, subtitle, children }: Props
             onPress={toggleMode}
           >
             <Text style={styles.themeButtonText}>{isDark ? '☀︎' : '◐'}</Text>
-          </Pressable>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{badge}</Text>
+          </Pressable>}
+          <View style={[styles.badge, compact && styles.compactBadge]}>
+            <Text style={[styles.badgeText, compact && styles.compactBadgeText]}>{badge}</Text>
           </View>
+          {avatar && <Pressable accessibilityRole="button" accessibilityLabel="Профиль" style={styles.themeButton} onPress={avatar.onPress}>
+            <Text style={styles.themeButtonText}>{avatar.initial}</Text>
+          </Pressable>}
         </View>
       </View>
       <Text style={styles.title}>{title}</Text>
@@ -57,6 +62,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  compactBadge: { paddingHorizontal: 9, paddingVertical: 3 },
+  compactBadgeText: { fontSize: 11, fontWeight: '700' },
   badgeText: { fontSize: 12, fontWeight: '600', color: colors.text },
   themeButton: {
     width: 38,

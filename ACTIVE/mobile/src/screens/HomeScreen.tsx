@@ -2,7 +2,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import * as WebBrowser from 'expo-web-browser'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import GuideEntry, { PracticeEntry } from '../guide/GuideEntry'
 import ScreenHeader from '../components/ScreenHeader'
@@ -164,7 +164,10 @@ export default function HomeScreen({ navigation }: Props) {
     if (id === 'feed') navigation.navigate('ActivityFeed')
     if (id === 'wheel') navigation.getParent<any>()?.navigate('Wheel')
     if (id === 'muhasaba') navigation.navigate('Muhasaba')
-    if (id === 'ship') void WebBrowser.openBrowserAsync(SHIP_URL)
+    if (id === 'ship') {
+      if (Platform.OS === 'web') tabs?.navigate('Ship')
+      else void WebBrowser.openBrowserAsync(SHIP_URL)
+    }
   }
 
   return (
@@ -173,7 +176,11 @@ export default function HomeScreen({ navigation }: Props) {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={loading || program.loading} onRefresh={() => { void program.refresh(); void load() }} tintColor={colors.accent} colors={[colors.accent]} />}
     >
-      <ScreenHeader badge="Главная" title="Ассаляму алейкум" subtitle={greeting(now.getHours())} />
+      <ScreenHeader badge="Главная" title="Ассаляму алейкум" subtitle={greeting(now.getHours())}
+        avatar={Platform.OS === 'web' ? {
+          initial: snapshot.profile.personal?.name?.trim().charAt(0).toUpperCase() || 'Я',
+          onPress: () => tabs?.navigate('Profile'),
+        } : undefined} />
 
       <View style={styles.body}>
         <View style={styles.lessonCard}>

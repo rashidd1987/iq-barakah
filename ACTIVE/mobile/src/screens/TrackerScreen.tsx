@@ -1,6 +1,6 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import ScreenHeader from '../components/ScreenHeader'
 import { useTheme } from '../context/ThemeContext'
@@ -129,6 +129,20 @@ export default function TrackerScreen() {
     }, [load, selectedDate]),
   )
 
+  const taskIds = stepTasks.map((_, index) => `${step?.level}:${step?.week}:${step?.skill}:${index}`)
+  const todayDone = countDone(habits.namaz, NAMAZ.map((item) => item.id))
+    + countDone(habits.daily, DAILY.map((item) => item.id))
+    + countDone(habits.tasks, taskIds)
+  const todayTotal = NAMAZ.length + DAILY.length + stepTasks.length
+  const progressPct = todayTotal > 0 ? Math.round((todayDone / todayTotal) * 100) : 0
+  const allTasksDone = stepTasks.length > 0 && taskIds.every((id) => !!habits.tasks[id])
+  const selectedIsToday = selectedDate === todayKey
+  React.useEffect(() => {
+    if (Platform.OS === 'web' && selectedIsToday && !loading && !error) {
+      navigation.setOptions({ tabBarBadge: todayDone < todayTotal ? 1 : 0 })
+    }
+  }, [navigation, selectedIsToday, loading, error, todayDone, todayTotal])
+
   const toggle = (bucket: keyof Habits, id: string) => {
     const date = selectedDate
     const previous = !!habitsRef.current[bucket][id]
@@ -161,15 +175,6 @@ export default function TrackerScreen() {
     return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
   }
   if (error) return <ErrorState message="Не удалось загрузить трекер" onRetry={() => load(selectedDate)} />
-
-  const taskIds = stepTasks.map((_, index) => `${step?.level}:${step?.week}:${step?.skill}:${index}`)
-  const todayDone = countDone(habits.namaz, NAMAZ.map((item) => item.id))
-    + countDone(habits.daily, DAILY.map((item) => item.id))
-    + countDone(habits.tasks, taskIds)
-  const todayTotal = NAMAZ.length + DAILY.length + stepTasks.length
-  const progressPct = todayTotal > 0 ? Math.round((todayDone / todayTotal) * 100) : 0
-  const allTasksDone = stepTasks.length > 0 && taskIds.every((id) => !!habits.tasks[id])
-  const selectedIsToday = selectedDate === todayKey
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
