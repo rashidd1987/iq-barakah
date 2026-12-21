@@ -240,87 +240,28 @@ a, a:visited { color: var(--iq-accent); text-decoration: underline; }
 .prog-bar { height: 6px; background: var(--iq-track); border-radius: 3px; overflow: hidden; margin-top: 8px; }
 .prog-fill { height: 100%; border-radius: 3px; background: var(--iq-gold); transition: width .5s ease; }
 
-.habit-section-label {
-  font-size: 11px; font-weight: 700; color: var(--iq-muted);
-  text-transform: uppercase; letter-spacing: .8px;
-  padding: 0 2px;
-}
-
-.habit-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 13px 14px; border-radius: 14px;
-  background: var(--iq-card); box-shadow: var(--shadow);
-  cursor: pointer; transition: background .12s;
-  user-select: none;
-}
-.habit-item.checked { background: var(--iq-successSoft); }
-.habit-item:active { transform: scale(.99); }
-
-.hcheck {
-  width: 28px; height: 28px; border-radius: 8px;
-  border: 2px solid var(--iq-border);
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; transition: all .2s cubic-bezier(.34,1.56,.64,1);
-  font-size: 14px; background: var(--iq-card);
-}
-.habit-item.checked .hcheck {
-  background: var(--iq-g2); border-color: var(--iq-g2);
-  transform: scale(1.1);
-}
-
-.habit-info { flex: 1; min-width: 0; }
-.habit-info .t { font-size: 14px; font-weight: 600; }
-.habit-info .s { font-size: 12px; color: var(--iq-muted); margin-top: 1px; }
-.habit-item.checked .habit-info .t { color: var(--iq-g2); }
-
-.habit-streak {
-  display: flex; align-items: center; gap: 3px;
-  font-size: 12px; font-weight: 500; color: var(--iq-sub);
-  padding: 3px 0;
-  flex-shrink: 0;
-}
-
-.namaz-grid {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
-}
-.namaz-btn {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 10px 4px; border-radius: 12px;
-  border: 1.5px solid var(--iq-border);
-  background: var(--iq-card); cursor: pointer;
-  transition: all .2s cubic-bezier(.34,1.56,.64,1);
-  font-family: inherit;
-}
-.namaz-btn .nl { font-size: 10px; font-weight: 700; color: var(--iq-muted); }
-.namaz-btn .ni { font-size: 20px; }
-.namaz-btn.done {
-  background: var(--iq-gpale); border-color: var(--iq-g2);
-  transform: scale(1.04);
-}
-.namaz-btn.done .nl { color: var(--iq-g2); }
-
-.weekly-card {
-  background: var(--iq-card); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden;
-}
-.weekly-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px; border-bottom: 1px solid var(--iq-border);
-  cursor: pointer; transition: background .12s;
-}
-.weekly-item:last-child { border-bottom: none; }
-.weekly-item:active { background: var(--iq-bg); }
-.weekly-item.done-w { background: var(--iq-successSoft); }
-.wi-icon { font-size: 22px; width: 32px; text-align: center; flex-shrink: 0; }
-.wi-info { flex: 1; }
-.wi-info .t { font-size: 14px; font-weight: 600; }
-.wi-info .s { font-size: 11px; color: var(--iq-muted); margin-top: 1px; }
-.wi-check {
-  width: 24px; height: 24px; border-radius: 50%;
-  border: 2px solid var(--iq-border); background: var(--iq-card);
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; transition: all .2s cubic-bezier(.34,1.56,.64,1);
-}
-.weekly-item.done-w .wi-check { background: var(--iq-g2); border-color: var(--iq-g2); }
+#sc-tracker > .c { width:100%; max-width:760px; margin:0 auto }
+.my-list { background:var(--iq-card); color:var(--iq-text); padding:12px 16px; border-radius:var(--r); box-shadow:var(--shadow) }
+.my-list button,.my-list input { min-height:44px; font:inherit; font-size:14px; border:0; background:none; color:var(--iq-accent); font-weight:700; cursor:pointer; overflow-wrap:anywhere }
+.my-list button:disabled { opacity:.55 }
+.my-head,.my-row,.my-form { display:flex; align-items:center; gap:8px; justify-content:space-between }
+.my-head { min-height:40px; font-size:17px }
+.my-row { border-bottom:1px solid var(--iq-border) }
+.my-list .my-check { flex:1; min-width:0; min-height:54px; display:flex; align-items:center; gap:12px; text-align:start; color:var(--iq-text); padding:6px 0 }
+.my-check::before { content:''; display:grid; place-items:center; border-radius:50%; width:24px; height:24px; border:1.5px solid var(--iq-incomplete); flex-shrink:0 }
+.my-check[aria-checked=true] { color:var(--iq-accent) }
+.my-check[aria-checked=true]::before { content:'✓'; background:var(--iq-g2); border-color:var(--iq-g2); color:var(--iq-onPrimary) }
+.my-check small { display:block; color:var(--iq-muted); font-weight:400; margin-top:2px }
+.my-list p { color:var(--iq-sub); font-size:14px; line-height:1.5; margin:10px 0 }
+.my-list .my-add,.my-options button { border-radius:12px; background:var(--iq-gpale); padding:8px 12px; max-width:100% }
+.my-list .my-add { width:100%; margin-top:8px }
+.my-form { margin:8px 0 14px }
+.my-form input { flex:1; min-width:0; padding:0 10px; border:1px solid var(--iq-border); border-radius:12px; font-size:16px; color:var(--iq-text); cursor:text; font-weight:400 }
+.my-form input::placeholder { color:var(--iq-muted) }
+.my-form button { background:var(--iq-g2); color:var(--iq-onPrimary); padding:0 12px; border-radius:12px }
+.my-options { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px }
+#program-tasks-section summary { padding:16px; cursor:pointer; font-size:14px; font-weight:700; color:var(--iq-text); background:var(--iq-card); border-radius:var(--r) }
+#program-tasks-sub { float:right; color:var(--iq-accent) }
 
 /* ── WHEEL ── */
 .wheel-wrap { display: flex; justify-content: center; padding: 8px 0 4px; }
@@ -601,48 +542,6 @@ textarea:focus { border-color: var(--iq-g2); }
   cursor: pointer; font-family: inherit;
 }
 
-/* ── SHIP SCREEN ── */
-.ship-launcher { display: flex; flex-direction: column; gap: 14px; }
-.ship-card {
-  background: var(--iq-card); border-radius: var(--r); box-shadow: var(--shadow);
-  padding: 18px; cursor: pointer; transition: transform .15s, box-shadow .15s;
-  border: 1.5px solid transparent;
-}
-.ship-card:active { transform: scale(.98); }
-.ship-card.ship-biz, .ship-card.ship-per { border-color: var(--iq-border); }
-.ship-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.ship-card-icon {
-  width: 48px; height: 48px; border-radius: 14px;
-  display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
-}
-.ship-card-icon.biz { background: var(--iq-panel); }
-.ship-card-icon.per { background: var(--iq-gpale); }
-.ship-card-title { font-size: 17px; font-weight: 800; }
-.ship-card-sub { font-size: 12px; color: var(--iq-muted); margin-top: 2px; }
-.ship-card-result {
-  display: none; margin-top: 8px;
-  background: var(--iq-bg); border-radius: 10px; padding: 10px 12px;
-  align-items: center; justify-content: space-between;
-}
-.ship-result-score { font-size: 20px; font-weight: 800; }
-.ship-result-score.hi { color: var(--iq-accent); }
-.ship-result-score.mid { color: var(--iq-step); }
-.ship-result-score.lo { color: var(--iq-danger); }
-.ship-result-label { font-size: 11px; color: var(--iq-muted); margin-top: 1px; }
-.ship-result-date { font-size: 11px; color: var(--iq-muted); }
-.ship-card-btn {
-  display: block; width: 100%; padding: 11px; border-radius: 12px;
-  border: none; font-size: 14px; font-weight: 700; cursor: pointer;
-  font-family: inherit; margin-top: 12px; transition: opacity .15s;
-}
-.ship-card-btn:active { opacity: .8; }
-.ship-card-btn.biz, .ship-card-btn.per { background: var(--iq-g2); color: var(--iq-onPrimary); }
-.ship-how { background: var(--iq-card); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; }
-.ship-how-t { font-size: 11px; font-weight: 700; color: var(--iq-muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
-.ship-steps { display: flex; flex-direction: column; gap: 8px; }
-.ship-step { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--iq-sub); line-height: 1.5; }
-.ship-step-n { width: 22px; height: 22px; border-radius: 50%; background: var(--iq-gpale); color: var(--iq-g2); font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
-
 /* ── Glossary term info icon & popup ────────────────────────────────── */
 .gterm-info {
   display: inline-flex; align-items: center; justify-content: center;
@@ -690,19 +589,6 @@ textarea:focus { border-color: var(--iq-g2); }
   transition: opacity .15s;
 }
 .ptasks-cal-btn:active { opacity: .7; }
-
-/* ── Individual habit streaks ───────────────────────────────────────── */
-.habit-streak:empty { display: none; }
-@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
-
-.namaz-btn { position: relative; }
-.namaz-streak {
-  position: absolute; top: -6px; right: -6px;
-  font-size: 10px; font-weight: 600; color: var(--iq-accent);
-  background: var(--iq-gpale); border-radius: 10px;
-  padding: 1px 4px; line-height: 1.4;
-  box-shadow: 0 1px 4px var(--iq-overlay);
-}
 
 /* ── Month Calendar ─────────────────────────────────────────────────── */
 .month-cal-header {
@@ -778,29 +664,6 @@ textarea:focus { border-color: var(--iq-g2); }
   margin-bottom: 4px;
   box-shadow: var(--shadow);
 }
-.ptasks-header {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
-}
-.ptasks-header-left { display: flex; align-items: center; gap: 10px; }
-.ptasks-icon { font-size: 26px; line-height: 1; }
-.ptasks-title { font-size: 15px; font-weight: 700; color: var(--iq-text); }
-.ptasks-sub { font-size: 12px; color: var(--iq-muted); margin-top: 1px; }
-.ptasks-badge {
-  background: var(--iq-panel); color: var(--iq-text);
-  font-size: 13px; font-weight: 700;
-  padding: 4px 10px; border-radius: 20px;
-  backdrop-filter: blur(4px);
-}
-.ptasks-pbar-wrap {
-  height: 5px; border-radius: 3px;
-  background: var(--iq-track); overflow: hidden; margin-bottom: 14px;
-}
-.ptasks-pbar {
-  height: 100%; border-radius: 3px;
-  background: var(--iq-gold);
-  transition: width .4s ease;
-}
-#program-tasks { display: flex; flex-direction: column; gap: 0; }
 .ptask-item {
   display: flex; align-items: flex-start; gap: 12px;
   padding: 10px 0;
@@ -892,6 +755,22 @@ textarea:focus { border-color: var(--iq-g2); }
 }
 
 /* ── Lesson content block in sheet ─────────────────────────────────── */
+#sh-lesson {
+  max-width: 680px; margin-inline: auto; max-height: 90vh; max-height: 90dvh;
+  overscroll-behavior: contain; overflow-wrap: anywhere;
+}
+.lesson-bar {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center;
+  gap: 8px; padding: 4px 8px 4px 20px; margin: 0 -20px 16px;
+  background: var(--iq-card); border-bottom: 1px solid var(--iq-border);
+  color: var(--iq-muted); font-size: 13px; font-weight: 600;
+}
+#sl-step { margin-inline-end: auto; }
+.lesson-bar button {
+  min-height: 44px; min-width: 44px; background: none; border: 0;
+  color: var(--iq-accent); cursor: pointer; font: inherit;
+}
+#sl-dismiss { font-size: 24px; font-weight: 400; color: var(--iq-text); }
 .lesson-hadith {
   display: flex; gap: 10px; align-items: flex-start;
   background: var(--iq-panel);
@@ -900,26 +779,19 @@ textarea:focus { border-color: var(--iq-g2); }
 }
 .hadith-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
 .hadith-text {
-  font-size: 13px; line-height: 1.55; color: var(--iq-sub);
+  font-size: 14px; line-height: 1.55; color: var(--iq-sub);
   font-style: italic;
 }
-.lesson-text-preview {
-  font-size: 14px; line-height: 1.6; color: var(--iq-text);
-  background: var(--iq-card); border-radius: 10px;
-  padding: 12px 14px; margin-bottom: 14px;
-  border: 1px solid var(--iq-border);
+.lesson-content { margin: 22px 0 24px; color: var(--iq-text); }
+.lesson-content h3 {
+  color: var(--iq-accent); font-size: 12px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
 }
-.lesson-text-preview p { margin-bottom: 10px; }
-.lesson-text-preview p:last-of-type { margin-bottom: 0; }
-.lesson-read-more {
-  margin-top: 10px; padding-top: 10px;
-  border-top: 1px solid var(--iq-border);
-  font-size: 13px; color: var(--iq-g2);
-  font-weight: 600; text-align: center;
-}
+.lesson-content p { margin-top: 14px; font-size: 16px; line-height: 1.56; }
 
 /* Lesson tasks list (read-only, no checkboxes) */
 .lesson-tasks-list {
+  scroll-margin-top: 64px;
   background: var(--iq-card); border-radius: 12px;
   border: 1px solid var(--iq-border); padding: 12px 14px; margin-top: 4px;
 }
@@ -939,7 +811,7 @@ textarea:focus { border-color: var(--iq-g2); }
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; margin-top: 1px;
 }
-.lesson-task-text { font-size: 13px; line-height: 1.5; color: var(--iq-text); }
+.lesson-task-text { font-size: 15px; line-height: 1.5; color: var(--iq-text); }
 .lesson-tasks-hint {
   margin-top: 10px; font-size: 12px; color: var(--iq-muted);
   text-align: center; font-style: italic;
@@ -988,7 +860,7 @@ textarea:focus { border-color: var(--iq-g2); }
 .sum-badge { margin-left: auto; background: var(--iq-gpale); color: var(--iq-g2); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
 
   </style>
-<style>[hidden]{display:none!important}.tracker-fold{margin-top:16px}.tracker-fold>summary{cursor:pointer;list-style:revert;padding:12px 4px}#cw-banner:focus-visible{outline:3px solid var(--iq-accent);outline-offset:3px}</style>
+<style>[hidden]{display:none!important}#cw-banner:focus-visible{outline:3px solid var(--iq-accent);outline-offset:3px}</style>
 </head>
 <body>
 
@@ -1121,7 +993,7 @@ textarea:focus { border-color: var(--iq-g2); }
   <div class="hdr">
     <div class="hdr-top"><div class="logo">IQ <em>Barakah</em></div><div class="badge ba" data-i18n="tracker">Трекер</div></div>
     <div class="hdr-title" id="tracker-date" data-i18n="today">Сегодня</div>
-    <div class="hdr-sub" data-i18n="markDone">Отмечайте выполненное</div>
+    <div class="hdr-sub">Выберите, что хотите отмечать</div>
   </div>
   <div class="c">
     <div class="card"><div class="cb" style="padding-bottom:12px;">
@@ -1139,38 +1011,33 @@ textarea:focus { border-color: var(--iq-g2); }
       <div class="ct" style="margin-top:12px;" data-i18n="thisWeek">Эта неделя</div>
       <div class="date-strip" id="week-strip"></div>
     </div></div>
-    <div class="card"><div class="cb">
+    <section class="my-list" aria-label="Мои привычки">
+      <div class="my-head"><strong>Мои привычки</strong><button type="button" id="my-edit" hidden>Настроить</button></div>
+      <button type="button" aria-live="polite" id="my-error" hidden></button>
+      <div id="my-rows"></div>
+      <p id="my-hint">Загрузка…</p>
+      <button type="button" class="my-add" id="my-add" hidden>＋ Добавить привычку</button>
+      <div id="my-editor" hidden>
+        <form class="my-form">
+          <input aria-label="Название привычки" placeholder="Своя привычка" maxlength="60" id="my-name" required>
+          <button type="submit" disabled>Добавить</button>
+        </form>
+        <div id="my-choices"></div>
+      </div>
+    </section>
+    <details id="program-tasks-section" style="display:none">
+      <summary><span id="program-tasks-label">Задания шага</span><span id="program-tasks-sub"></span></summary>
+      <div class="ptasks-card">
+        <div id="program-tasks"></div>
+      </div>
+    </details>
+    <div class="card" id="my-progress"><div class="cb">
       <div class="tracker-progress">
-        <div class="tp-text"><div class="t" data-i18n="dayProgress">Прогресс дня</div><div class="s" id="tp-sub">0 из 10 выполнено</div></div>
-        <div class="tp-count" id="tp-count">0/10</div>
+        <div class="tp-text"><div class="t" id="tp-sub"></div><div class="s">Ежедневные привычки и задания шага</div></div>
+        <div class="tp-count" id="tp-count"></div>
       </div>
       <div class="prog-bar"><div class="prog-fill" id="tp-bar" style="width:0%"></div></div>
     </div></div>
-    <div id="program-tasks-section" style="display:none;">
-      <div class="ptasks-card">
-        <div class="ptasks-header">
-          <div class="ptasks-header-left">
-            <div class="ptasks-icon">📋</div>
-            <div>
-              <div class="ptasks-title" id="program-tasks-label">Задания шага</div>
-              <div class="ptasks-sub" id="program-tasks-sub">0 из 0 выполнено</div>
-            </div>
-          </div>
-          <div class="ptasks-badge" id="program-tasks-badge">0%</div>
-        </div>
-        <div class="ptasks-pbar-wrap"><div class="ptasks-pbar" id="program-tasks-pbar" style="width:0%"></div></div>
-        <div id="program-tasks"></div>
-      </div>
-    </div>
-    <div class="habit-section-label">🕌 Намаз (5 раз в день) <span class="gterm-info" onclick="(function(){if(typeof showGlossaryTip!=='undefined')showGlossaryTip('Намаз')})()">ℹ</span></div>
-    <div class="card"><div class="cb" style="padding:14px;"><div class="namaz-grid" id="namaz-grid"></div></div></div>
-    <div class="habit-section-label" data-i18n="dailyPractices">☀️ Ежедневные практики</div>
-    <div style="display:flex;flex-direction:column;gap:8px;" id="daily-habits"></div>
-    <details class="tracker-fold"><summary class="habit-section-label" data-i18n="weeklyPractices">📅 На этой неделе</summary>
-    <div class="weekly-card" id="weekly-habits"></div></details>
-    <details class="tracker-fold"><summary class="habit-section-label" data-i18n="oneTime">🌱 Один раз</summary>
-    <div class="weekly-card" id="onetime-habits"></div></details>
-
     <!-- Report to curator -->
     <button class="report-btn" id="btn-curator-report">
       📊 Отправить отчёт куратору
@@ -1203,8 +1070,9 @@ textarea:focus { border-color: var(--iq-g2); }
   <div class="hdr">
     <div class="hdr-top"><div class="logo">IQ <em>Barakah</em></div><div class="badge ba" data-i18n="wheel">Баланс</div></div>
     <div class="hdr-title" data-i18n="wheelTitle">Колесо жизни</div>
-    <div class="hdr-sub" data-i18n="wheelSub">Оцените каждую сферу от 1 до 10</div>
   </div>
+  <div id="balance-check"></div>
+  <div id="bc-manual" role="tabpanel" aria-labelledby="bc-manual-tab" style="max-width:600px;margin:0 auto">
   <div class="c" id="wheel-status" hidden>
     <div role="status" id="wheel-message"></div>
     <button type="button" id="wheel-retry" class="btn btn-o" hidden>Повторить</button>
@@ -1214,42 +1082,11 @@ textarea:focus { border-color: var(--iq-g2); }
       <div class="wheel-wrap"><canvas id="wcanvas" width="290" height="290"></canvas></div>
     </div></div>
     <div class="card"><div class="cb">
-      <div class="ct" data-i18n="configureValues">Настройте значения</div>
+      <div class="ct" data-i18n="wheelSub">Оцените каждую сферу от 1 до 10</div>
       <div id="sliders" style="display:flex;flex-direction:column;gap:14px;"></div>
     </div></div>
     <button class="btn btn-p" id="btn-save-wheel" data-i18n="saveScore">💾 Сохранить оценку</button>
   </div>
-</div>
-
-<!-- SHIP -->
-<div class="screen" id="sc-ship">
-  <div class="hdr">
-    <div class="hdr-top"><div class="logo">IQ <em>Barakah</em></div><div class="badge ba" data-i18n="diagnostic">Диагностика</div></div>
-    <div class="hdr-title" data-i18n="shipTitle">Корабль Бараката</div>
-    <div class="hdr-sub" data-i18n="shipSub">15 отсеков · Найди пробоины · Получи разбор</div>
-  </div>
-  <div class="c">
-    <div class="ship-launcher">
-      <div class="ship-card ship-biz">
-        <div class="ship-card-head"><div class="ship-card-icon biz">⚓</div><div><div class="ship-card-title" data-i18n="businessDiagnostic">Бизнес-диагностика</div><div class="ship-card-sub" data-i18n="businessDiagnosticSub">Стратегия · Финансы · Команда · Продажи и ещё 11</div></div></div>
-        <div class="ship-card-result" id="ship-result-business"><div><div class="ship-result-score" id="ship-score-business">—</div><div class="ship-result-label" data-i18n="shipHealth">Здоровье корабля</div></div><div class="ship-result-date" id="ship-date-business"></div></div>
-        <button class="ship-card-btn biz" id="ship-btn-business">⚓ <span data-i18n="takeDiagnostic">Пройти диагностику</span></button>
-      </div>
-      <div class="ship-card ship-per">
-        <div class="ship-card-head"><div class="ship-card-icon per">🌙</div><div><div class="ship-card-title" data-i18n="personalLife">Личная жизнь</div><div class="ship-card-sub" data-i18n="personalLifeSub">Иман · Здоровье · Семья · Время и ещё 11</div></div></div>
-        <div class="ship-card-result" id="ship-result-personal"><div><div class="ship-result-score" id="ship-score-personal">—</div><div class="ship-result-label" data-i18n="shipHealth">Здоровье корабля</div></div><div class="ship-result-date" id="ship-date-personal"></div></div>
-        <button class="ship-card-btn per" id="ship-btn-personal">🌙 <span data-i18n="takeDiagnostic">Пройти диагностику</span></button>
-      </div>
-    </div>
-    <div class="ship-how">
-      <div class="ship-how-t" data-i18n="howItWorks">Как это работает</div>
-      <div class="ship-steps">
-        <div class="ship-step"><div class="ship-step-n">1</div><span data-i18n="shipStep1">Оцени каждый из 15 отсеков от 0 до 100</span></div>
-        <div class="ship-step"><div class="ship-step-n">2</div><span data-i18n="shipStep2">Увидишь где пробоины — критические и требующие внимания</span></div>
-        <div class="ship-step"><div class="ship-step-n">3</div><span data-i18n="shipStep3">Получите рекомендации по сферам, которые требуют внимания</span></div>
-        <div class="ship-step"><div class="ship-step-n">4</div><span data-i18n="shipStep4">Результаты сохранятся — можно отслеживать прогресс раз в месяц</span></div>
-      </div>
-    </div>
   </div>
 </div>
 
@@ -1273,17 +1110,17 @@ textarea:focus { border-color: var(--iq-g2); }
     <div class="ni"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l5 3"/></svg></div>
     <span data-i18n="wheel">Баланс</span>
   </button>
-  <button class="nb" id="nb-ship" data-screen="ship">
-    <div class="ni"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M3 17l3-10h12l3 10H3z"/><path d="M9 7V4m6 3V4M3 17c0 2.2 1.8 4 4 4h10c2.2 0 4-1.8 4-4"/><path d="M12 4v3"/></svg></div>
-    <span data-i18n="ship">Корабль</span>
-  </button>
 </nav>
 </div><!-- /app -->
 
 <!-- LESSON SHEET -->
 <div class="overlay" id="ov-lesson"></div>
-<div class="sheet" id="sh-lesson">
-  <div class="sh"></div>
+<div class="sheet" id="sh-lesson" role="dialog" aria-labelledby="sl-title">
+  <div class="lesson-bar">
+    <span id="sl-step"></span>
+    <button type="button" id="sl-jump" hidden>К заданиям ↓</button>
+    <button type="button" id="sl-dismiss" aria-label="Закрыть">×</button>
+  </div>
   <div class="s-icon" id="sl-icon"></div>
   <div class="s-title" id="sl-title"></div>
   <div class="s-sub" id="sl-sub"></div>
@@ -1348,7 +1185,7 @@ textarea:focus { border-color: var(--iq-g2); }
     <button class="btn btn-p" id="rv-next3">Завершить</button>
   </div>
   <div id="rv-done" class="rv-step" style="display:none">
-    <div class="rv-q-label" style="text-align:center;">Вечерний самоотчёт (мухасаба)</div>
+    <div class="rv-q-label" style="text-align:center;">Вечерний самоотчёт</div>
     <div style="font-size:48px;text-align:center;margin-bottom:12px;">🌿</div>
     <div class="rv-done-title">Баракаллаху фик</div>
     <div class="rv-done-msg">Ваш вечерний самоотчёт сохранён.</div>
@@ -1399,7 +1236,7 @@ function mountLearningGuide(host, options) {
       ['Откройте урок', mini
         ? 'На главной выберите карточку текущего шага и прочитайте урок.'
         : 'На главной нажмите «Продолжить» и прочитайте урок.'],
-      ['Выполните задания', 'В «Трекере» выберите сегодняшний день и отметьте выполненные задания урока.'],
+      ['Выполните задания', 'В «Трекере» раскройте «Задания шага» и отметьте выполненные задания. Личные привычки добавляйте по желанию.'],
       ['Пройдите тест', mini
         ? 'Когда отметите все задания, в «Трекере» появится кнопка «Пройти тест шага».'
         : 'В конце урока нажмите «Начать тест». Ответьте на вопросы и нажмите «Завершить шаг».'],
@@ -1795,7 +1632,7 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Тауба',
+    title: 'Тауба', label: 'Раскаяние',
     question: 'Какой шаг к исправлению вы можете сделать сегодня?',
     actions: [
       'Выберите тихое место. Подумайте, что хотели бы оставить в прошлом. Личные подробности сохраните при себе.',
@@ -1831,7 +1668,7 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Нафс и корни',
+    title: 'Нафс и корни', label: 'Причины моих реакций',
     question: 'Какой недавний случай поможет вам лучше понять свою реакцию?',
     actions: [
       'Вспомните одну сильную реакцию. Отдельно назовите, что случилось и что вы почувствовали.',
@@ -1879,11 +1716,11 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Закят',
+    title: 'Закят', label: 'Обязательная помощь нуждающимся',
     question: 'Какую часть выбранного дела вы можете подготовить сегодня?',
     actions: [
       'Определите, что понадобится для выбранного дела. Например, уточните, кому предназначена помощь и как её передать.',
-      'Подготовьте сведения для расчёта закята или выберите надёжный способ передать садака. Отметьте, что ещё нужно уточнить.',
+      'Подготовьте сведения для расчёта закята или выберите надёжный способ сделать добровольное пожертвование. Отметьте, что ещё нужно уточнить.',
     ],
     barriers: [
       ['Есть вопросы по расчёту закята', 'Соберите нужные сведения для себя. Отдельно запишите, в чём сомневаетесь, чтобы задать конкретный вопрос знающему человеку.'],
@@ -1987,7 +1824,7 @@ const practicePrompts = [
     ],
   },
   {
-    title: 'Истикама',
+    title: 'Истикама', label: 'Постоянство после курса',
     question: 'Какую практику вы хотите продолжить после окончания программы?',
     actions: [
       'Выберите одну практику, к которой хотите возвращаться. Решите, после какого ежедневного дела вы её повторите.',
@@ -2006,9 +1843,10 @@ const mapStages = [
   ['Старт', 1, 6], ['Сезон 1', 7, 14], ['Сезон 2', 15, 22], ['Сезон 3', 23, 30],
 ]
 const mapSpheres = ['Вера (Иман)', 'Намаз', 'Семья', 'Здоровье', 'Финансы', 'Знание', 'Ахляк (нрав)', 'Умма']
+const sphereLabels = { 'Вера (Иман)': 'Вера', 'Ахляк (нрав)': 'Нрав', 'Умма': 'Община' }
 const mapMetrics = [
   ['all', 'Все отметки трекера'], ['namaz', 'Намаз'], ['daily', 'Ежедневные'], ['weekly', 'Еженедельные'],
-  ['onetime', 'Разовые'], ['tasks', 'Задания'], ['reflections', 'Мухасаба'], ['done', 'Практика · Сделал'],
+  ['onetime', 'Разовые'], ['tasks', 'Задания'], ['reflections', 'Вечерние отчёты'], ['done', 'Практика · Сделал'],
   ['continuing', 'Практика · Продолжаю'], ['stuck', 'Практика · Застрял'],
 ]
 const shortMapDate = value => /^(\d{4})-(\d{2})-(\d{2})$/.test(value) ? value.slice(8) + '.' + value.slice(5, 7) : ''
@@ -2106,7 +1944,7 @@ function balanceView(data) {
       : 'Сохраните первую оценку в разделе «Колесо жизни». Здесь появятся восемь шкал.'}</p>
     ${rows.map(({ key, score, before }) => {
       const diff = score != null && before != null ? score - before : null
-      return `<div class="jm-sphere"><div><strong>${key}</strong>
+      return `<div class="jm-sphere"><div><strong>${sphereLabels[key] || key}</strong>
         <span>${score == null ? 'Нет данных' : score + ' из 10'}${diff == null ? '' :
           ' <b aria-label="Изменение ' + mapDelta(diff) + '">' + (diff ? mapDelta(diff) : '=') + '</b>'}</span></div>
         <div class="jm-gauge" aria-hidden="true"><i style="width:${(score ?? 0)*10}%"></i>
@@ -2133,7 +1971,7 @@ function showJourney(container, data, topics) {
   const pane = root.querySelector('.jm-pane')
   const select = n => {
     const status = progress.passed.has(n) ? 'Зачтён' : 'Без зачёта'
-    pane.querySelector('.jm-detail').textContent = `Шаг ${n} · ${topics[n - 1].title} · ${status}`
+    pane.querySelector('.jm-detail').textContent = `Шаг ${n} · ${topics[n - 1].label || topics[n - 1].title} · ${status}`
     pane.querySelectorAll('[data-node]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.node === n)))
   }
   const tab = index => {
@@ -2412,7 +2250,7 @@ function mountPractice(host, options) {
     if (latest) {
       const quote = e => `<div><small>${practiceDay(e.date)}</small><p>${esc(e.answer)}</p></div>`
       result += `<section class="jp-results"><h3>Что получилось</h3>
-        <p>Шаг ${latest.step} · ${esc(practicePrompts[latest.step - 1].title)} · Уровень ${esc(latest.skill)}</p>
+        <p>Шаг ${latest.step} · ${esc(practicePrompts[latest.step - 1].label || practicePrompts[latest.step - 1].title)} · Уровень ${esc(latest.skill)}</p>
         ${first ? quote(first) : ''}${quote(latest)}</section>`
     }
     if (repeated) {
@@ -2433,7 +2271,7 @@ function mountPractice(host, options) {
     return result + `<details class="jp-history"><summary>Все записи за 7 дней · ${entries.length}</summary>` +
       entries.map(e => `<article>
         <small>${practiceDay(e.date)} · Шаг ${e.step} · ${practiceLabels[e.status]}</small>
-        <b>${esc(practicePrompts[e.step - 1].title)}</b>
+        <b>${esc(practicePrompts[e.step - 1].label || practicePrompts[e.step - 1].title)}</b>
         ${[reasonOf(e), e.answer, e.obstacle, e.next && 'Дальше — ' + e.next].filter(Boolean)
           .map(t => '<p>' + esc(t) + '</p>').join('')}
       </article>`).join('') + '</details>'
@@ -2506,7 +2344,7 @@ function mountPractice(host, options) {
         content = weekly()
         break
     }
-    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + topic.title
+    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + (topic.label || topic.title)
     body.innerHTML = `<div class="jp-scene"><div><small>${esc(subtitle)}</small>
       <h2 id="jp-heading" tabindex="-1">${title}</h2></div></div>
       <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', page === 'week' ? 'Открыть «Сегодня» →' : '← К практике', 'jp-link') : ''}</div>`
@@ -2682,6 +2520,390 @@ const practiceStyles = `
 @media(max-width:365px){.jp-content{padding:15px}.jp-scene{padding-left:14px}.jp-actions,.jp-counts{gap:4px}.iq-practice .jp-actions button,.jp-counts span{font-size:13px;padding:10px 5px}}
 `
 
+// One self-assessment for the PWA and the single-file Telegram app.
+// Keep the wheel keys stable. A skipped area has no score, even for the chart.
+const balanceAreas = [
+  {
+    key: 'Вера (Иман)', name: 'Вера',
+    icon: 'M20.5 14.2A9 9 0 1 1 9.8 3.5 8 8 0 0 0 20.5 14.2ZM17 3v6m-3-3h6',
+    questions: [
+      ['Перед важным делом вы вспоминали, ради чего его делаете?', 'Перед первым делом утром остановитесь на несколько секунд и сформулируйте намерение.'],
+      ['Вы находили время для благодарности Аллаху?', 'Перед сном вспомните один момент дня, за который хотите поблагодарить Аллаха.'],
+    ],
+  },
+  {
+    key: 'Намаз', name: 'Намаз',
+    icon: 'M3 21h18M5 21v-9h14v9M5 12c0-5 5-5 7-9 2 4 7 4 7 9M9 21v-4a3 3 0 0 1 6 0v4M12 3V1',
+    questions: [
+      ['Вы заранее оставляли время для намаза в своём расписании?', 'Утром посмотрите на расписание дня и заранее выберите время и место для ближайшего намаза.'],
+      ['Во время намаза вам удавалось сосредоточиться?', 'Перед следующим намазом уберите телефон и дайте себе минуту тишины.'],
+    ],
+  },
+  {
+    key: 'Семья', name: 'Семья',
+    icon: 'M3 11 12 3l9 8M5 10v11h14V10m-7 7-2.6-2.6a1.8 1.8 0 0 1 2.6-2.5 1.8 1.8 0 0 1 2.6 2.5Z',
+    questions: [
+      ['В разговоре с близкими вы откладывали телефон и слушали внимательно?', 'Сегодня выделите десять минут на разговор с близким человеком без телефона.'],
+      ['Вы предлагали близким помощь, когда она была нужна?', 'Спросите у близкого человека, чем вы можете облегчить его день.'],
+    ],
+  },
+  {
+    key: 'Здоровье', name: 'Здоровье',
+    icon: 'M20.5 5.5a5.5 5.5 0 0 0-8 .5L12 7l-.5-1a5.5 5.5 0 0 0-8-.5C0 9 4 15 12 21c8-6 12-12 8.5-15.5ZM4 12h5l2-3 2 6 2-3h5',
+    questions: [
+      ['По утрам вы чувствовали, что выспались?', 'Сегодня вечером отложите телефон за полчаса до сна и посмотрите, как вы будете чувствовать себя утром.'],
+      ['Вы находили время для движения в удобном для вас темпе?', 'Выберите удобное время для короткой прогулки или другой привычной активности.'],
+    ],
+  },
+  {
+    key: 'Финансы', name: 'Финансы',
+    icon: 'M20 9V6H5a2 2 0 0 1 0-4h12v4M3 4v14a2 2 0 0 0 2 2h15v-4m1-6h-5a3 3 0 0 0 0 6h5Z M16 13h.2',
+    questions: [
+      ['Вы понимали, сколько можете потратить до следующего поступления денег?', 'Выделите десять минут, чтобы записать ближайшие обязательные расходы и остаток на неделю.'],
+      ['Перед покупкой вы проверяли, вписывается ли она в ваши планы?', 'Перед следующей незапланированной покупкой сделайте паузу и сверьтесь со списком расходов.'],
+    ],
+  },
+  {
+    key: 'Знание', name: 'Знание',
+    icon: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14',
+    questions: [
+      ['Вы выделяли время, чтобы узнать что-то полезное?', 'Запланируйте десять минут на чтение или один фрагмент урока.'],
+      ['Вы применяли на практике то, что узнали?', 'Выберите одну мысль из последнего урока и попробуйте применить её сегодня.'],
+    ],
+  },
+  {
+    key: 'Ахляк (нрав)', name: 'Нрав',
+    icon: 'M5 18C0 7 13 6 20 3c1 13-5 19-15 15ZM3 21 15 10m-6 5v-4',
+    questions: [
+      ['Когда вас что-то задевало, вам удавалось сделать паузу перед ответом?', 'Когда захочется ответить резко, сделайте паузу на один спокойный вдох.'],
+      ['Вы выполняли обещания в оговорённый срок?', 'Вспомните одно обещание и запишите, когда вы его выполните.'],
+    ],
+  },
+  {
+    key: 'Умма', name: 'Община',
+    icon: 'M15 21v-2a6 6 0 0 0-12 0v2m18 0v-2a6 6 0 0 0-4-5.7M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8Zm7-8a4 4 0 0 1 0 8',
+    questions: [
+      ['Вы сами выходили на связь с людьми из своей общины?', 'Напишите человеку из общины, с которым давно не говорили, и узнайте, как у него дела.'],
+      ['Когда была возможность, вы помогали кому-то за пределами семьи?', 'Предложите кому-нибудь из знакомых конкретную помощь, которая вам по силам.'],
+    ],
+  },
+]
+
+const balanceScale = ['Никогда', 'Редко', 'Иногда', 'Часто', 'Всегда']
+
+function balanceReport(answers) {
+  return balanceAreas.map((area, i) => {
+    const pair = answers[i]
+    const complete = [0, 1].every(k => Number.isInteger(pair?.[k]) && pair[k] >= 1 && pair[k] <= 5)
+    if (!complete) return { ...area, score: null, action: null }
+    const score = Math.round(1 + (pair[0] + pair[1] - 2) * 9 / 8)
+    return { ...area, score, action: area.questions[pair[1] < pair[0] ? 1 : 0][1] }
+  })
+}
+
+function balanceIcon(area) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${area.icon}"/></svg>`
+}
+
+function balanceRose() {
+  const petals = Array.from({ length: 8 }, (_, i) => `<g transform="rotate(${45 * i})">
+    <path d="M0 -85Q57 -37 0 0Q-57 -37 0 -85Z" fill="none" stroke="currentColor"/>
+    <path d="M0 -60L12 -31 0 0 -12 -31Z" fill="currentColor" fill-opacity=".14"/>
+    <circle cy="-85" r="2.8" fill="currentColor"/></g>`).join('')
+  return `<svg class="bc-rose" aria-hidden="true" viewBox="-100 -100 200 200"><circle r="85" stroke="currentColor" opacity=".47" fill="none"/><circle r="67" stroke="currentColor" opacity=".5" fill="none"/>${petals}<circle r="6" fill="currentColor"/></svg>`
+}
+
+function balanceButton(action, text, cls = '', disabled = false) {
+  return `<button type="button" data-bc="${action}" class="${cls}" ${disabled ? 'disabled' : ''}>${text}</button>`
+}
+
+function balanceStart() {
+  return `<div class="bc-hero">${balanceRose()}
+    <div class="bc-kicker">5–10 минут · 16 вопросов</div>
+    <h2 tabindex="-1">Где я сейчас?</h2>
+    <p>Вспомните последние семь дней. Что получалось регулярно, а чему не хватало внимания?</p>
+  </div>
+  <div class="bc-card">
+    <h3>Восемь сфер жизни</h3>
+    <div class="bc-grid">${balanceAreas.map(area => `<div>${balanceIcon(area)}${area.name}</div>`).join('')}</div>
+    <p class="bc-caption">В конце вы увидите свой баланс и сможете выбрать одно действие на неделю.</p>
+  </div>
+  ${balanceButton('start', 'Начать диагностику <span aria-hidden="true">→</span>', 'bc-main')}
+  <p class="bc-foot">Ответы останутся здесь до закрытия приложения. Вы сами решите, сохранять ли оценки.</p>`
+}
+
+function balanceLabel(value) {
+  return value > 1 && value < 5 ? balanceScale[value - 1] : ''
+}
+
+function balanceQuestions(index, pair, last) {
+  const area = balanceAreas[index]
+  return `<div class="bc-head">
+    <h2 tabindex="-1">${balanceIcon(area)}${area.name}</h2><span>Сфера ${index + 1} из 8</span>
+  </div>
+  <div class="bc-progress" aria-hidden="true">${balanceAreas.map((_, i) =>
+    `<i class="${i <= index ? 'bc-filled' : ''}"></i>`).join('')}</div>
+  <p class="bc-instruction">Как часто за последние 7 дней?</p>
+  ${area.questions.map(([text], q) => `<div class="bc-card">
+    <div class="bc-prompt" id="bc-q-${q}">${text}</div>
+    <div class="bc-options" role="group" aria-labelledby="bc-q-${q}">${balanceScale.map((label, n) =>
+      `<button type="button" data-bc="answer" data-question="${q}" data-value="${n + 1}" aria-label="${n + 1} — ${label}" aria-pressed="${pair[q] === n + 1}">${n + 1}</button>`).join('')}</div>
+    <div class="bc-legend"><span>Никогда</span><strong aria-live="polite">${balanceLabel(pair[q])}</strong><span>Всегда</span></div>
+  </div>`).join('')}
+  <div class="bc-actions">
+    ${balanceButton('back', 'Назад', 'bc-soft')}
+    ${balanceButton('next', last ? 'Мой результат' : 'Дальше →', 'bc-main', !pair[0] || !pair[1])}
+  </div>
+  ${balanceButton('skip', 'Пропустить сферу', 'bc-link')}`
+}
+
+function balanceResult(report, choice) {
+  const rated = report.filter(row => row.score !== null).sort((a, b) => a.score - b.score)
+  if (!rated.length) return `<div class="bc-card"><h2 tabindex="-1">Пока нет оценок</h2>
+    <p>Чтобы увидеть результат, ответьте на оба вопроса хотя бы в одной сфере.</p></div>
+    ${balanceButton('review', 'Вернуться к вопросам', 'bc-main')}`
+  const highest = rated[rated.length - 1].score
+  const equal = highest === rated[0].score
+  const strengths = rated.filter(row => row.score === highest).map(row => row.name)
+  const selected = report[choice]?.score ? report[choice] : rated[0]
+  const summary = rated.length === 1 ? 'Есть ответы по одной сфере.' :
+    equal ? 'Во всех оценённых сферах одинаковый результат.' :
+    highest >= 7 ? 'Ваша опора на этой неделе — ' + strengths.join(', ') + '.' :
+    'Начните с одной сферы, которой хочется уделить чуть больше внимания.'
+  return `<div class="bc-card bc-report">
+    <div class="bc-head"><h2 tabindex="-1">Ваша неделя</h2><span>${rated.length} из 8 сфер</span></div>
+    <p>${summary}</p>
+    <p class="bc-caption">Выберите сферу, чтобы увидеть совет.</p>
+    <div class="bc-bars">${report.map((row, i) => `<button type="button" data-bc="pick" data-index="${i}"
+      aria-pressed="${row === selected}" ${row.score === null ? 'disabled' : ''}>
+      <span>${row.name}</span><span class="bc-rail"><i style="width:${(row.score || 0) * 10}%"></i></span>
+      <strong>${row.score === null ? '—' : row.score + '/10'}</strong></button>`).join('')}</div>
+  </div>
+  <div class="bc-tip" aria-live="polite">
+    <div class="bc-kicker">Одно действие на неделю</div>
+    <h3>${selected.name}</h3><p>${selected.action}</p>
+  </div>
+  <details class="bc-info"><summary>Как получились оценки?</summary>
+    <p>Средний ответ по каждой паре вопросов переводится со шкалы от 1 до 5 на шкалу от 1 до 10 и округляется. Пропущенные сферы остаются без оценки.</p>
+    <p>Цифры показывают, как часто вы замечали эти действия за неделю. По ним нельзя судить о силе веры или ценности человека.</p>
+  </details>
+  ${rated.length === 8 ? balanceButton('transfer', 'Перенести оценки в колесо', 'bc-main') :
+    balanceButton('missing', 'Ответить на пропущенные вопросы', 'bc-main')}
+  <div class="bc-actions">${balanceButton('review', 'Мои ответы', 'bc-soft')}${balanceButton('reset', 'Пройти заново', 'bc-link')}</div>`
+}
+
+// No storage, network calls or account identifiers. The optional transfer
+// only stages a complete draft. The existing wheel owns the separate save.
+function mountBalanceCheck(host, manual, stageDraft) {
+  let page = 'intro'
+  let index = 0
+  let choice = -1
+  let missingOnly = false
+  let answers = balanceAreas.map(() => [null, null])
+  host.innerHTML = `<style>${balanceStyles}</style><div class="bc">
+    <div class="bc-tabs" role="tablist" aria-label="Баланс">
+      <button type="button" id="bc-manual-tab" data-bc="manual" aria-controls="bc-manual" role="tab">Мои оценки</button>
+      <button type="button" id="bc-test-tab" data-bc="test" aria-controls="bc-test" role="tab">Диагностика</button>
+    </div>
+    <div id="bc-test" role="tabpanel" aria-labelledby="bc-test-tab" hidden></div>
+  </div>`
+  const tabs = [...host.querySelectorAll('[role="tab"]')]
+  const panel = host.querySelector('#bc-test')
+  function activate(test) {
+    manual.hidden = test
+    panel.hidden = !test
+    tabs.forEach((tab, n) => {
+      const selected = n === Number(test)
+      tab.setAttribute('aria-selected', String(selected))
+      tab.tabIndex = selected ? 0 : -1
+    })
+  }
+  function nextIndex() {
+    return answers.findIndex((pair, i) => i > index && (!missingOnly || !pair.every(Boolean)))
+  }
+  function render(focus = true) {
+    if (page === 'intro') panel.innerHTML = balanceStart()
+    if (page === 'questions') panel.innerHTML = balanceQuestions(index, answers[index], nextIndex() === -1)
+    if (page === 'result') panel.innerHTML = balanceResult(balanceReport(answers), choice)
+    if (page === 'transfer' || page === 'reset') {
+      const transfer = page === 'transfer'
+      panel.innerHTML = `<div class="bc-card"><h2 tabindex="-1">${transfer ? 'Перенести все 8 оценок?' : 'Начать заново?'}</h2>
+        <p>${transfer ? 'Новые значения заменят текущие на экране, включая несохранённые правки. Проверьте их и нажмите «Сохранить оценку», если хотите записать их в аккаунт.' : 'Ответы этой диагностики будут очищены. Оценки в колесе останутся прежними.'}</p>
+        <p role="alert" hidden>Колесо пока недоступно. Откройте «Мои оценки» и проверьте загрузку.</p></div>
+        <div class="bc-actions">${balanceButton('result', 'Отмена', 'bc-soft')}
+        ${balanceButton(transfer ? 'apply' : 'restart', transfer ? 'Перенести' : 'Начать заново', 'bc-main')}</div>`
+    }
+    if (focus) {
+      panel.querySelector('h2').focus({ preventScroll: true })
+      host.scrollIntoView({ block: 'nearest' })
+      if (host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: 'start' })
+    }
+  }
+  function advance() {
+    const next = nextIndex()
+    if (next === -1) page = 'result'
+    else index = next
+    choice = -1
+    render()
+  }
+  function click(event) {
+    const button = event.target.closest('button[data-bc]')
+    if (!button || button.disabled) return
+    const { bc, question, value } = button.dataset
+    switch (bc) {
+      case 'manual': case 'test': activate(bc === 'test'); return
+      case 'start': case 'restart':
+        if (bc === 'restart') answers = balanceAreas.map(() => [null, null])
+        missingOnly = false
+        page = 'questions'
+        index = 0
+        break
+      case 'answer': {
+        answers[index][question] = Number(value)
+        const card = button.closest('.bc-card')
+        card.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other === button)))
+        card.querySelector('strong').textContent = balanceLabel(Number(value))
+        panel.querySelector('[data-bc="next"]').disabled = !answers[index].every(Boolean)
+        return
+      }
+      case 'back':
+        if (missingOnly) page = 'result'
+        else if (index === 0) page = 'intro'
+        else index--
+        break
+      case 'next':
+        if (answers[index].every(Boolean)) advance()
+        return
+      case 'skip':
+        answers[index] = [null, null]
+        advance()
+        return
+      case 'pick': {
+        choice = Number(button.dataset.index)
+        const row = balanceReport(answers)[choice]
+        panel.querySelectorAll('[data-bc="pick"]').forEach(other => other.setAttribute('aria-pressed', String(other === button)))
+        panel.querySelector('.bc-tip h3').textContent = row.name
+        panel.querySelector('.bc-tip p').textContent = row.action
+        panel.querySelector('.bc-tip').scrollIntoView({ block: 'nearest' })
+        return
+      }
+      case 'missing': case 'review':
+        missingOnly = bc === 'missing'
+        index = missingOnly ? answers.findIndex(pair => !pair.every(Boolean)) : 0
+        page = 'questions'
+        break
+      case 'reset': case 'result': case 'transfer': page = bc; break
+      case 'apply': {
+        const report = balanceReport(answers)
+        if (report.some(row => row.score === null)) return
+        if (!stageDraft(Object.fromEntries(report.map(row => [row.key, row.score])))) {
+          panel.querySelector('[role="alert"]').hidden = false
+          return
+        }
+        page = 'result'
+        render(false)
+        activate(false)
+        tabs[0].focus()
+        return
+      }
+    }
+    render()
+  }
+  function keyboard(event) {
+    if (!tabs.includes(event.target) || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    activate(event.key === 'End' || (event.key !== 'Home' && event.target === tabs[0]))
+    tabs[manual.hidden ? 1 : 0].focus()
+  }
+  host.addEventListener('click', click)
+  host.addEventListener('keydown', keyboard)
+  activate(false)
+  render(false)
+  return () => {
+    host.removeEventListener('click', click)
+    host.removeEventListener('keydown', keyboard)
+    host.replaceChildren()
+    manual.hidden = false
+  }
+}
+
+const balanceStyles = `
+#bc-manual[hidden],.bc [hidden]{display:none!important}
+.bc,.bc *{box-sizing:border-box}
+.bc{position:relative;max-width:600px;margin:-14px auto 0;padding:0 16px;color:var(--iq-text);font:15px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif}
+.bc :is(h2,h3,p){margin:0}
+.bc :is(h2,h3){line-height:1.2;letter-spacing:-.35px}
+.bc h2{font-size:21px;font-weight:800}
+.bc h2[tabindex]:focus{outline:none!important}
+.bc h3{font-size:17px}
+.bc button{appearance:none;border:0;background:none;cursor:pointer;padding:0 10px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;color:var(--iq-accent);min-height:46px;touch-action:manipulation}
+.bc button:focus-visible{outline:2px solid var(--iq-accent);outline-offset:2px}
+.bc button:disabled{cursor:default}
+.bc-tabs,.bc-actions{display:flex;align-items:center;gap:8px}
+.bc-tabs{background:var(--iq-track);border-radius:15px;padding:4px;gap:4px}
+.bc-tabs button{flex:1;color:var(--iq-sub);min-height:42px}
+.bc-tabs button[aria-selected=true]{color:var(--iq-accent);background:var(--iq-card);box-shadow:0 1px 5px var(--iq-overlay)}
+#bc-test{display:grid;gap:12px;padding:14px 0 calc(36px + env(safe-area-inset-bottom,0px))}
+.bc-hero,.bc-tip{border-radius:20px;padding:21px;position:relative;overflow:hidden;background:#104c3c;color:#fffdf5}
+.bc-rose{position:absolute;width:168px;right:-48px;top:-30px;color:#e8cb8a;opacity:.62;pointer-events:none}
+.bc-kicker{color:#f2d799;font-size:11px;font-weight:750;letter-spacing:.8px;text-transform:uppercase}
+.bc-hero h2{font-size:27px;letter-spacing:-.6px;margin:13px 0 8px}
+.bc-hero p{max-width:78%;color:#f0f6ef;font-size:14px}
+.bc-card{background:var(--iq-card);padding:17px;border-radius:18px;border:1px solid var(--iq-border);box-shadow:0 3px 12px var(--iq-overlay)}
+.bc-card p,.bc-tip p,.bc-info p{margin-top:8px;font-size:14px;line-height:1.46}
+.bc-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px 12px;margin:19px 0}
+.bc-grid div,.bc-head h2{display:flex;align-items:center;gap:9px}
+.bc-grid div{font-weight:600;font-size:14px}
+.bc svg:not(.bc-rose){flex:none;color:var(--iq-accent)}
+.bc-grid + .bc-caption{border-top:1px solid var(--iq-border);padding-top:12px}
+.bc .bc-caption{font-size:13px;color:var(--iq-sub)}
+.bc .bc-main{background:var(--iq-g2);color:var(--iq-onPrimary);font-size:15px;min-height:50px;border-radius:14px}
+.bc-main span{font-size:18px;margin-left:6px;line-height:1}
+.bc .bc-main:disabled{color:var(--iq-muted);background:var(--iq-track)}
+.bc .bc-soft{background:var(--iq-gpale)}
+.bc .bc-link{font-weight:600;color:var(--iq-sub)}
+.bc-foot{font-size:12px;text-align:center;color:var(--iq-muted);padding:0 8px}
+.bc-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bc-head span{font-size:13px;font-weight:600;color:var(--iq-step)}
+.bc-progress{display:flex;gap:5px}
+.bc-progress i{background:var(--iq-border);border-radius:3px;height:5px;flex:1}
+.bc-progress .bc-filled,.bc-rail i{background:var(--iq-accent)}
+.bc-instruction{font-size:14px;color:var(--iq-sub)}
+.bc-prompt{font-size:16px;line-height:1.35;font-weight:650}
+.bc-options,.bc-legend{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.bc-options{margin-top:14px}
+.bc-options button{flex:1;min-width:0;padding:0;min-height:46px;font-size:17px;border:1px solid var(--iq-border);background:var(--iq-bg);color:var(--iq-text)}
+.bc-options button[aria-pressed=true]{border-color:var(--iq-g2);background:var(--iq-g2);color:var(--iq-onPrimary)}
+.bc-legend{margin-top:6px;font-size:12px;color:var(--iq-muted)}
+.bc-legend strong{color:var(--iq-accent)}
+.bc-actions button{flex:1;min-height:48px}
+.bc-actions .bc-main{flex:2}
+.bc .bc-report{padding-bottom:10px}
+.bc-bars{margin:8px -7px 0}
+.bc-bars button{border-radius:10px;display:grid;grid-template-columns:5.5em 1fr 3.2em;align-items:center;gap:10px;width:100%;text-align:left;padding:0 8px;color:var(--iq-text);font-size:14px;font-weight:600;min-height:44px}
+.bc-bars strong{text-align:right;font-variant-numeric:tabular-nums}
+.bc-bars button[aria-pressed=true]{background:var(--iq-goldpale);color:var(--iq-step)}
+.bc-bars button:disabled{color:var(--iq-muted)}
+.bc-rail{height:7px;background:var(--iq-track);border-radius:8px;overflow:hidden}
+.bc-rail i{display:block;height:100%;border-radius:8px}
+.bc-bars [aria-pressed=true] i{background:var(--iq-gold)}
+.bc-tip{padding:17px;scroll-margin-bottom:100px}
+.bc-tip h3{margin-top:6px}
+.bc-info{font-size:14px;color:var(--iq-sub);padding:0 4px}
+.bc-info summary{padding:12px 0;color:var(--iq-accent);font-weight:600;cursor:pointer}
+@media(max-width:360px){
+  .bc{padding:0 12px}
+  .bc-hero,.bc-card{padding:14px}
+  .bc-hero h2{font-size:24px}
+  .bc-rose{right:-52px;top:-25px;width:139px}
+  .bc-grid{gap:13px 5px}
+  .bc-grid div{gap:7px;font-size:13px}
+  .bc-options{gap:5px}
+  .bc-head h2{font-size:19px}
+  .bc-head span{font-size:12px}
+}
+`
+
 </script>
 <!-- END NUR -->
 
@@ -2817,7 +3039,7 @@ function computeStreak() {
   for (let i = 0; i < 365; i++) {
     const day = new Date(today); day.setDate(today.getDate() - i)
     const items = records[localDayKey(day)] || {}
-    const done = [...NAMAZ, ...DAILY].some(item => items[item.id] === true)
+    const done = Object.values(items).some(value => value === true)
     if (done) {
       streak++; sinceReset++
       if (sinceReset >= 7) { shields = 1; sinceReset = 0 }
@@ -2879,37 +3101,6 @@ const WEEK_CONTENT = {
 const LEVEL_OFFSET = { А: 0, Б: 6, В: 14, Г: 22 }
 const LEVEL_ICONS  = { А: '🌱', Б: '📗', В: '📘', Г: '📙' }
 const LEVEL_LABELS = { А: 'IQ Barakah Старт', Б: 'Сезон 1', В: 'Сезон 2', Г: 'Сезон 3' }
-
-
-// --- data/habits.js ---
-const NAMAZ = [
-  { id: 'fajr',    label: 'Фаджр', icon: '🌅' },
-  { id: 'zuhr',    label: 'Зухр',  icon: '☀️' },
-  { id: 'asr',     label: 'Аср',   icon: '🌤' },
-  { id: 'maghrib', label: 'Магриб',icon: '🌇' },
-  { id: 'isha',    label: 'Иша',   icon: '🌙' },
-]
-
-const DAILY = [
-  { id: 'azkar_m', icon: '📿', label: 'Утренние азкары',  sub: '06:00 · Азкары (зикр) + Фаджр',    streak: 0 },
-  { id: 'dhuhr',   icon: '🕛', label: 'Зухр и зикр',    sub: '13:30 · Зухр + поминание после',   streak: 0 },
-  { id: 'azkar_e', icon: '🌇', label: 'Вечерние азкары', sub: '20:00 · Азкары + Магриб/Иша',     streak: 0 },
-  { id: 'muhasaba',icon: '🌙', label: 'Самоотчёт вечера',   sub: '22:00 · Мухасаба · 3 вопроса',    streak: 0 },
-  { id: 'quran',   icon: '📖', label: 'Коран',           sub: '1 страница в день',                streak: 0 },
-  { id: 'deed',    icon: '🤲', label: 'Доброе дело',     sub: 'Любое благо — запишите',           streak: 0 },
-]
-
-const WEEKLY = [
-  { id: 'lesson', icon: '📚', label: 'Урок недели',        sub: 'Пн · 9:00 — бот пришлёт урок и задания' },
-  { id: 'call',   icon: '🎙', label: 'Живой созвон',       sub: 'Пт · 14:00 — с основателем IQ Barakah'  },
-  { id: 'guest',  icon: '🎤', label: 'Пятничный гость',    sub: 'Пт — шейх, врач или предприниматель'     },
-  { id: 'mirror', icon: '📊', label: 'Зеркало прогресса',  sub: 'Каждые 2 нед — авто-отчёт бота'         },
-]
-
-const ONETIME = [
-  { id: 'letter', icon: '✉️', label: 'Письмо себе',    sub: 'День нулевой — прочтёшь в конце'        },
-  { id: 'anchor', icon: '👥', label: 'Брат/сестра по пути',   sub: 'При входе — брат или сестра с похожим уровнем'      },
-]
 
 
 // --- data/tasks.js ---
@@ -3779,170 +3970,6 @@ const PROGRAM_CONTENT = {
     }
   ]
 }
-
-
-// --- data/summaries.js ---
-// AUTO-GENERATED — lesson summaries for Mini App
-const LESSON_SUMMARIES = {
-  "А": [
-    {
-      "I": "Будильник, телефон, дорога, работа-пожары, дом, усталость, сон — и снова по кругу. Так живёт почти каждый, и это не лень, а жизнь на автопилоте. Хорошая новость: из неё есть выход — через одну простую привычку, которая занимает три секунды. На этой неделе ты её и поставишь — и день снова станет твоим.",
-      "II": "Представь два дня у одного и того же человека. В одном он просто прожил их — функции выполнены, и только. В другом — те же дела, но каждое начато с тихого разворота сердца, и весь день пошёл в копилку перед Аллахом. Этот разворот называется ният. На этой неделе ты учишься делать его на автомате — и обычный день перестаёт быть пустым.",
-      "III": "Имамы называли короткий хадис о намерениях бездонным — аш-Шафи'и говорил, что его смысл входит в семьдесят глав знания. И есть тонкость: у искренности есть тихий вор, который крадёт не само дело, а его ценность изнутри. На этой неделе ты идёшь туда, где свидетель только Один — и самое незаметное дело начинает весить больше показных."
-    },
-    {
-      "I": "Что первое ты делаешь, проснувшись? Если как у большинства — берёшь телефон, и день уже сломан: чужие новости, чужая тревога, твоя свежесть растрачена. Здесь нет осуждения, если ты пока не молишься Фаджр — никто не давит. На этой неделе ты сделаешь одно: пять минут тишины до экрана. И увидишь, как меняется тон всего дня.",
-      "II": "Кто владеет утром — владеет днём. Большинство начинает день в режиме реакции — отвечая на чужие сообщения, проверяя чужие повестки. Можно иначе: задать тон самому, спокойно, ещё до того, как мир постучится. На этой неделе ты ставишь утренний якорь — одно действие, каждое утро, без телефона — и день перестаёт быть чужим.",
-      "III": "Пророк ﷺ молил Аллаха о баракате именно для раннего утра своей общины. Учёные поколениями замечали: то, что начато на рассвете, идёт легче и приносит больше. Для готового — есть ступень выше: Тахаджуд, разговор с Аллахом, когда мир спит. На этой неделе ты пробуешь её — один раз — и видишь, как изнутри будто зажигают свет."
-    },
-    {
-      "I": "У каждого есть голос внутри, который говорит: «я давно хочу стать ближе — но я не такой человек, я слишком далеко зашёл». Брат — этот голос лжёт. Дверь не закрыта ни для кого, никогда. Ошибки конечны, милость Аллаха — нет. На этой неделе ты делаешь один тихий разворот — и груз, который ты носил годами, начинает уходить.",
-      "II": "Пророк ﷺ — человек без греха — просил у Аллаха прощения семьдесят раз в день. Зачем? Потому что истигфар — это не отчёт о провинностях, а тихое касание Аллаха. Это гигиена сердца, как умываешь лицо по утрам, — никакого стыда, просто чистота. На этой неделе ты ставишь утренний истигфар — три минуты, которые меняют состояние всего дня.",
-      "III": "Тауба насух — высшая форма покаяния, после которой сердце меняется настолько, что грех становится противен. Это уже не «не могу больше», а «не хочу больше». На этой неделе ты идёшь глубже — разбираешь три условия принятой таубы, закрываешь права людей, начинаешь вечернюю мухасабу. И открываешь путь возвращающихся — тех, кто держит сердце чистым каждый день."
-    },
-    {
-      "I": "Ты начинал хорошее — и бросал. Не один раз. И думал: «я просто слабый, у меня нет силы воли». Стоп — это неправда. Падать нормально, ненормально — не вставать. На этой неделе ты учишься одной фразе из двух слов, которая возвращает тебе руль в момент срыва.",
-      "II": "Аллах сказал: «Я с терпеливыми» — не «помогу», а с. Рядом, в самый момент трудности. Сабр — это не «стиснуть зубы», это активное продолжение, когда хочется остановиться. На этой неделе ты ставишь блоки фокуса по намазам и приучаешься делать понемногу, но без разрыва. Так строится то, что не сметается первым же тяжёлым днём.",
-      "III": "Учёные различают три вида сабра: в поклонении, при бедствиях и от грехов — и последний самый тяжёлый, потому что соблазн доступен всегда. Высшая ступень — сабр аль-мухтасиб, терпение с осознанием, что Аллах видит и вознаградит сполна. На этой неделе ты переосмысляешь одну свою трудность через эту оптику — и она начинает работать на тебя, а не против."
-    },
-    {
-      "I": "Заметь: бывают дни, когда внутри легко и ясно, а бывают — когда всё раздражает и пусто. Дело не в том, что произошло, а в том, помнил ли ты об Аллахе. «СубханАллах», «Альхамдулиллях», «МашаАллах» — эти слова уже в твоей памяти. На этой неделе ты ставишь один зикр-якорь — и обычное дело начинает наполнять, а не выматывать.",
-      "II": "Аллах ближе к тебе, чем твоя яремная вена — но ум занят прошлым и будущим, а Тот, Кто рядом, остаётся незамеченным. Зикр возвращает тебя в сейчас — в тот момент, где Он. На этой неделе ты привязываешь зикр к простым действиям — выход из дома, дорога, сон — и поминание Аллаха перестаёт быть «отдельным делом», а становится фоном жизни.",
-      "III": "Есть состояние выше обычного зикра — мурокаба, постоянное осознание, что Аллах видит тебя. Это вершина ихсана: поклоняться Аллаху так, как будто видишь Его. В этом состоянии не грешат на глазах у Того, Кого любят. На этой неделе ты составляешь свой личный вирд — постоянный порядок поклонения, столб шатра, без которого всё рассыпается."
-    },
-    {
-      "I": "Шесть недель пройдено. Ты остановился и спросил «ради чего?», побыл в утренней тишине, отпустил груз через таубу, не сломался через сабр, вспомнил Аллаха через зикр. Это больше, чем кажется. На этой неделе ты выбираешь одно — то, что зацепило сильнее всего, — и делаешь это каждый день. Маленькое и постоянное лучше большого и временного.",
-      "II": "Система — это не когда легко. Система — это твоё поведение в самый трудный день. На этой неделе ты переводишь то, что выросло за шесть недель, в постоянные привычки — утренний блок, планирование, вечерний отчёт. И впервые видишь честный итог: что стало частью тебя, а что ещё нужно держать осознанно.",
-      "III": "«Я уверовал в Аллаха — и был стойким» — Пророк ﷺ дал в этих словах слово, после которого не нужно спрашивать никого. Истикама — стойкость на прямом пути — выше любых вспышек поклонения. На этой неделе ты подписываешь договор с собой: три ежедневных минимума и протокол отката. И впереди — следующий уровень, IQ Barakah, где работа идёт уже не с расписанием, а с тем, кто ты есть."
-    }
-  ],
-  "Б": [
-    {
-      "I": "Ты уже умеешь делать паузу и спрашивать «ради чего?» — это твой фундамент после ВАКТ. Теперь идём глубже: ният — это то, чем можно наполнить всю жизнь, не добавляя дел в расписание. Достаточно тихого «ради Аллаха» перед обычным делом — и тот же день записан совсем иначе. На этой неделе ты учишься делать это с тремя обычными делами — и обычное наполняется смыслом.",
-      "II": "У нията есть архитектура: куда ты направляешь дело и для кого. Большинство молится, не делая внутреннего намерения перед каждым ракаатом — и тогда форма есть, а суть утекает. На этой неделе ты разводишь намерение в важных точках дня — перед намазом, перед делом, перед сном. Нийя из приёма превращается в навык, а поклонение становится плотным.",
-      "III": "Ихляс — намерение чистоты ради Аллаха — у учёных описан как восхождение по ступеням: делать ради Него, делать и не ждать награды, делать так, что само дело и ты исчезаете перед Ним. У искренности есть тихий вор: даже намёк на «пусть увидят» опустошает дело изнутри. На этой неделе ты идёшь в тайное — одно значимое благо, о котором знает только Аллах. И там самое незаметное начинает весить больше показных."
-    },
-    {
-      "I": "Сколько раз ты начинал новую жизнь — и срывался? И думал: «я не такой человек, я слабый». Но слабость — это не ты. Это пыль на зеркале, а под ней — твоя настоящая природа, которую Аллах вложил с рождения. Ислам зовёт её фитрой. На этой неделе ты возвращаешься к ней — и перемена перестаёт быть борьбой против себя.",
-      "II": "«Я пытаюсь бросить» и «я не делаю этого» — это две разные личности с двумя разными исходами. Привычки следуют не за целью, а за идентичностью: ты не дотягиваешься до целей, ты опускаешься до уровня того, кем себя считаешь. На этой неделе ты пишешь декларацию новой личности — пять утверждений в настоящем времени — и идентичность начинает работать на тебя, а не против.",
-      "III": "У тебя есть качества, которые ты считаешь «собой» — но многие пришли из детства, из того, что ты не выбирал. Фитра под ними — чище, и в ней уже зашито устремление к Аллаху. На этой неделе ты строишь карту: десять формирующих ситуаций → какое качество они оставили → и где это пыль на зеркале, а не ты. И с этим знанием идёшь в тазкию — очищение нафса, к которому Сам Аллах поклялся семью клятвами."
-    },
-    {
-      "I": "Можно иметь лучшие намерения — но если на столе сладкое, а Коран на верхней полке в чехле, среда победит силу воли. Каждый день. Бороться с собой «в лоб» — проигрышная стратегия: воля устаёт, среда работает круглые сутки. На этой неделе ты перестаёшь воевать с собой и перестраиваешь поле — делаешь полезное лёгким, а вредное трудным. И правильный выбор начинает происходить почти сам.",
-      "II": "Среда — это не только вещи, но и люди. Учёные различают три круга окружения: внутренний — кто формирует тебя сегодня, средний — кто влияет, внешний — фон. Если внутренний круг тянет вниз, ты тянешься с ним, даже не замечая. На этой неделе ты делаешь честный аудит — кто рядом, кого слушаешь, что в телефоне — и начинаешь сознательно строить три круга. Среда либо растит, либо медленно стачивает.",
-      "III": "Пророк ﷺ дал образ: дружба с праведным — как парфюмер, рядом с которым пропитываешься ароматом; дружба с дурным — как кузнец, от которого либо обожжёшься, либо пропахнешь дымом. На этой неделе ты делаешь полную перестройку — дом, цифровая среда, окружение — и ищешь одного человека выше себя в религии, рядом с которым станешь лучше. Без такого парфюмера в окружении путь медленнее в разы."
-    },
-    {
-      "I": "Когда ты в последний раз был полностью в одном деле — не «делал работу и поглядывал в телефон», а целиком? Большинство не вспомнит: мы живём везде понемногу и нигде целиком, и называем это многозадачностью. Это утечка — тратишь жизнь, но не проживаешь её. На этой неделе ты возвращаешь то, чему разучился: час в день в одном деле, без экрана. И заново чувствуешь, что значит «быть здесь».",
-      "II": "Есть скрытый закон: каждое переключение оставляет «хвост» внимания в предыдущем деле. К вечеру ты выжат не от объёма, а от сорока переключений. Аллах предупреждает не тех, кто не молится, а тех, кто молится небрежно — форма есть, сути нет. На этой неделе ты делишь день на блоки по намазам — глубокая работа, коммуникации, семья — и внутри блока не переключаешься. День сжимается, а сделано больше.",
-      "III": "Ихсан — высшая ступень религии: поклоняться Аллаху так, как будто видишь Его. Невозможно достичь этого с рассеянным умом — поэтому работа над фокусом это не «продуктивность», а подготовка сердца к встрече. На этой неделе ты делаешь тафаккур: 20 минут осознанного размышления каждый день — и учишься тому, чему не научит ничто: держать одну мысль глубоко, а не скользить по сотне."
-    },
-    {
-      "I": "Что первое ты видишь, открывая глаза? Экран. И за пять минут в твою голову уже хлынули чужие новости, чужая тревога — ты ещё не встал, а уже растрачен. Утро принадлежит не тебе, а ленте. На этой неделе ты делаешь одно: отодвигаешь первую встречу с экраном. И впервые за долгое время день начинается с тебя.",
-      "II": "Лента устроена как игральная кость: ты не знаешь, что выпадет, и потому не можешь остановиться. Это не слабость — это инженерия зависимости. Лекарство в исламе — таваккуль: «привяжи верблюда и уповай». На этой неделе ты пишешь утренний протокол офлайн и держишь первую половину дня свободной от ленты — освободившееся внимание не оставляешь пустым, заполняешь Кораном.",
-      "III": "Когда Ибрахима бросали в огонь, он был спокоен; когда Муса стоял у моря с войском фараона за спиной, он сказал «со мной — мой Господь». Это не «всё будет хорошо», это таваккуль на ином уровне. Цифровая тревога уходит не когда ты удалил приложения, а когда ты передал груз Тому, Кто способен его нести. На этой неделе ты заменяешь тягу взять телефон одной фразой — «Хасбияллаху ва ни'маль-вакиль» — и покой приходит не из экрана, а из упования."
-    },
-    {
-      "I": "Посмотри вокруг — на стол, на комнату, на телефон с тысячей непрочитанных. Это не «мелочь быта», это незаметный налог на твоё внимание, который ты платишь каждый день. Беспорядок снаружи и внутри питают друг друга. На этой неделе ты приводишь в порядок одно пространство — с ниятом, как подготовку к поклонению. И впервые видишь, как меняется состояние, когда вокруг чисто.",
-      "II": "«Очищение — половина веры», — сказал Пророк ﷺ. Половина. И есть закон: один незакрытый источник хаоса разрешает появиться следующему — беспорядок растёт сам, если ему позволить начало. На этой неделе ты ставишь два правила: вечером пространство возвращается в порядок, раз в неделю — ревизия. Утром просыпаешься не в хаос, а в порядок — и день начинается иначе.",
-      "III": "Тахара бывает двух видов: внешняя — тела, одежды, дома, и внутренняя — сердца от высокомерия, зависти, обиды. Внешнее очищение — это тренировка для внутреннего: рука, привыкшая чистить пространство, помогает сердцу чистить себя. На этой неделе ты выделяешь день тахары — гусль с намерением обновления, чистое пространство, цифровой ретрит и честный взгляд внутрь. И спрашиваешь сердце: что в нём нуждается в очищении сейчас."
-    },
-    {
-      "I": "Твоё тело — это не ты и не твоё имущество. Это аманат — доверенное Аллахом, и в Судный день спросят, как ты с ним обошёлся. Большинство вспоминает о теле, только когда оно ломается. На этой неделе ты возвращаешь долг: десять минут ходьбы в день, осознанно, с дуа о благополучии. Маленький первый шаг, который меняет состояние.",
-      "II": "Движение влияет не только на мышцы — оно прямо меняет работу мозга, ясность мысли, устойчивость к стрессу. Сунна это знала всегда: намаз — это движение пять раз в день. На этой неделе ты ставишь важные дела на пик своей энергии — обычно утро после Фаджра — и налаживаешь сон по сунне. Не «лучшее время» — лучшая версия тебя в этом времени.",
-      "III": "Пророк ﷺ сказал: «Есть две милости, которыми обделены многие — здоровье и свободное время». Обделены не значит «не имеют» — значит «имеют, но не используют». Здоровое тело — капитал, который большинство тратит впустую. На этой неделе ты переосмысляешь питание, движение и сон как аманат — и делаешь первую садака джария: рассказываешь одному человеку об инструменте, который тебя изменил."
-    },
-    {
-      "I": "Это последняя неделя Сезона 1. Перед тем как строить дальше, нужно сделать одно — разгрузить рюкзак, который ты носишь годами: старые ошибки, незакрытые истории, тихая вина. Тауба — не самобичевание, а возвращение, шаг назад к Аллаху. На этой неделе ты делаешь его — и впервые за долгое время становится легче.",
-      "II": "Многие не каются, потому что путают вину и стыд. Вина говорит: «я сделал плохо» — и ведёт к исправлению. Стыд говорит: «я плохой» — и ведёт к параличу. Шайтан хочет именно второго. На этой неделе ты делаешь письменную генеральную ревизию: что оставляешь навсегда, какие обиды отпускаешь ради Аллаха, и какое незакрытое дело наконец закроешь.",
-      "III": "Учёные дают три условия принятой таубы: оставить ошибку, искренне сожалеть, твёрдо решить не возвращаться. А если грех связан с правами людей — добавляется четвёртое: вернуть право. На этой неделе ты делаешь тауба насух — глубокое покаяние — и пишешь итоговое письмо Сезона 1: кем ты был четырнадцать недель назад и кем стал."
-    }
-  ],
-  "В": [
-    {
-      "I": "Большая часть твоего дня — это не выбор. Это автопилот. Ты не решаешь взять телефон, едва открыв глаза, — оно происходит само, потому что у каждой привычки есть свой спусковой крючок. Пока ты не видишь эти крючки, ими управляет кто-то другой. На этой неделе ты не меняешь поведение — ты учишься замечать, что его запускает.",
-      "II": "У любой привычки простое устройство: сигнал → действие → вознаграждение, замкнутые в кольцо. Бороться с привычкой «силой воли» бесполезно — ты вступаешь в бой, когда кольцо уже крутится. Перехватывать нужно на уровне сигнала. На этой неделе ты составляешь карту трёх своих худших привычек — что именно их запускает — и для каждого сигнала ставишь исламское противоядие.",
-      "III": "Аят недели — «не следуйте по стопам шайтана». Не прыжкам, а стопам: грех почти никогда не приходит сразу, он строится постепенно. И каждый повтор оставляет след в сердце — Пророк ﷺ говорил о чёрной точке, которая растёт с каждым возвратом. На этой неделе ты ведёшь полную карту сигналов и ставишь исламские противоядия. Это и есть великий джихад в действии."
-    },
-    {
-      "I": "Сколько раз ты начинал хорошее и бросал? «Буду читать Коран каждый день» — продержался неделю. Дело не в силе воли — а в том, что новая привычка пыталась выжить в пустоте, без опоры. Лучший якорь — намаз: «после Фаджра, не вставая, читаю одну страницу». На этой неделе ты привязываешь одну маленькую новую привычку к якорю — и впервые она держится.",
-      "II": "Это центральный закон всей программы: самое любимое Аллаху — постоянное, даже если оно малое. Не рывок, а ровный, негаснущий свет. Аллах уже расставил в твоём дне пять якорей — намазов. На этой неделе ты пристёгиваешь три новые привычки к этим якорям по формуле «после [намаз] я делаю [привычка]» — и ведёшь трекер, разрывать который жалко.",
-      "III": "Постоянство малого — это истикама в действии, и учёные ставили её выше яркой вспышки поклонения. Один процент кажется ничем, но не прекращающийся годами — перестраивает человека до неузнаваемости. На этой неделе ты собираешь свой личный вирд: реалистичный, конкретный, привязанный к пяти намазам — и держишь его семь дней без разрыва."
-    },
-    {
-      "I": "Ты борешься не с привычкой — ты борешься с корнем, из которого она растёт. Раздражительность, тяга, страх осуждения — у каждой реакции есть источник, и часто он не в сегодняшнем дне, а глубже. Если рубить листья — куст отрастает снова. На этой неделе ты делаешь честное наблюдение: три случая, когда тебя задело сильнее повода — и спрашиваешь, откуда эта реакция.",
-      "II": "То, что сильнее всего раздражает тебя в других, часто указывает на непроработанное в тебе. И «характер» — чаще всего заученный сценарий, который когда-то тебя защищал, а теперь включается сам. На этой неделе ты делаешь аудит пяти триггеров: что чувствую, где впервые, какова взрослая реакция.",
-      "III": "Аллах клянётся солнцем, луной, днём, ночью, небом, землёй и душой — семь клятв подряд — и выносит итог: «преуспел тот, кто очистил душу». Тазкия — работа не с поведением, а с тем, что под ним, и сделать её одной волей нельзя. Только с Аллахом. На этой неделе ты выбираешь один главный корень, описываешь его письменно и просишь Аллаха об очищении в каждом намазе."
-    },
-    {
-      "I": "Можно совершать намаз пять раз в день — и быть тяжёлым, обидчивым, резким. Это горькая правда: поклонение без ахляка — форма без сути, а на Весах нет ничего тяжелее благого нрава. И ещё одно: «я такой, вспыльчивый» — неправда. Нрав куётся. На этой неделе ты ловишь одну ситуацию в день, где сорвался бы — и не срываешься.",
-      "II": "Между тем, что тебя задело, и тем, как ты ответил, есть пространство — узкое, в доли секунды, но оно есть. И в этом пространстве твоя свобода. Сунна дала точный протокол: «Аузу биллях», сменить позу, молчание, омовение, только потом ответ. На этой неделе ты держишь планку — семь дней без крика дома.",
-      "III": "Почему благой нрав так тяжёл на Весах? Потому что это сумма десятков побед над нафсом, совершаемых незаметно, каждый день, без зрителей. А тысяча сдержанных резкостей ради Аллаха — этого не видит никто, кроме Него. На этой неделе ты делаешь то, что требует настоящей силы: спрашиваешь у близких честно — «каким вы видите мой нрав?» — и слушаешь без защиты."
-    },
-    {
-      "I": "Если у тебя есть люди, которые от тебя зависят — у тебя есть ответственность перед Аллахом за них. Многие воспринимают руководство как власть. Ислам разворачивает это: руководство — это аманат и отчёт. На этой неделе ты делаешь одно простое сильное действие: искренне, лично, конкретно благодаришь одного человека из своей команды.",
-      "II": "Хорошая команда работает не из страха, а из уважения и защищённости. Это устройство, которое Ислам заложил в само понятие справедливого руководителя: своевременная оплата, ясность задач, право голоса, защита достоинства. На этой неделе ты спрашиваешь людей прямо: «каков я как руководитель, что улучшить?» — и слушаешь без защиты.",
-      "III": "Справедливый руководитель — в числе тех, кого Аллах укроет в Своей тени в день, когда не будет иной тени. И обратное страшно: дуа притеснённого работника идёт напрямую к Аллаху — без преграды. Несправедливость к зависимому человеку — пробоина, через которую утекает весь баракат дела. На этой неделе ты пишешь свой устав справедливого руководителя."
-    },
-    {
-      "I": "Откуда берётся большая часть конфликтов — в деньгах, в делах, в семье? Не из злого умысла, а из тумана: «мы же договаривались» — «я понял по-другому». И вот удивительный факт: самый длинный аят во всём Коране — про долг и договор. На этой неделе ты делаешь одно конкретное дело: выполняешь одно обещание, которое давно откладывал.",
-      "II": "Большая часть конфликтов — это расхождение ожиданий, которое никто не проговорил вслух. Ясность — форма богобоязненности. Записанная договорённость лишает шайтана любимой лазейки и бережёт отношения. На этой неделе ты переводишь любую важную устную договорённость в письменную — и в делах, и в быту.",
-      "III": "То, что аят о долге — самый длинный в Книге Аллаха, не случайно. Это показывает, насколько в Исламе серьёзны права людей. И обратное: невыполненное обещание — это малая форма того, что Пророк ﷺ назвал признаком лицемера. На этой неделе ты делаешь полный аудит обязательств: закрыть, зафиксировать или честно пересмотреть."
-    },
-    {
-      "I": "Вот мысль, которая переворачивает отношение к деньгам: то, что у тебя есть, — не полностью твоё. Ты — управляющий, а Аллах — истинный Владелец, и в твоём имуществе есть прописанная Им доля других. И хадис переворачивает обычную арифметику: садака не уменьшает имущество. На этой неделе ты даёшь садака — и замечаешь, что внутри становится не пусто, а светло.",
-      "II": "Слово «закят» от корня, означающего и очищение, и рост. Закят одновременно очищает оставшееся имущество и взращивает его с баракатом. Имущество без доли бедных — это имущество с пробоиной. На этой неделе ты делаешь отдачу не случайным порывом, а системой: точный расчёт закята и постоянная регулярная садака — как первая статья, а не как остаток.",
-      "III": "Аллах в Коране описывает садака как заём, данный Самому Аллаху, и обещает вернуть умноженным. Пророк ﷺ открыл и другое: садака гасит грех, как вода гасит огонь, а в Судный день каждый человек будет в тени своей садаки. На этой неделе ты выстраиваешь свою систему отдачи на годы вперёд — закят, регулярная садака, садака внутри самого дела."
-    },
-    {
-      "I": "Ты держишь на плечах всё. Каждое дело, каждое решение, каждую мелочь — и называешь это ответственностью. Но загляни глубже: часто за этим стоит страх — «никто не сделает так, как я». Это «синдром Атланта», и у такого человека есть потолок — он сам. На этой неделе в одной ситуации, где обычно тянешь сам, ты просишь о помощи.",
-      "II": "«Синдром Атланта» — это, если дойти до корня, недостаток доверия: людям и, глубже, Аллаху. Когда ты не можешь отпустить, потому что «без меня развалится», — что это говорит о твоём таваккуле? На этой неделе ты делегируешь полностью одну задачу с правом решения и ошибки.",
-      "III": "В основе делегирования — таваккуль. «Хасбияллаху ва ни'маль-вакиль» — слова Ибрахима в огне. А шура — совет — это сунна: Аллах велел Самому Пророку ﷺ совещаться с людьми. На этой неделе ты делаешь честную проверку: пробуешь выйти из операционки на 2–3 дня и видишь, построил ли ты систему или всё ещё держишь небо в одиночку."
-    }
-  ],
-  "Г": [
-    {
-      "I": "Отношения с родителями — это ключи от Рая или закрытая дверь. И у почти каждого взрослого внутри есть непроработанный груз: что-то сжимается при звонке мамы, есть темы, которые обходишь. Это не «непочтительность» — это раны, которые не зажили. На этой неделе ты делаешь первый шаг — вынимаешь груз из тумана на свет. И с этого начинается возвращение.",
-      "II": "Аллах поставил добро к родителям сразу после таухида. Но как делать искреннее добро, когда внутри незажившая боль? На этой неделе ты делаешь два шага: инвентаризацию (факты отдельно, чувства отдельно) и переход в позицию взрослого — они растили тебя из своих ограниченных ран. Это не оправдание дурного — это выход из позиции жертвы.",
-      "III": "Сердцевина инструмента — для каждой тяжёлой ситуации найти, чему она тебя научила, что выковала. Это не «обесценивание боли» — это извлечь из раны дар, который Аллах в неё вложил. И тут же зеркало вперёд: корни твоих детей формируются сейчас, тобой. На этой неделе ты завершаешь все три шага письменно и делаешь дуа Ибрахима за родителей в каждом намазе."
-    },
-    {
-      "I": "Дом должен быть местом покоя — сакины. Не вторым фронтом, открывающимся после рабочего дня. Но покой не приходит сам — сакину строят. И мерило: Пророк ﷺ сказал «лучший из вас — тот, кто лучше к своей семье». Не на работе — дома. На этой неделе ты делаешь супруге что-то приятное без повода.",
-      "II": "Прочность дома держится не на редких больших жестах, а на постоянных маленьких знаках внимания. Это тот же закон постоянства малого из Сезона 2, перенесённый в брак. На этой неделе ты проводишь один вечер целиком без телефона — посвящённый супруге — и вводишь маленький ежедневный ритуал внимания.",
-      "III": "«Кто женился — тот завершил половину религии», — сказал Пророк ﷺ. Дом — это не «отдых от религии», это арена религии. Обычная семейная забота с ниятом становится поклонением. На этой неделе ты пишешь супруге письмо — за что именно ты благодарен, конкретно. Это слова, которые в быту почти не произносятся вслух."
-    },
-    {
-      "I": "Вот правда, которую важно принять без иллюзий: дети не делают того, что ты им говоришь. Дети делают то, что ты делаешь. Можно сто раз сказать «не сиди в телефоне» — держа телефон в руке. На этой неделе ты проводишь с ребёнком 20 минут полного присутствия — без телефона, в его игре, в его темпе.",
-      "II": "Есть закон: ребёнок повторяет то, что наблюдает. Главная стратегия тарбии проста и трудна: будь тем, что хочешь видеть в детях. На этой неделе ты делаешь зеркало — записываешь три качества, которые ребёнок усваивает от тебя прямо сейчас. Не те, что декларируешь, — те, что демонстрируешь.",
-      "III": "Праведный ребёнок — один из трёх вечных источников награды после смерти. Каждый раз, когда твой выросший праведный ребёнок совершит намаз, награда придёт и тебе, в могилу. Тарбия — посадка дерева, плоды которого ты соберёшь и после ухода. На этой неделе ты составляешь план тарбии для каждого ребёнка по карте Лукмана."
-    },
-    {
-      "I": "Ты — не одинокая точка. Ты — звено в цепи: за тобой род, перед тобой потомство. Хадис прям: кто желает расширения удела и продления срока — пусть держит связи с роднёй. У большинства они рвутся не от ссоры, а от небрежности. На этой неделе ты восстанавливаешь один контакт — без особого повода.",
-      "II": "«Рахим» — родственно имени Аллаха ар-Рахман. Пророк ﷺ передал, что Аллах сказал родственной связи: «кто поддерживает тебя — того поддержу Я». Поддерживая родню, ты держишься за связь, привязанную к Самому Милостивому. На этой неделе ты рисуешь карту своего рода и делаешь по одному шагу к каждой проблемной связи.",
-      "III": "Силат ар-рахим — это садака джария в форме отношений. Связь, которую ты держишь сегодня, переживёт тебя: твои дети увидят, как ты чтил родню, — и понесут это дальше. Так строится не семья на одно поколение, а род. На этой неделе ты делаешь дуа и садака за ушедших и укореняешь одну семейную традицию."
-    },
-    {
-      "I": "Что такое сила? Пророк ﷺ переопределил это слово: силён не тот, кто валит в борьбе, а тот, кто владеет собой в момент гнева. Это и есть зрелость — король без короны: достоинство, которое не зависит от внешней власти. На этой неделе ты держишь один день без грубых слов — полностью.",
-      "II": "В момент гнева эмоция на считаные секунды перехватывает управление у разума — потом сам удивляешься сказанному. Но у этой волны есть свойство: она спадает. И сунна дала точный протокол: «Аузу биллях», смена позы, молчание, омовение. На этой неделе ты применяешь полный протокол и держишь планку: семь дней без крика дома.",
-      "III": "Корень устойчивого покоя — рида, довольство предопределением Аллаха. Многие вспышки гнева — это спор с реальностью: «не должно было так быть». Зрелый человек принимает предопределённое — и потому в нём меньше топлива, из которого вспыхивает гнев. На этой неделе ты ловишь гнев-спор с реальностью и говоришь: «Кадаруллахи ва ма ша'а фа'аль»."
-    },
-    {
-      "I": "Представь два водоёма. Река отдаёт воду — и потому остаётся живой и чистой. Болото только принимает — и потому застаивается. Человек устроен так же: жизнь, замкнутая только на себя, медленно превращается в болото. На этой неделе ты совершаешь одно тайное доброе дело и не рассказываешь о нём никому, кроме Аллаха.",
-      "II": "Радость от служения — не тускнеет так, как радость от приобретённого. Ислам объяснял это всегда: рука дающего выше руки берущей. Баракат входит в жизнь через дверь отдачи, а не накопления. На этой неделе ты переходишь от случайной помощи к системе: выбираешь одного человека и помогаешь ему системно решить реальную трудность.",
-      "III": "Творения — это «семья Аллаха», и Пророк ﷺ сказал: «самый любимый Аллаху из них — тот, кто приносит больше пользы Его семье». Система служения, которая работает и без тебя, — это уже садака джария. На этой неделе ты делаешь шаг от разовой помощи к постоянному делу и делаешь первый шаг."
-    },
-    {
-      "I": "Однажды твоя жизнь закончится — и «счёт дел» закроется. Записывать новые дела станет нельзя. Кроме трёх вещей: непрерывная садака, знание, которым люди пользуются, и праведный ребёнок. Это открытый счёт, который не закрывается после смерти. На этой неделе ты пишешь миссию своей жизни одним предложением: для чего ты здесь.",
-      "II": "Человек без ответа на вопрос «зачем» ломается даже при полном внешнем достатке. Аллах дал общую миссию: «Я создал джиннов и людей только для того, чтобы они поклонялись Мне». А личная миссия — это твой уникальный способ её исполнить. На этой неделе ты определяешь своё «семечко» садака джария и делаешь реальный первый шаг.",
-      "III": "Три источника вечного счёта — это итог всего, чему ты учился. Праведный ребёнок — это весь Сезон 3 о семье. Знание — это служение и передача. Непрерывная садака — это твоя система отдачи. Ты всю программу открывал свой вечный счёт. На этой неделе ты формулируешь окончательную миссию и составляешь годовой план по календарю хиджры."
-    },
-    {
-      "I": "Тридцать недель. Шесть в ВАКТ, двадцать четыре в IQ Barakah. Ты прошёл путь. И теперь шайтан ждёт момента — шепчет: «программа пройдена, отдохни». Не верь этому шёпоту. Истикама — не финиш, а начало образа жизни. На этой неделе ты выбираешь одно — одну практику из всех тридцати недель — и решаешь: это я буду делать каждый день до конца жизни.",
-      "II": "За тридцать недель ты менял не действия — ты менял идентичность. И в этом разница между тем, что осыпется, и тем, что останется. «Я пытаюсь рано вставать» держится, пока есть мотивация. «Я тот, кто встаёт на Фаджр» — держится сам. На этой неделе ты составляешь и подписываешь договор истикамы: три ежедневных минимума и протокол отката.",
-      "III": "Круг замыкается. ВАКТ открывался сурой «Аль-Аср» — клятвой временем и приговором: человек в убытке. Заканчивается всё ею же — но теперь ты знаешь исключение наизусть: кроме тех, кто уверовал, делал праведное, заповедал истину и терпение. Тридцать недель ты строил себя в это исключение. Семнадцать раз в день, в каждом ракаате: «Веди нас прямым путём»."
-    }
-  ]
-};
 
 
 // --- utils/crm_adapter.js ---
@@ -7054,7 +7081,6 @@ const TEXT = {
     tracker: 'Трекер',
     lessons: 'Уроки',
     wheel: 'Баланс',
-    ship: 'Корабль',
     loading: 'Загрузка...',
     openPath: 'Открыть карту пути →',
     totalProgress: 'Завершённые шаги',
@@ -7080,7 +7106,7 @@ const TEXT = {
     levelDiagnosticSub: 'Пройти заново или сменить уровень',
     today: 'Сегодня',
     markDone: 'Отмечайте выполненное',
-    thisWeek: 'Этот шаг',
+    thisWeek: 'Эта неделя',
     dayProgress: 'Прогресс дня',
     doneOf: '{done} из {total} выполнено',
     namazTitle: '🕌 Намаз (5 раз в день)',
@@ -7099,20 +7125,6 @@ const TEXT = {
     configureValues: 'Настройте значения',
     saveScore: '💾 Сохранить оценку',
     diagnostic: 'Диагностика',
-    shipTitle: 'Корабль Бараката',
-    shipSub: '15 отсеков · Найди пробоины · Получи разбор',
-    businessDiagnostic: 'Бизнес-диагностика',
-    businessDiagnosticSub: 'Стратегия · Финансы · Команда · Продажи и ещё 11',
-    personalLife: 'Личная жизнь',
-    personalLifeSub: 'Иман · Здоровье · Семья · Время и ещё 11',
-    shipHealth: 'Здоровье корабля',
-    takeDiagnostic: 'Пройти диагностику',
-    retake: 'Пройти снова',
-    howItWorks: 'Как это работает',
-    shipStep1: 'Оцени каждый из 15 отсеков от 0 до 100',
-    shipStep2: 'Увидишь где пробоины — критические и требующие внимания',
-    shipStep3: 'Получите рекомендации по сферам, которые требуют внимания',
-    shipStep4: 'Результаты сохранятся — можно отслеживать прогресс раз в месяц',
     programNotStarted: 'Программа не начата',
     openBotStart: 'Открой в боте /start',
     active: 'Активна',
@@ -7120,7 +7132,7 @@ const TEXT = {
     completedLesson: '✅ Завершена',
     current: '📖 Текущая',
     howToOpen: 'Как открыть',
-    unlockHint: 'Сдайте самоотчёт (мухасабу) за текущий шаг — куратор откроет следующий',
+    unlockHint: 'В «Трекере» раскройте «Задания шага». Выполните все задания текущего шага, отметьте их за сегодня и нажмите «Пройти тест шага». Для зачёта нужны два верных ответа из трёх.',
     weeklyAzkar: 'Азкар шага',
     quran: 'Коран',
     goodDeed: 'Доброе дело',
@@ -7139,7 +7151,6 @@ const TEXT = {
     tracker: 'Tracker',
     lessons: 'Lessons',
     wheel: 'Balance',
-    ship: 'Ship',
     loading: 'Loading...',
     openPath: 'Open path map →',
     totalProgress: 'Completed steps',
@@ -7184,20 +7195,6 @@ const TEXT = {
     configureValues: 'Adjust values',
     saveScore: '💾 Save score',
     diagnostic: 'Diagnostic',
-    shipTitle: 'Barakah Ship',
-    shipSub: '15 compartments · Find leaks · Get insight',
-    businessDiagnostic: 'Business diagnostic',
-    businessDiagnosticSub: 'Strategy · Finance · Team · Sales and 11 more',
-    personalLife: 'Personal life',
-    personalLifeSub: 'Iman · Health · Family · Time and 11 more',
-    shipHealth: 'Ship health',
-    takeDiagnostic: 'Take diagnostic',
-    retake: 'Retake',
-    howItWorks: 'How it works',
-    shipStep1: 'Rate each of 15 compartments from 0 to 100',
-    shipStep2: 'See the leaks — critical areas that need attention',
-    shipStep3: 'Get recommendations for areas that need attention',
-    shipStep4: 'Results are saved so you can track progress monthly',
     programNotStarted: 'Program not started',
     openBotStart: 'Open /start in the bot',
     active: 'Active',
@@ -7224,7 +7221,6 @@ const TEXT = {
     tracker: 'المتابعة',
     lessons: 'الدروس',
     wheel: 'التوازن',
-    ship: 'السفينة',
     loading: 'جار التحميل...',
     openPath: 'افتح خريطة المسار →',
     totalProgress: 'التقدم العام',
@@ -7269,20 +7265,6 @@ const TEXT = {
     configureValues: 'اضبط القيم',
     saveScore: '💾 حفظ التقييم',
     diagnostic: 'التشخيص',
-    shipTitle: 'سفينة البركة',
-    shipSub: '15 قسماً · ابحث عن الثقوب · احصل على تحليل',
-    businessDiagnostic: 'تشخيص الأعمال',
-    businessDiagnosticSub: 'استراتيجية · مال · فريق · مبيعات و11 أكثر',
-    personalLife: 'الحياة الشخصية',
-    personalLifeSub: 'إيمان · صحة · أسرة · وقت و11 أكثر',
-    shipHealth: 'صحة السفينة',
-    takeDiagnostic: 'ابدأ التشخيص',
-    retake: 'أعد التشخيص',
-    howItWorks: 'كيف يعمل',
-    shipStep1: 'قيّم كل قسم من 15 قسماً من 0 إلى 100',
-    shipStep2: 'سترى أين الثقوب — المناطق الحرجة التي تحتاج انتباهاً',
-    shipStep3: 'احصل على توصيات للمجالات التي تحتاج إلى اهتمام',
-    shipStep4: 'تُحفظ النتائج لتتبع التقدم شهرياً',
     programNotStarted: 'لم يبدأ البرنامج',
     openBotStart: 'افتح /start في البوت',
     active: 'نشط',
@@ -7309,7 +7291,6 @@ const TEXT = {
     tracker: 'Tracker',
     lessons: 'Lektionen',
     wheel: 'Balance',
-    ship: 'Schiff',
     loading: 'Lädt...',
     openPath: 'Pfadkarte öffnen →',
     totalProgress: 'Gesamtfortschritt',
@@ -7354,20 +7335,6 @@ const TEXT = {
     configureValues: 'Werte einstellen',
     saveScore: '💾 Bewertung speichern',
     diagnostic: 'Diagnose',
-    shipTitle: 'Barakah-Schiff',
-    shipSub: '15 Abteile · Lecks finden · Analyse erhalten',
-    businessDiagnostic: 'Business-Diagnose',
-    businessDiagnosticSub: 'Strategie · Finanzen · Team · Vertrieb und 11 mehr',
-    personalLife: 'Privatleben',
-    personalLifeSub: 'Iman · Gesundheit · Familie · Zeit und 11 mehr',
-    shipHealth: 'Schiffsgesundheit',
-    takeDiagnostic: 'Diagnose starten',
-    retake: 'Erneut starten',
-    howItWorks: 'So funktioniert es',
-    shipStep1: 'Bewerte jedes der 15 Abteile von 0 bis 100',
-    shipStep2: 'Du siehst die Lecks — kritische Bereiche mit Aufmerksamkeit',
-    shipStep3: 'Erhalten Sie Empfehlungen für Bereiche mit Verbesserungsbedarf',
-    shipStep4: 'Ergebnisse werden gespeichert, Fortschritt monatlich sichtbar',
     programNotStarted: 'Programm nicht gestartet',
     openBotStart: 'Öffne /start im Bot',
     active: 'Aktiv',
@@ -7397,7 +7364,6 @@ const EXTRA_TEXT = {
     tracker: 'Takip',
     lessons: 'Dersler',
     wheel: 'Denge',
-    ship: 'Gemi',
     totalProgress: 'Toplam ilerleme',
     completed: 'tamamlandı',
     dayTracker: 'Günlük takip',
@@ -7418,7 +7384,6 @@ const EXTRA_TEXT = {
     tracker: 'Tracker',
     lessons: 'Pelajaran',
     wheel: 'Keseimbangan',
-    ship: 'Kapal',
     totalProgress: 'Progres total',
     completed: 'selesai',
     dayTracker: 'Tracker harian',
@@ -7439,7 +7404,6 @@ const EXTRA_TEXT = {
     tracker: 'ٹریکر',
     lessons: 'اسباق',
     wheel: 'توازن',
-    ship: 'کشتی',
     totalProgress: 'کل پیش رفت',
     completed: 'مکمل',
     dayTracker: 'روزانہ ٹریکر',
@@ -7460,7 +7424,6 @@ const EXTRA_TEXT = {
     tracker: 'ট্র্যাকার',
     lessons: 'পাঠ',
     wheel: 'ভারসাম্য',
-    ship: 'জাহাজ',
     totalProgress: 'মোট অগ্রগতি',
     completed: 'সম্পন্ন',
     dayTracker: 'দিনের ট্র্যাকার',
@@ -7481,7 +7444,6 @@ const EXTRA_TEXT = {
     tracker: 'Suivi',
     lessons: 'Leçons',
     wheel: 'Équilibre',
-    ship: 'Navire',
     totalProgress: 'Progression totale',
     completed: 'terminé',
     dayTracker: 'Suivi du jour',
@@ -7502,7 +7464,6 @@ const EXTRA_TEXT = {
     tracker: 'Penjejak',
     lessons: 'Pelajaran',
     wheel: 'Imbangan',
-    ship: 'Kapal',
     totalProgress: 'Kemajuan keseluruhan',
     completed: 'selesai',
     dayTracker: 'Penjejak harian',
@@ -8096,7 +8057,10 @@ async function trackerRequest(path, data, signal) {
   return response.json()
 }
 const TRACKER_TASK_NAMES = {"А:1:I:0": "🕐 Практика дня: Один раз в день делай трёхсекундную паузу перед делом и спроси себя: «Ради чего я это делаю?» Просто замечай ответ — без оценок.", "А:1:I:1": "📿 Маленький зикр: Перед едой произнеси «Бисмиллях» — осознанно, не на автомате. Вспомни в этот миг, что эта еда — дар.", "А:1:I:2": "📖 Коран: Послушай Суру Аль-Фатиха (Сура 1) один раз — спокойно, вдумчиво.", "А:1:I:3": "🌙 Вечером: Перед сном задай себе один вопрос: «Что хорошего я сегодня сделал?»", "А:1:II:0": "🕐 Инструмент «3 секунды»: Делай паузу с ниятом перед каждым переключением дел. Цель — хотя бы 10 раз за день.", "А:1:II:1": "🌅 Утренний ният: Утром, до того как взять телефон, скажи: «О Аллах, я посвящаю этот день Тебе. Помоги мне прожить его хорошо и искренне».", "А:1:II:2": "📖 Коран: Читай каждое утро Суру Аль-Фатиха (1) — спокойно, понимая смысл.", "А:1:II:3": "📝 Дневник нията: Каждое утро записывай 3 главных дела дня и рядом — короткий ният к каждому: ради чего ты это делаешь.", "А:1:III:0": "🤫 Тайное дело: Соверши одно значимое доброе дело так, чтобы об этом не узнал никто, кроме Аллаха.", "А:1:III:1": "✨ Ният аль-ихляс: Старайся весь день держать намерение искренности — перед делами тихо обновляй: «Только ради Аллаха».", "А:1:III:2": "📖 Углублённо: Прочитай толкование хадиса о намерениях в книге Ибн Раджаба аль-Ханбали «Джами' аль-'улюм ва-ль-хикам».", "А:1:III:3": "🤝 Передай дальше: Объясни смысл нията одному близкому человеку — простыми словами, на примерах из жизни.", "А:2:I:0": "⏰ Тихое утро: Встань на 10 минут раньше обычного. Не включай телефон. Просто посиди в тишине — почувствуй утро без спешки.", "А:2:I:1": "🌤 Первое слово дня: Пусть первым словом после пробуждения будет «Альхамдулиллях» (Хвала Аллаху). Семь дней подряд.", "А:2:I:2": "🤲 Дуа пробуждения: Произнеси хотя бы раз: «Альхамдулилляхи-ллязи ахьяна ба'да ма аматана ва иляйхи-н-нушур».", "А:2:I:3": "📖 Коран: Послушай или прочитай Суру Аль-Фатиха (1) сразу после пробуждения — один раз, спокойно.", "А:2:II:0": "📵 Утро без телефона: Первые 20 минут после пробуждения — без телефона. Только тишина, вода, спокойствие. Семь дней подряд.", "А:2:II:1": "⚓ Утренний якорь: Выбери одно утреннее действие и делай его каждое утро.", "А:2:II:2": "📖 Коран: Прочитай и осмысли Суру Аль-Исра, аят 78 (17:78) — о рассвете.", "А:2:II:3": "📝 Дневник утра: Каждый вечер коротко отмечай: совершил ли утренний якорь? Что изменилось в настроении дня?", "А:2:III:0": "🌙 Тахаджуд: Попробуй один раз за неделю встать за час до Фаджра, совершить два неспешных ракаата и сделать дуа своими словами.", "А:2:III:1": "📖 Углублённо: Изучи толкование Суры Аль-Исра, аят 78 (17:78) — о значении рассветного времени.", "А:2:III:2": "🤝 Передай дальше: Расскажи одному человеку простыми словами, почему утро задаёт тон всему дню.", "А:2:III:3": "📓 Дневник Фаджра: Веди неделю наблюдений: как утро влияет на настроение, продуктивность и состояние сердца.", "А:3:I:0": "🌙 Вечерний разговор: Перед сном хотя бы раз за неделю скажи своими словами: «О Аллах, прости меня. Я хочу быть ближе. Помоги мне».", "А:3:I:1": "📿 Маленький зикр: Произноси «Астагфируллах» 10 раз перед сном — спокойно, не торопясь.", "А:3:I:2": "📖 Коран: Прочитай перевод Суры Аз-Зумар, аят 53 (39:53) — «не отчаивайтесь в милости Аллаха». Перечитай несколько раз.", "А:3:I:3": "✍️ Символический шаг: Напиши на бумаге одну вещь, которую хочешь оставить в прошлом, — и порви этот лист.", "А:3:II:0": "📿 Утренний истигфар: Каждое утро 7 дней — «Астагфируллах» минимум 33 раза, осознанно, как тихий разговор.", "А:3:II:1": "📖 Коран: Прочитай и осмысли Суру Нух, аяты 10–12 (71:10–12) — о связи прощения и баракта в жизни.", "А:3:II:2": "✅ Незакрытое дело: Есть дело, которое ты откладывал из-за стыда или вины? Сделай его на этой неделе.", "А:3:II:3": "📬 Письмо себе: Напиши короткое письмо себе прошлому — себе год или пять лет назад. Что бы ты ему сказал?", "А:3:III:0": "🌙 Вечерняя мухасаба: Каждый вечер 10 минут письменного самоотчёта: где было присутствие, где небрежность, что изменю завтра.", "А:3:III:1": "📖 Углублённо: Изучи три условия принятой таубы и понятие тауба насух (66:8) по книгам учёных.", "А:3:III:2": "🗺 План возвращения: Выбери одну привычку, которую хочешь оставить. Распиши: какой триггер её запускает, чем заменишь, кто поддержит.", "А:3:III:3": "🤝 Передай дальше: Помоги одному человеку почувствовать, что Аллах прощает. Передай аят 39:53 так, чтобы человек ощутил надежду, а не страх.", "А:4:I:0": "🛑 Пауза перед реакцией: Когда почувствуешь раздражение или желание сорваться — остановись. Скажи «АстагфируЛлах» три раза. Сделай вдох-выдох. Только потом отвечай.", "А:4:I:1": "📖 Коран: Прочитай перевод Суры Аль-Инширах (94:1-8) — это сура про облегчение после трудности.", "А:4:I:2": "💬 Фраза недели: Запомни и повторяй себе при трудностях: «Это тоже пройдёт. Следующий шаг».", "А:4:I:3": "🌙 Вечерняя проверка: Перед сном вспомни: был ли сегодня момент, когда ты мог сорваться — но удержался?", "А:4:II:0": "📓 Дневник сабра: Каждый вечер записывай: где я держался? (где проявил терпение?) Где не держался? (где сорвался?)", "А:4:II:1": "⏱ Трудная задача — малыми шагами: Выбери одну задачу, которую откладываешь. Делай её по 15 минут каждый день, 7 дней подряд.", "А:4:II:2": "📖 Коран: Прочитай и осмысли Сура Аль-Бакара, аят 153 (2:153) и Сура Аз-Зумар, аят 10 (39:10).", "А:4:II:3": "🤲 Дуа при трудностях: Выучи и произноси: «Инна лиллахи ва инна иляйхи раджи'ун» — Сура 2, аят 156.", "А:4:III:0": "📚 Углублённое изучение: Изучи три вида сабра по книге Ибн аль-Каййима «'Удда ас-сабирин».", "А:4:III:1": "📖 Коран: Изучи историю Пророка Айюба (мир ему): Сура 21, аяты 83-84 и Сура 38, аяты 41-44.", "А:4:III:2": "✍️ Манифест устойчивости: Напиши свой личный «Манифест устойчивости» — как буду вести себя в трудности, к каким аятам обращусь, кто моя поддержка.", "А:4:III:3": "🤝 Передача силы: Найди человека, которому сейчас тяжело. Будь рядом. Выслушай. Поддержи.", "А:5:I:0": "📿 Зикр-якорь: Выбери один зикр и привяжи к частому действию: «АльхамдулиЛлях» каждый раз, когда пьёшь воду.", "А:5:I:1": "📖 Коран: Прочитай Суру Ар-Ра'д, аят 28 (13:28) — «Поистине, поминанием Аллаха успокаиваются сердца».", "А:5:I:2": "📱 Напоминания: Поставь 3 напоминания на телефоне в течение дня. В каждом просто слово: «Аллах».", "А:5:I:3": "🎧 Прослушивание: Послушай азкары утра или вечера из книги «Хисн аль-Муслим» (Крепость мусульманина).", "А:5:II:0": "📿 Утренние и вечерние азкары: Читай полностью утренние и вечерние азкары из «Хисн аль-Муслим» каждый день, 7 дней подряд.", "А:5:II:1": "🔢 Истигфар × 100: «АстагфируЛлах» × 100 раз в день. Можешь разбить на части (утром 50, вечером 50).", "А:5:II:2": "📖 Коран: Читай и осмысливай Суру Аль-Каф, аят 16 (50:16) — о близости Аллаха к человеку.", "А:5:II:3": "📚 Изучение: Выучи азкары для 3 ситуаций из «Хисн аль-Муслим»: перед едой, при выходе из дома, перед сном.", "А:5:III:0": "📖 Полное изучение: Изучи книгу «Хисн аль-Муслим» полностью — пойми смысл каждого азкара.", "А:5:III:1": "📖 Углублённое изучение: Изучи хадис Джибриля об ихсане — Сахих аль-Бухари №50, Сахих Муслим №8.", "А:5:III:2": "🗓 Составь личный вирд: Создай свой ежедневный вирд: утро / день / вечер — конкретные слова, количество, привязка к намазам.", "А:5:III:3": "🤝 Передача знания: Передай один важный азкар близкому человеку. Объясни смысл, не просто слова.", "А:6:I:0": "📝 Три изменения: Запиши 3 изменения, которые ты заметил в себе за 6 недель. Даже самые маленькие считаются.", "А:6:I:1": "🎯 Выбери одно: Из пяти практик (ният, Фаджр, тауба, сабр, зикр) выбери одну, которую продолжишь делать каждый день.", "А:6:I:2": "📖 Коран: Прочитай Суру Аль-Инширах (94:1-8) полностью — как благодарность Аллаху за пройденный путь.", "А:6:I:3": "✍️ Одно намерение: Напиши одно намерение (ният) на следующий месяц. Одна фраза.", "А:6:II:0": "🕌 Расписание дня: Составь своё расписание дня на основе 5 намазов — блоки между ними: что делаю? Намазы — это столбы, между которыми ты планируешь жизнь.", "А:6:II:1": "📖 Коран: Прочитай Суру Ар-Ра'д, аят 11 (13:11) — «Аллах не изменит положение людей, пока они сами не изменят то, что в их душах».", "А:6:II:2": "📋 Три привычки: Выбери 3 привычки из курса. Запиши, как ты будешь их поддерживать дальше. Конкретно: когда, где, сколько.", "А:6:II:3": "📬 Письмо себе будущему: Напиши письмо себе, которое откроешь через 6 месяцев. Каким хочешь быть? Поставь напоминание.", "А:6:III:0": "📖 Углублённое изучение: Изучи Суру Фуссилат, аят 30 (41:30) — о том, что ангелы нисходят к стойким.", "А:6:III:1": "📖 Хадис об истикама: Прочитай хадис Суфьяна ас-Сакафи (Сахих Муслим №38) и тафсир к нему. Что значит «быть стойким»?", "А:6:III:2": "📊 Мини-отчёт: Напиши для себя: что изменилось за 6 недель? что было самым трудным? что было самым ценным? что возьму с собой?", "А:6:III:3": "🤝 Передача пользы: Поделись одним главным инсайтом из этих 6 недель с кем-то близким. Расскажи свою историю.", "Б:1:I:0": "🕐 Практика дня: выбери 3 обычных дела. Перед каждым: «О Аллах, я делаю это ради Тебя». Делай 7 дней подряд.", "Б:1:I:1": "📿 Зикр: произноси «Бисмиллях» + короткий ният перед 3 повседневными делами (работа, еда, дорога).", "Б:1:I:2": "📖 Коран: прочитай перевод Суры Аль-Ан'ам, аят 162 (6:162).", "Б:1:I:3": "🌙 Вечером: «Какое дело сегодня я сделал с искренним ниятом ради Аллаха?»", "Б:1:II:0": "📓 Аудит нията каждый вечер: где был ихляс, где была показуха, что завтра сделаешь иначе.", "Б:1:II:1": "🌅 Утро до телефона — развёрнутый ният на день: «О Аллах, я посвящаю этот день Тебе. Очисти моё сердце от показухи».", "Б:1:II:2": "📖 Коран: Аль-Фатиха (1:1–7) + Аятуль-Курси (2:255) + Аль-Ихляс (112:1–4) — сура об искренности.", "Б:1:II:3": "📝 Дневник нията: 5 главных дел дня + точный ният рядом с каждым.", "Б:1:III:0": "🔒 Тайное дело: одно значимое доброе дело, о котором никто не узнает (анонимная садака, ночной намаз).", "Б:1:III:1": "✨ Практика мурокаба: один день полного присутствия перед Аллахом — «Аллах видит меня прямо сейчас» перед каждым действием.", "Б:1:III:2": "🤝 Передача знания: объясни смысл ихляса одному близкому. Расскажи о трёх уровнях ихляса.", "Б:1:III:3": "📓 Дневник ихляса 7 дней: где был чистый ихляс, где примесь рия, что завтра сделаешь иначе.", "Б:1:III:4": "📖 Изучи тафсир хадиса «Иннамаль-а'малю бин-ниййат» у имама Ибн Раджаба аль-Ханбали.", "Б:2:I:0": "📝 Запиши 3 фразы «Я — ...» (не «Я хочу», а «Я есть»): «Я — чтец Корана», «Я — заботливый отец», «Я — дисциплинированный человек».", "Б:2:I:1": "✅ Для каждой фразы — одно маленькое действие сегодня (2 минуты Корана, 10 минут без телефона с ребёнком).", "Б:2:I:2": "📖 Прочитай Суру Аль-Бакара, аят 30 (2:30) — о наместнике на земле.", "Б:2:I:3": "🌤 Каждое утро читай вслух свои 3 декларации «Я — ...».", "Б:2:II:0": "📊 Веди «счётчик голосов»: сколько раз выбрал новую личность, сколько сорвался. Цель — большинство, не идеал.", "Б:2:II:1": "🌅 Утро до телефона: «О Аллах, Ты создал меня с фитрой. Помоги мне сегодня жить из этой фитры».", "Б:2:II:2": "📖 Читай Суру Ар-Рум, аят 30 (30:30) + Суру Аль-Ихляс (112:1–4).", "Б:2:II:3": "🔄 Перепиши одну негативную фразу о себе в позитивную идентичность. Докажи одним действием.", "Б:2:III:0": "🧘 Каждое утро 5 минут: дуа + визуализация фитры. Затем одно действие, соответствующее ей.", "Б:2:III:1": "🤝 Объясни концепцию фитры одному близкому. Помоги человеку увидеть свою истинную суть.", "Б:2:III:2": "📓 Дневник идентичности 7 дней: когда действовал из фитры, когда из эго, что завтра сделаешь иначе.", "Б:2:III:3": "🔬 Аудит убеждений: выпиши негативные убеждения о себе, рядом — истину фитры.", "Б:2:III:4": "📖 Изучи «Аль-Фикх аль-Акбар» имама Абу Ханифы о фитре + тафсир Суры Ар-Рум, аят 30.", "Б:3:I:0": "📊 Аудит окружения: выпиши 5 человек, с которыми проводишь больше всего времени. Рядом: «Приближает к Аллаху или отдаляет?»", "Б:3:I:1": "🤝 Проведи минимум 1 час с человеком, который тянет тебя вверх (встреча, звонок, совместный намаз).", "Б:3:I:2": "📖 Прочитай Суру Ат-Тауба, аят 119 (9:119) — «Будьте с правдивыми».", "Б:3:I:3": "🏠 Убери один плохой триггер из среды. Добавь один хороший (Коран на видное место).", "Б:3:II:0": "🏗 Архитектура пространства в одном месте: убери триггеры плохого + добавь триггеры хорошего.", "Б:3:II:1": "📊 Нарисуй три круга, распредели людей из жизни. Одно изменение: добавь праведного в Круг 1 или перемести негативного в Круг 2.", "Б:3:II:2": "📖 Читай Суру Ат-Тауба, аят 119 каждое утро.", "Б:3:II:3": "🔄 Выбери одного человека из Круга 1 и отметь, как время с ним влияет на твоё состояние.", "Б:3:III:0": "🔬 Аудит цифровой среды: подписки, музыка, видео. Удали всё, что отдаляет от Аллаха. Подпишись на праведных учёных.", "Б:3:III:1": "🏠 Создай сакральное пространство в доме — только для поклонения: чисто, спокойно, напоминания об Аллахе.", "Б:3:III:2": "🤝 Найди наставника (шейха, старшего брата в вере). Обратись с просьбой о встрече.", "Б:3:III:3": "📓 Дневник окружения 7 дней: с кем был, как это повлияло, что завтра изменю.", "Б:3:III:4": "📖 Изучи тафсир Суры Ат-Тауба, аят 119 у классических учёных.", "Б:4:I:0": "🎯 Один час одного дела каждый день — телефон в другой комнате. 7 дней.", "Б:4:I:1": "📿 Когда ум убегает в намазе или деле — мягко возвращай «СубханАллах». Без раздражения.", "Б:4:I:2": "📖 Прочитай Суру Аль-Ма'ун, аяты 4–5 (107:4–5) — о небрежности в молитве.", "Б:4:I:3": "🌙 Вечером: был ли сегодня момент, когда я был полностью в одном деле? Как это ощущалось?", "Б:4:II:0": "🧱 Блоки присутствия: Фаджр→Зухр — глубокая работа, Зухр→Аср — коммуникации, Аср→Магриб — семья. Не переключайся внутри блока.", "Б:4:II:1": "📵 Один час глубокой работы — дверь закрыта, телефон вне комнаты, одно дело. 7 дней.", "Б:4:II:2": "📖 Читай Суру Аль-Аср (103:1–3) каждое утро.", "Б:4:II:3": "📝 Дневник внимания: сколько раз переключался без причины? Когда фокус был самым чистым?", "Б:4:III:0": "🧘 Тафаккур: 20 минут осознанного размышления ежедневно — над аятом, именем Аллаха или прожитым днём.", "Б:4:III:1": "📿 Мурокаба: несколько раз в день останавливайся и вспоминай «И Он с вами, где бы вы ни были» (57:4).", "Б:4:III:2": "🤝 Объясни одному человеку разницу между молитвой тела и присутствием сердца. Передай хадис об ихсане.", "Б:4:III:3": "📖 Изучи тафсир Суры Аль-Аср (103) — почему Аллах клянётся именно временем?", "Б:5:I:0": "📵 Один день — без соцсетей до обеда. Телефон заряжается вне спальни.", "Б:5:I:1": "📿 Начинай день с дуа пробуждения — до того, как взять телефон.", "Б:5:I:2": "📖 Прочитай Суру Ат-Таляк, аят 3 (65:3) — «тому, кто уповает на Аллаха, достаточно Его».", "Б:5:I:3": "🌙 Вечером: было ли утро без ленты тише внутри? Что ты почувствовал?", "Б:5:II:0": "🌅 Утренний протокол офлайн: запиши и следуй — дуа → омовение → намаз → азкары → намерение → Коран. 7 дней.", "Б:5:II:1": "📵 Соцсети не раньше Зухра — всю неделю.", "Б:5:II:2": "📖 Читай последние два аята Суры Аль-Бакара (2:285–286) каждое утро.", "Б:5:II:3": "📝 Дневник детокса: сколько раз брал телефон без реальной причины? Что чувствовал?", "Б:5:III:0": "📿 Полные утренние и вечерние азкары по «Хисн аль-Муслим» — офлайн, по памяти. 7 дней.", "Б:5:III:1": "🧠 Начни хифз новой суры — заполни освободившееся внимание Кораном.", "Б:5:III:2": "💬 Каждый раз при тревоге и тяге взять телефон: «Хасбияллаху ва ни'маль-вакиль».", "Б:5:III:3": "🤝 Расскажи одному человеку о таваккуле — что это не пассивность, а «привяжи верблюда и уповай».", "Б:6:I:0": "🧹 Наведи полный порядок в одной комнате — с ниятом «делаю это место пригодным для поклонения».", "Б:6:I:1": "📿 Во время уборки произноси «СубханАллах» — преврати наведение порядка в зикр.", "Б:6:I:2": "📖 Прочитай Суру Аль-Бакара, аят 222 (2:222) — «Аллах любит очищающихся».", "Б:6:I:3": "🌙 Вечером: как изменилось моё состояние, когда вокруг стало чисто?", "Б:6:II:0": "🌙 Правило вечера: каждый вечер 10 минут — пространство в порядок. 7 дней.", "Б:6:II:1": "🗂 Пятничная ревизия: 30 минут на расхламление рабочего места и цифрового дома.", "Б:6:II:2": "📖 Читай Суру Ат-Тауба, аят 108 (9:108) — о тех, кто любит очищаться.", "Б:6:II:3": "✅ Практикуй «одно касание»: взятая вещь возвращается на место сразу.", "Б:6:III:0": "💧 День тахары: гусль + чистое пространство + Коран + тишина + мухасаба.", "Б:6:III:1": "🔬 Цифровая тахара: разбери телефон, удали лишнее, отпишись от того, что тянет вниз.", "Б:6:III:2": "🤍 Мухасаба внутренней тахары: что в сердце нуждается в очищении? Назови и принеси тауба.", "Б:6:III:3": "📖 Изучи тафсир аятов о тахаре — почему «половина веры»?", "Б:7:I:0": "🚶 Каждый день — минимум 10 минут ходьбы. После намаза, по дороге или вечером с семьёй.", "Б:7:I:1": "🤲 Каждое утро: «Аллахумма инни ас'алюка-ль-'афия» — прошу у Аллаха благополучия.", "Б:7:I:2": "📖 Прочитай Суру Аль-Бакара, аят 195 (2:195) — о бережном отношении к себе.", "Б:7:I:3": "🌙 Вечером: дало ли движение больше сил телу и ясности уму?", "Б:7:II:0": "⚡ Пик энергии: самые важные дела — на утро. Рутину — на спад. Отмечай результат.", "Б:7:II:1": "🛌 Режим сна: отбой после Иша, подъём на Фаджр. 7 дней.", "Б:7:II:2": "🚶 Доведи до 10 000 шагов в день. Каждый шаг — с зикром.", "Б:7:II:3": "📖 Читай Суру Ат-Тахрим, аят 6 (66:6) — «оберегайте себя и свои семьи».", "Б:7:III:0": "🍎 Питание как аманат: убери одно вредное, добавь одно полезное на этой неделе.", "Б:7:III:1": "💪 Осознанная нагрузка с ниятом «возвращаю силу для служения Аллаху».", "Б:7:III:2": "🤝 Садака джария: расскажи одному человеку об инструменте программы, который реально повлиял.", "Б:7:III:3": "📖 Изучи хадис Сахих аль-Бухари №6412 о двух милостях — здоровье и свободное время.", "Б:8:I:0": "📿 «Астагфируллах» 10 раз перед сном — осознанно, не на автомате.", "Б:8:I:1": "📖 Прочитай Суру Аз-Зумар, аят 53 (39:53) — «не отчаивайтесь в милости Аллаха».", "Б:8:I:2": "🤝 Сделай шаг к примирению с одним человеком, с которым в ссоре.", "Б:8:I:3": "🌙 Перед сном своими словами: «О Аллах, прости меня за то, что сделал. Помоги мне быть лучше».", "Б:8:II:0": "📿 «Астагфируллах» × 100 в день, осознанно. Разбей на утро и вечер.", "Б:8:II:1": "📝 Генеральная тауба письменно: что оставляю навсегда + какие обиды отпускаю ради Аллаха.", "Б:8:II:2": "📖 Прочитай Суру Нух, аяты 10–12 (71:10–12) — о связи истигфара и бараката.", "Б:8:II:3": "✅ Закрой одно незавершённое дело, которое откладывал — звонок, извинение, возврат долга.", "Б:8:III:0": "🤲 Тауба насух: возмести права людей — закрой одну несправедливость, один долг или попроси прощения.", "Б:8:III:1": "💼 Аудит совести в делах: есть ли сомнительное в заработке? Закрой хотя бы одну пробоину.", "Б:8:III:2": "📜 Напиши итоговое письмо Сезона 1: кем был 14 недель назад и кем стал. Три главных сдвига.", "Б:8:III:3": "📖 Изучи три условия принятой таубы и понятие тауба насух (66:8) по книгам учёных.", "В:1:I:0": "📝 Карточка привычек: каждый вечер — одна привычка «+», одна «−», одна «=». Просто наблюдай. 7 дней.", "В:1:I:1": "📿 При первом признаке дурного автоматизма говори «Аузу биллях».", "В:1:I:2": "📖 Прочитай Суру Аль-Бакара, аят 168 (2:168) — о «стопах шайтана».", "В:1:I:3": "🌙 Вечером: какой сигнал сегодня запустил мою худшую привычку?", "В:1:II:0": "🎯 Выпиши 3 главных триггера дурных привычек — что именно (время/место/эмоция) их запускает.", "В:1:II:1": "🔄 Для каждого триггера — конкретное действие-замена. Начни применять.", "В:1:II:2": "📖 Читай Суру Ан-Нас (114) каждое утро — о наущении, отступающем перед зикром.", "В:1:II:3": "📓 Журнал одного триггера: каждый раз записывай, что было сигналом. 7 дней.", "В:1:III:0": "🗺 Карта триггеров: сигнал из прошлого → реакция сегодня → исламское противоядие.", "В:1:III:1": "⚔️ Два фронта: перекрой одно дурное кольцо и запусти одно благое — за эту неделю.", "В:1:III:2": "🤝 Объясни одному человеку петлю привычки: сигнал → действие → вознаграждение.", "В:1:III:3": "📖 Изучи хадис о чёрной точке на сердце (Сунан ат-Тирмизи №3334).", "В:2:I:0": "🧱 Одна привычка с якорем: «После [якорь] — я делаю [привычка]». Держи 7 дней.", "В:2:I:1": "📿 Привяжи один зикр к одному ежедневному действию (например, «СубханАллах» × 10 после машины).", "В:2:I:2": "📖 Прочитай Суру Аль-Му'минун, аяты 1–2 (23:1–2) — о постоянных в молитве.", "В:2:I:3": "🌙 Вечером: выполнил ли сегодня свою привычку-слой? Что помогло или помешало?", "В:2:II:0": "🧱 Три формулы наслоения «После [якорь] — я делаю [привычка]». Размести список на видном месте.", "В:2:II:1": "📊 Трекер 7 дней — отмечай каждое выполнение. Не разрывай цепочку.", "В:2:II:2": "📖 Читай одну страницу Корана сразу после Фаджра — не вставая с коврика.", "В:2:II:3": "📝 Вечером: какой якорь сработал надёжно, какой подвёл — и почему?", "В:2:III:0": "🗓 Личный вирд: полный порядок, привязанный к пяти намазам. Держи 7 дней без разрыва.", "В:2:III:1": "⚖️ Честная проверка меры: сможешь нести вирд в самый тяжёлый день? Если нет — уменьши.", "В:2:III:2": "🤝 Помоги одному человеку составить одну привычку-слой с якорем.", "В:2:III:3": "📖 Изучи смысл истикамы. Почему постоянство важнее величины?", "В:3:I:0": "🔍 Выпиши 3 ситуации, когда задело сильнее повода. По каждой: откуда эта реакция, не из прошлого ли?", "В:3:I:1": "📿 «Ля иляха илляллах» × 100 в день — очищение сердца через таухид.", "В:3:I:2": "📖 Прочитай Суру Аш-Шамс, аяты 7–10 (91:7–10) — о душе и её очищении.", "В:3:I:3": "🌙 Вечером: какая реакция была «на автомате» и несоразмерна поводу?", "В:3:II:0": "📊 Аудит триггеров: 5 повторяющихся триггеров. По каждому: что чувствую, где впервые, какова взрослая реакция.", "В:3:II:1": "🪞 Зеркало раздражения: что злит в других — и нет ли этого в тебе самом?", "В:3:II:2": "🤲 «Аллахумма ати нафси такваха ва заккиха» — произноси после каждого намаза.", "В:3:II:3": "📖 Читай Суру Аль-Каф, аят 16 (50:16) — о близости Аллаха к душе.", "В:3:III:0": "🗺 Один главный корень: описание (где зародился, как проявляется, противоядие). Работай с ним всю неделю.", "В:3:III:1": "⚔️ Тазкия в каждом намазе: проси очищения конкретного корня — осознанно, не формально.", "В:3:III:2": "🤝 Объясни одному человеку: важно бить по корню, а не по листьям, и делать это с Аллахом.", "В:3:III:3": "📖 Изучи три состояния нафса (аммара, ляввама, мутма'инна) по книгам о тазкият ан-нафс.", "В:4:I:0": "🤲 Каждое утро — «Аллахумма хассин хулюки» (О Аллах, сделай прекрасным мой нрав).", "В:4:I:1": "🛑 В одной ситуации в день, где сорвался бы, — не сорвись. Замечай момент перед реакцией.", "В:4:I:2": "📖 Прочитай Суру Аль-Калам, аят 4 (68:4) — о великом нраве Пророка ﷺ.", "В:4:I:3": "🌙 Вечером: был ли момент, когда мог сорваться — и удержался?", "В:4:II:0": "⏸ Протокол «Зазор» при гневе: поймать импульс → «Аузу» → вдох и смена позы → молчание → ответ.", "В:4:II:1": "🏠 Семь дней без крика дома. Каждый вечер отмечай результат.", "В:4:II:2": "📚 Собери 5 хадисов о благом нраве и сдерживании гнева.", "В:4:II:3": "📖 Читай Суру Аль-Фуркан, аяты 63 и 72 (25:63, 25:72) — о нраве рабов Милостивого.", "В:4:III:0": "💎 Перековка одной черты: отмечай каждое проявление и каждую победу всю неделю.", "В:4:III:1": "🪞 Честная оценка близких: спроси семью, каким они видят твой нрав. Выслушай без защиты.", "В:4:III:2": "📖 Изучи 10 хадисов о благом нраве. Почему нрав — тяжелейшее на Весах?", "В:4:III:3": "🤝 Передай одному человеку: совершеннее в вере тот, кто лучше нравом.", "В:5:I:0": "🙏 Искренне, лично, конкретно поблагодари одного сотрудника или помощника — за что именно.", "В:5:I:1": "🤲 При выходе на работу проси Аллаха помочь быть справедливым руководителем.", "В:5:I:2": "📖 Прочитай Суру Ан-Нахль, аят 90 (16:90) — «Аллах велит справедливость и благодеяние».", "В:5:I:3": "🌙 Вечером: был ли я справедлив со всеми, кто от меня зависел?", "В:5:II:0": "🤲 Дуа за команду поимённо каждый день — «О Аллах, помоги [имя], облегчи его дела».", "В:5:II:1": "🗣 Спроси команду прямо: «Каков я как руководитель? Что улучшить?» Выслушай без защиты.", "В:5:II:2": "📋 Проверь ясность задач: где туман — устрани.", "В:5:II:3": "📖 Читай Суру Ан-Ниса, аят 58 (4:58) — о возвращении доверенного и суде по справедливости.", "В:5:III:0": "📜 Устав справедливого руководителя: 5–7 принципов. Подпиши. Это договор с Аллахом.", "В:5:III:1": "🔍 Найди в деле одно нарушение справедливости (задержка оплаты, унижение) — закрой.", "В:5:III:2": "📖 Изучи хадис о семи под тенью Аллаха (Сахих аль-Бухари №660) и о мольбе притеснённого.", "В:5:III:3": "🤝 Передай одному руководителю: руководство — это аманат и отчёт, а не власть.", "В:6:I:0": "✅ Выполни одно обещание, которое давно откладывал.", "В:6:I:1": "🤲 Произноси «Аллахумма арина-ль-хакка хаккан ва-рзукна-ттибаах».", "В:6:I:2": "📖 Прочитай начало Суры Аль-Бакара, аят 282 (2:282) — о записи договоров.", "В:6:I:3": "🌙 Вечером: сдержал ли все слова, которые дал сегодня?", "В:6:II:0": "📝 Все важные устные договорённости недели переводи в письменные — в делах и в быту.", "В:6:II:1": "🏠 Проговори с семьёй ожидания и зоны ответственности на неделю.", "В:6:II:2": "📋 Выпиши все незакрытые обещания. Начни закрывать по одному.", "В:6:II:3": "📖 Читай Суру Аль-Маида, аят 1 (5:1) — «исполняйте обязательства».", "В:6:III:0": "📊 Полный аудит обязательств: закрыть / зафиксировать / честно пересмотреть. Разбери половину.", "В:6:III:1": "💼 Аудит договоров дела: отсутствие рибы, ясность условий, справедливость сторон.", "В:6:III:2": "📖 Изучи тафсир аята 282. Почему самый длинный аят Корана — о договоре?", "В:6:III:3": "🤝 Передай одному человеку: ясность договорённости — это богобоязненность, а не недоверие.", "В:7:I:0": "🌾 Дай садака — любую, даже символическую. Почувствуй сам акт отдачи.", "В:7:I:1": "🤲 Произноси «Аллахумма барик ляна» — проси баракта в том, что есть.", "В:7:I:2": "📖 Прочитай Суру Аль-Бакара, аят 276 (2:276) — «Аллах приумножает садаку».", "В:7:I:3": "🌙 Вечером: что я почувствовал, когда отдал, а не оставил себе?", "В:7:II:0": "🧮 Посчитай свой закят правильно (при необходимости — со знающим человеком).", "В:7:II:1": "🔁 Настрой постоянную автоматическую садаку — фиксированную сумму или процент.", "В:7:II:2": "👨‍👧 Сделай садака видимой для детей — пусть ребёнок сам её совершит.", "В:7:II:3": "📖 Читай Суру Аль-Бакара, аят 261 (2:261) — притча о зерне и семистах.", "В:7:III:0": "🏛 Система закята и садаки на годы: расчёт закята + механизм регулярной садаки + надёжные каналы. Запусти.", "В:7:III:1": "💼 Встрой садаку в финансовую систему дела как первую статью, а не остаток.", "В:7:III:2": "📖 Изучи понятие «прекрасный заём Аллаху» (2:245) и аяты о садаке.", "В:7:III:3": "🤝 Передай одному человеку: садака не уменьшает имущество, а очищает и взращивает его.", "В:8:I:0": "🙋 В одной ситуации, где тянешь всё сам, — попроси о помощи.", "В:8:I:1": "🤲 При напряжении «всё на мне» — «Хасбияллаху ва ни'маль-вакиль».", "В:8:I:2": "📖 Прочитай Суру Али Имран, аят 159 (3:159) — о совете и уповании.", "В:8:I:3": "🌙 Вечером: что делал сам сегодня, хотя мог бы доверить другому?", "В:8:II:0": "🗂 Матрица приоритетов: раздели дела на 4 поля. Найди «срочное и неважное».", "В:8:II:1": "📤 Делегируй одну задачу полностью — с правом решения и ошибки. Не переделывай.", "В:8:II:2": "📝 Дневник делегирования: где удалось отпустить, а где рука снова потянулась контролировать.", "В:8:II:3": "📖 Читай Суру Аш-Шура, аят 38 (42:38) — об общине совета.", "В:8:III:0": "📋 Список делегирования: всё, что делаешь сам, но мог бы не ты. Кому передать + первый шаг. Делегируй одну позицию.", "В:8:III:1": "🏝 Выйди из операционки на 2–3 дня — проверь, держится ли система без тебя.", "В:8:III:2": "📖 Изучи, как делегировал Пророк ﷺ — кому поручал, как ставил задачи.", "В:8:III:3": "🤝 Передай одному руководителю: делегирование — это сунна и таваккуль, а не слабость.", "Г:1:I:0": "📝 Инвентаризация (начало): выпиши по 5 ситуаций с мамой и с папой — факты без оценок.", "Г:1:I:1": "📞 Позвони родителям просто так — услышать голос, сказать доброе слово.", "Г:1:I:2": "📿 «Раббирхамхума кама раббаяни сагира» — произноси после каждого намаза.", "Г:1:I:3": "📖 Прочитай Суру Аль-Исра, аяты 23–24 (17:23–24) — о добре к родителям.", "Г:1:II:0": "🗂 Шаги 1 и 2: инвентаризация (факты + чувства) и позиция взрослого — для обоих родителей.", "Г:1:II:1": "🤲 Дуа Ибрахима за родителей (14:41) — после каждого намаза.", "Г:1:II:2": "🤝 Одно конкретное дело добра для родителей на этой неделе.", "Г:1:II:3": "📖 Читай Суру Ан-Ниса, аят 36 (4:36) — добро к родителям сразу после таухида.", "Г:1:III:0": "🗝️ Полный инструмент «Целостность»: все три шага письменно. «Дар моей мамы — ...», «Дар моего папы — ...».", "Г:1:III:1": "✍️ Напиши родителям письмо — за что благодарен конкретно (отправлять необязательно).", "Г:1:III:2": "🤝 Объясни одному человеку: благо к родителям — путь к Раю, а очищение сердца — ради Аллаха.", "Г:1:III:3": "📖 Собери все аяты Корана о родителях. Изучи хадис «Родитель — срединные врата Рая».", "Г:2:I:0": "💞 Сделай супруге что-то приятное без повода — слово, помощь, подарок, искренний вопрос.", "Г:2:I:1": "🤲 Произноси «Аллахумма аллиф байна кулюбина» — о сближении сердец.", "Г:2:I:2": "📖 Прочитай Суру Ар-Рум, аят 21 (30:21) — о покое, любви и милости в браке.", "Г:2:I:3": "🌙 Вечером: что сегодня я сделал для покоя в своём доме?", "Г:2:II:0": "📵 Вечер присутствия: один вечер целиком без телефона — супруге и семье.", "Г:2:II:1": "🔁 Ежедневный ритуал внимания: одно маленькое действие для супруги каждый день. 7 дней.", "Г:2:II:2": "📚 Изучи хадис недели и хадисы о том, что лучший к семье — лучший из людей.", "Г:2:II:3": "📖 Читай Суру Ат-Тахрим, аят 6 (66:6) — «оберегайте себя и свои семьи».", "Г:2:III:0": "✍️ Напиши супруге письмо — за что конкретно ты благодарен.", "Г:2:III:1": "🗓 Выдели в расписании неприкосновенный блок для семьи — твёрдый, как намаз.", "Г:2:III:2": "📖 Изучи права супругов по Корану и сунне.", "Г:2:III:3": "🤝 Передай одному человеку: добро к семье — садака, а дом — арена религии.", "Г:3:I:0": "🪴 20 минут полного присутствия с ребёнком — без телефона, в его игре и темпе.", "Г:3:I:1": "🤲 Дуа за каждого ребёнка перед его сном — своими словами.", "Г:3:I:2": "📖 Прочитай Суру Лукман, аят 13 (31:13) — начало наставления сыну.", "Г:3:I:3": "🌙 Вечером: что ребёнок усвоил сегодня, наблюдая меня?", "Г:3:II:0": "🪞 Запиши 3 качества, которые ребёнок усваивает от тебя прямо сейчас — те, что демонстрируешь.", "Г:3:II:1": "🕌 Соверши намаз при детях с объяснением — что и зачем ты делаешь.", "Г:3:II:2": "📖 Читай Суру Лукман, аяты 13–19 (31:13–19) — карта отцовского воспитания.", "Г:3:II:3": "🤲 Выучи дуа «Раббиджʼальни мукима-с-салят ва мин зурриййати» (14:40).", "Г:3:III:0": "📋 Составь план тарбии для каждого ребёнка с учётом возраста — по карте Лукмана.", "Г:3:III:1": "🪞 Аудит разрыва: по 3 качествам — где сам не демонстрируешь. Это твоя работа недели.", "Г:3:III:2": "📖 Изучи тафсир наставления Лукмана (31:12–19). Разбери с детьми по возрасту.", "Г:3:III:3": "🤝 Передай одному родителю: дети копируют поведение, а не слушают наставления.", "Г:4:I:0": "📞 Восстанови связь с одним родственником, с которым давно не общался.", "Г:4:I:1": "📿 Делай дуа за родственников — живых и ушедших.", "Г:4:I:2": "📖 Прочитай Суру Ан-Ниса, аят 36 (4:36) — круги заботы: родители, родня, соседи.", "Г:4:I:3": "🌙 Вечером: какую связь сегодня я укрепил?", "Г:4:II:0": "🌳 Карта рода: связи живые / истончившиеся / порванные. По каждой проблемной — один шаг.", "Г:4:II:1": "🏠 Выпиши 2–3 семейные традиции, которые хочешь укоренить. Одну — начни на этой неделе.", "Г:4:II:2": "🤝 Если есть холод с родственником — сделай первый шаг к примирению.", "Г:4:II:3": "📖 Читай Суру Ар-Раʼд, аят 21 (13:21) — о тех, кто соединяет то, что велено соединять.", "Г:4:III:0": "🌳 Заверши карту рода, восстанови минимум одну связь, укорени одну традицию.", "Г:4:III:1": "🤲 Дуа и садака за ушедших из твоего рода.", "Г:4:III:2": "📖 Изучи хадисы о силат ар-рахим — почему «рахим» привязано к имени ар-Рахман?", "Г:4:III:3": "🤝 Передай одному человеку: поддержание родственных связей расширяет удел и продлевает жизнь.", "Г:5:I:0": "🤐 Один день — полностью без резких, унижающих слов.", "Г:5:I:1": "📿 При первом признаке гнева — «Аузу билляхи мина-ш-шайтани-р-раджим».", "Г:5:I:2": "📖 Прочитай Суру Али Имран, аяты 133–134 (3:133–134) — о сдерживающих гнев.", "Г:5:I:3": "🌙 Вечером: был ли момент, когда гнев поднялся — и я совладал с ним?", "Г:5:II:0": "🌊 Протокол волны при гневе: распознать → «Аузу» → смена позы → молчание → омовение → ответ.", "Г:5:II:1": "🏠 Семь дней без крика — особенно дома. Отмечай каждый вечер.", "Г:5:II:2": "🤲 Выучи 2–3 дуа от гнева.", "Г:5:II:3": "📖 Читай Суру Аш-Шура, аят 37 (42:37) — о тех, кто прощает, когда гневается.", "Г:5:III:0": "👑 Устав владения собой: личный протокол, фразы, аяты, правило «никаких решений в гневе».", "Г:5:III:1": "🤍 Рида: лови гнев-спор с реальностью и говори «Кадаруллахи ва ма ша'а фа'аль».", "Г:5:III:2": "📖 Изучи хадисы о сдерживании гнева и о награде за это.", "Г:5:III:3": "🤝 Передай одному человеку протокол совладания с гневом по сунне.", "Г:6:I:0": "🌿 Одно тайное доброе дело — никто не должен узнать, кроме Аллаха.", "Г:6:I:1": "🤲 Произноси «Аллахумма-нфаʼни бима ʼалламтани» — о пользе от знания.", "Г:6:I:2": "📖 Прочитай Суру Аль-Маʼун (107) — о том, кто отказывает в малой помощи.", "Г:6:I:3": "🌙 Вечером: кому я сегодня принёс пользу? Был ли рекой или болотом?", "Г:6:II:0": "🤝 Системное служение: выбери одного человека и помоги ему системно решить реальную трудность.", "Г:6:II:1": "🔁 Добавь постоянную тайную садаку.", "Г:6:II:2": "🏠 Спроси: полностью ли я служу тем, кто уже доверен мне дома? Сделай один шаг.", "Г:6:II:3": "📖 Читай Суру Аль-Инсан, аяты 8–9 (76:8–9) — кормящие ради Лика Аллаха.", "Г:6:III:0": "🌿 Проект служения: выбери постоянное служение за пределами программы. Первый шаг — сегодня.", "Г:6:III:1": "💼 Найди способ сделать своё дело более полезным для людей — и внедри.", "Г:6:III:2": "📖 Изучи хадисы о пользе людям. Почему «рука дающего выше»?", "Г:6:III:3": "🤝 Передай одному человеку образ реки и болота: отдающая жизнь остаётся живой.", "Г:7:I:0": "🧭 Напиши миссию своей жизни одним предложением: для чего ты здесь, что хочешь оставить.", "Г:7:I:1": "🤲 Произноси дуа Мусы «Рабби-шрах ли садри ва йассир ли амри» (20:25–26).", "Г:7:I:2": "📖 Прочитай Суру Аз-Зарийят, аят 56 (51:56) — зачем создан человек.", "Г:7:I:3": "🌙 Вечером: что из сделанного сегодня останется после меня?", "Г:7:II:0": "🌱 Семя садака джария: определи своё «семечко» (знание, проект, вклад) и сделай реальный первый шаг.", "Г:7:II:1": "🎯 Каждый день проверяй одно крупное решение: приближает к миссии или уводит?", "Г:7:II:2": "📖 Читай Суру Аль-Хашр, аят 18 (59:18) — «пусть душа посмотрит, что приготовила».", "Г:7:II:3": "📚 Изучи хадис о трёх источниках награды после смерти и его тафсир.", "Г:7:III:0": "🧭 Окончательная миссия (одно предложение, на видное место). Проект вечности — первый шаг сейчас.", "Г:7:III:1": "🗓 Составь годовой план с духовными вехами по календарю хиджры.", "Г:7:III:2": "📖 Изучи, как имамы открыли вечный счёт, работающий до сих пор.", "Г:7:III:3": "🤝 Помоги одному человеку сформулировать его миссию одним предложением.", "Г:8:I:0": "🏔️ Выбери ОДНУ практику из 30 недель — и реши: это навсегда.", "Г:8:I:1": "📖 Выучи Суру «Аль-Аср» (103) наизусть — со смыслом каждого слова.", "Г:8:I:2": "📿 Выбери один азкар, который будешь делать каждый день до конца жизни. Запиши.", "Г:8:I:3": "🌙 Вечером: кем я стал за этот путь? Рассказать одному человеку о своём изменении.", "Г:8:II:0": "📜 Составь и подпиши договор истикамы: три минимума + протокол отката + дата.", "Г:8:II:1": "📿 Закрепи навсегда полные утренние и вечерние азкары.", "Г:8:II:2": "🔁 Переведи доказавшие себя практики в постоянные системы (утро, фокус, мухасаба).", "Г:8:II:3": "📖 Читай Суру Аль-Фатиха каждое утро осознанно — особенно «Веди нас прямым путём».", "Г:8:III:0": "🏔️ Финальный вирд навсегда: составь постоянный личный порядок на всю жизнь.", "Г:8:III:1": "🏠 Семейная истикама: намазы, дуа, чтение, неприкосновенный семейный вечер — закрепи.", "Г:8:III:2": "📜 Финальное письмо себе: кем был до программы и кем стал; три минимума; миссия.", "Г:8:III:3": "🤝 Садака джария: передай одному человеку то, что изменило твою жизнь. Заверши хатм Корана."};
-function trackerHistoryName(bucket, key) {
+function trackerHistoryName(bucket, key, items = []) {
+  const habit = items.find(item => item.bucket === bucket && item.id === key)
+  if (habit) return habit.label
+  if (bucket === 'daily' && key.startsWith('custom_')) return 'Личная привычка'
   const names = {"fajr": "Фаджр", "zuhr": "Зухр", "asr": "Аср", "maghrib": "Магриб", "isha": "Иша", "azkar_m": "Утренние азкары", "dhuhr": "Зухр и зикр", "azkar_e": "Вечерние азкары", "quran": "Коран", "deed": "Доброе дело", "muhasaba": "Самоотчёт", "lesson": "Урок недели", "call": "Живой созвон", "guest": "Пятничный гость", "mirror": "Зеркало прогресса", "letter": "Письмо себе", "anchor": "Брат/сестра по пути"};
   if (bucket === 'tasks') {
     if (/^\d+$/.test(key)) return `Задание ${Number(key) + 1} · архив: урок не сохранён`;
@@ -8104,22 +8068,23 @@ function trackerHistoryName(bucket, key) {
   }
   return names[key] || key;
 }
-function renderTrackerHistory(records) {
+function renderTrackerHistory(records, catalog = []) {
   let root = document.getElementById('tracker-history');
   if (!root) { root = document.createElement('details'); root.id = 'tracker-history'; root.style.cssText = 'margin:16px 20px;padding:12px;border:1px solid var(--iq-muted);border-radius:12px'; document.getElementById('sc-tracker').appendChild(root); }
   const opened = root.open; root.replaceChildren(); root.open = opened;
-  const summary = document.createElement('summary'); summary.textContent = `Сохранённая история · ${records.length} дней`; root.appendChild(summary);
+  const summary = document.createElement('summary'); summary.textContent = 'Сохранённая история'; root.appendChild(summary);
   for (const record of records) {
     const day = document.createElement('details'); const title = document.createElement('summary'); title.textContent = record.date; day.appendChild(title);
     for (const [bucket, items] of Object.entries(record.habits)) for (const [key, value] of Object.entries(items)) {
       if (typeof value !== 'boolean') continue;
-      const line = document.createElement('p'); line.dataset.bucket = bucket; line.dataset.key = key; line.dataset.checked = String(value); line.textContent = `${value ? '✓ Выполнено' : '○ Снято'} · ${trackerHistoryName(bucket, key)}`; day.appendChild(line);
+      const line = document.createElement('p'); line.dataset.bucket = bucket; line.dataset.key = key; line.dataset.checked = String(value); line.textContent = `${value ? '✓ Выполнено' : '○ Снято'} · ${trackerHistoryName(bucket, key, catalog)}`; day.appendChild(line);
     }
     root.appendChild(day);
   }
 }
 function applyTrackerRecords(records) {
-  renderTrackerHistory(records)
+  habitHistory = records
+  renderTrackerHistory(records, habitCatalog || [])
   checked.weekly = {}; checked.onetime = {};
 
   for (const record of records) {
@@ -8160,6 +8125,7 @@ async function syncTrackerServer() {
       lsSet('tracker_pending_' + trackerOwner(), current)
     }
     await syncRealProgress()
+    void requestHabitList()
     const records = await trackerRequest('/mobile/tracker?days=366&day=' + todayKey())
     // Do not overwrite an optimistic tap made during the read.
     if (!trackerPending().length) applyTrackerRecords(records)
@@ -8184,31 +8150,160 @@ function save() {
 
 function isChecked(id) { return !!(checked[todayKey()]?.[id]) }
 
-function toggle(id) {
-  const k = todayKey()
-  if (!checked[k]) checked[k] = {}
-  checked[k][id] = !checked[k][id]
-  trackerQueue(NAMAZ.some(item => item.id === id) ? 'namaz' : 'daily', id, checked[k][id])
-  save()
+// List preferences belong to the signed-in account. Only a tap on a checkbox
+// can enqueue a mark. Hiding a row keeps its identity and archived labels.
+let habitCatalog = null
+let habitHistory = []
+let habitEditing = false
+let habitSaving = false
+let habitGeneration = 0
+let habitError = ''
+const habitInput = document.getElementById('my-name')
+const habitForm = habitInput.form
+
+function dailyHabitIds() {
+  return (habitCatalog || []).filter(h => h.active && ['daily','namaz'].includes(h.bucket)).map(h => h.id)
 }
 
-function toggleWeekly(id, bucket) {
-  if (!checked[bucket]) checked[bucket] = {}
-  checked[bucket][id] = !checked[bucket][id]
-  trackerQueue(bucket, id, checked[bucket][id])
-  save()
+async function requestHabitList(change) {
+  if (habitSaving || !tg?.initData || !trackerOwner()) return
+  const request = ++habitGeneration
+  habitSaving = !!change
+  habitError = ''
+  if (change) renderHabitList()
+  try {
+    const items = await trackerRequest('/mobile/habits', change)
+    if (request !== habitGeneration) return
+    if (!Array.isArray(items)) throw new Error('habits')
+    habitCatalog = items
+    if (change?.name) {
+      habitInput.value = ''
+      habitEditing = false
+    }
+    if (habitHistory.length) renderTrackerHistory(habitHistory, items)
+  } catch (error) {
+    if (request !== habitGeneration) return
+    habitError = error.status === 409 ? 'Достигнут предел личных привычек.' :
+      error.status === 400 ? 'Проверьте название привычки.' :
+      change ? 'Не удалось сохранить список. Попробуйте ещё раз.' : 'Не удалось обновить список привычек.'
+  } finally {
+    if (request === habitGeneration) {
+      habitSaving = false
+      renderHabitList()
+      updateProgress()
+      renderMonthCal()
+    }
+  }
+}
+
+function renderHabitList() {
+  const rows = document.getElementById('my-rows')
+  const toggleEditor = document.getElementById('my-edit')
+  const choices = document.getElementById('my-choices')
+  const hint = document.getElementById('my-hint')
+  const error = document.getElementById('my-error')
+  const items = habitCatalog || []
+  const active = items.filter(h => h.active)
+  rows.replaceChildren()
+  choices.replaceChildren()
+  toggleEditor.hidden = !habitEditing && !active.length
+  toggleEditor.textContent = habitEditing ? 'Готово' : 'Настроить'
+  document.getElementById('my-editor').hidden = !habitEditing
+  document.getElementById('my-add').hidden = habitEditing || !habitCatalog
+  habitInput.disabled = habitSaving
+  habitForm.querySelector('button').disabled = habitSaving || !habitInput.value.trim()
+  hint.hidden = false
+  if (!tg?.initData || !trackerOwner()) hint.textContent = 'Откройте приложение в Telegram, чтобы настроить привычки.'
+  else if (!habitCatalog) hint.textContent = habitError ? '' : 'Загрузка…'
+  else if (!active.length && !habitEditing) hint.textContent = 'Начните с одной привычки. Напишите свою или выберите из списка.'
+  else if (active.length && habitEditing) hint.textContent = 'Скрытые привычки можно вернуть. Отметки сохранятся.'
+  else hint.hidden = true
+  error.hidden = !habitError
+  error.textContent = habitError ? habitError + ' Обновить список' : ''
+
+  function choice(item) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.disabled = habitSaving
+    button.textContent = item.active ? 'Скрыть' : '＋ ' + item.label
+    button.setAttribute('aria-label', (item.active ? 'Скрыть ' : 'Добавить ') + item.label)
+    button.onclick = () => requestHabitList({ id: item.id, active: !item.active })
+    return button
+  }
+  for (const item of active) {
+    const { bucket, id, label } = item
+    const recurring = bucket === 'weekly' || bucket === 'onetime'
+    const key = recurring ? bucket : todayKey()
+    const row = document.createElement('div')
+    row.className = 'my-row'
+    const box = document.createElement('button')
+    box.type = 'button'
+    box.className = 'my-check'
+    box.setAttribute('role', 'checkbox')
+    box.setAttribute('aria-label', label)
+    box.setAttribute('aria-checked', String(checked[key]?.[id] === true))
+    const name = document.createElement('span')
+    name.textContent = label
+    if (recurring) {
+      const frequency = document.createElement('small')
+      frequency.textContent = bucket === 'weekly' ? 'На неделю' : 'Один раз'
+      name.appendChild(frequency)
+    }
+    box.appendChild(name)
+    box.onclick = () => {
+      const scope = recurring ? bucket : todayKey()
+      if (!checked[scope]) checked[scope] = {}
+      const value = !checked[scope][id]
+      checked[scope][id] = value
+      save()
+      trackerQueue(bucket, id, value)
+      box.setAttribute('aria-checked', String(value))
+      haptic()
+      updateProgress()
+      renderMonthCal()
+    }
+    row.appendChild(box)
+    if (habitEditing) row.appendChild(choice(item))
+    rows.appendChild(row)
+  }
+  if (!habitEditing) return
+  const groups = {custom:'Скрытые', daily:'Каждый день', namaz:'Намаз', weekly:'На неделю', onetime:'Один раз'}
+  for (const [group, title] of Object.entries(groups)) {
+    const available = items.filter(h => !h.active && (h.id.startsWith('custom_') ? 'custom' : h.bucket) === group)
+    if (!available.length) continue
+    const heading = document.createElement('p')
+    heading.textContent = title
+    const list = document.createElement('div')
+    list.className = 'my-options'
+    available.forEach(item => list.appendChild(choice(item)))
+    choices.append(heading, list)
+  }
+}
+
+document.getElementById('my-add').onclick = document.getElementById('my-edit').onclick = () => {
+  habitEditing = !habitEditing
+  renderHabitList()
+}
+document.getElementById('my-error').onclick = () => requestHabitList()
+habitInput.oninput = () => { habitForm.querySelector('button').disabled = habitSaving || !habitInput.value.trim() }
+habitForm.onsubmit = event => {
+  event.preventDefault()
+  const name = habitInput.value.trim()
+  if (name) requestHabitList({ name, active: true })
 }
 
 function updateProgress() {
-  const all = [...NAMAZ, ...DAILY].map(item => item.id)
+  const all = dailyHabitIds()
   const { level, levelWeekIndex } = weekToLevelIndex(U.currentWeek)
   const tasks = getWeekTasks(level, levelWeekIndex)
   const state = loadChecked(level, levelWeekIndex)
   const total = all.length + tasks.length
   const done = all.filter(id => isChecked(id)).length + tasks.filter((_, i) => state[i] === true).length
-  document.getElementById('tp-sub').textContent = tf('doneOf', { done, total })
-  document.getElementById('tp-count').textContent = `${done}/${total}`
-  document.getElementById('tp-bar').style.width = `${total ? Math.round(done / total * 100) : 0}%`
+  document.getElementById('my-progress').hidden = total === 0
+  document.getElementById('tp-sub').textContent = `За день · ${done} из ${total}`
+  const pct = total ? Math.round(done / total * 100) : 0
+  document.getElementById('tp-count').textContent = pct + '%'
+  document.getElementById('tp-bar').style.width = pct + '%'
   document.getElementById('tracker-dot')?.classList.toggle('show', done < total)
 }
 
@@ -8229,21 +8324,23 @@ function renderTracker() {
   _initCalToggle()
   renderWeekStrip()
   renderProgramTasks()
-  renderNamaz()
-  renderDaily()
-  renderWeeklyList()
-  renderOnetimeList()
+  renderHabitList()
   updateProgress()
 }
 
 // ── Month Calendar ────────────────────────────────────────────────────────────
 let _calYear = new Date().getFullYear()
 let _calMonth = new Date().getMonth()
-let _calOpen = lsGet('mcal_open', true)
+let _calOpen = lsGet('mcal_open', false)
 
 function _getDayStatus(dateStr) {
   const items = checked[dateStr] || {}
-  const ids = [...NAMAZ, ...DAILY].map(item => item.id)
+  // For past dates keep the original calendar scale. A sparse archived day
+  // with one retained mark must not suddenly look 100% complete.
+  const ids = dateStr === todayKey() ? dailyHabitIds() : [
+    'fajr','zuhr','asr','maghrib','isha','azkar_m','dhuhr','azkar_e','muhasaba','quran','deed',
+    ...Object.keys(items).filter(key => key.startsWith('custom_')),
+  ]
   const count = ids.filter(id => items[id] === true).length
   return count === 0 ? 'empty' : count === ids.length ? 'full' : 'partial'
 }
@@ -8363,17 +8460,10 @@ function renderProgramTasks() {
   const done = lsGet(storageKey, {})
 
   function _updatePtasksHeader() {
-    const doneCount = Object.values(done).filter(Boolean).length
+    const doneCount = tasks.filter((_, i) => done[i] === true).length
     const total = tasks.length
-    const pct = total > 0 ? Math.round(doneCount / total * 100) : 0
-    const subEl = document.getElementById('program-tasks-sub')
-    const badgeEl = document.getElementById('program-tasks-badge')
-    const pbarEl = document.getElementById('program-tasks-pbar')
-    const labelEl = document.getElementById('program-tasks-label')
-    if (labelEl) labelEl.textContent = `Задания · Шаг ${U.currentWeek} из 30`
-    if (subEl) subEl.textContent = `${doneCount} из ${total} выполнено`
-    if (badgeEl) badgeEl.textContent = `${pct}%`
-    if (pbarEl) pbarEl.style.width = `${pct}%`
+    document.getElementById('program-tasks-label').textContent = `Задания шага ${U.currentWeek}`
+    document.getElementById('program-tasks-sub').textContent = `${doneCount} из ${total}`
 
     const allDone = doneCount === total && total > 0
 
@@ -8386,7 +8476,7 @@ function renderProgramTasks() {
       banner.innerHTML = `
         <div class="ptasks-done-icon">🎉</div>
         <div>
-          <div class="ptasks-done-text">Все задания выполнены! Альхамдулиллях</div>
+          <div class="ptasks-done-text">Все задания выполнены!</div>
           <div class="ptasks-done-sub">Ты молодец — продолжай в том же духе 💚</div>
         </div>`
       container.appendChild(banner)
@@ -8498,23 +8588,6 @@ function _addWeekToCalendar(level, weekInLevel, tasks) {
 }
 
 // ── Individual habit streak ───────────────────────────────────────────────────
-function getHabitStreak(id) {
-  const today = new Date()
-  let streak = 0
-  for (let i = 0; i < 365; i++) {
-    const d = new Date(today)
-    d.setDate(today.getDate() - i)
-    const key = localDayKey(d)
-    if (checked[key]?.[id]) {
-      streak++
-    } else {
-      if (i === 0) continue // today not yet done — don't break streak
-      break
-    }
-  }
-  return streak
-}
-
 function renderWeekStrip() {
   const strip = document.getElementById('week-strip')
   strip.innerHTML = ''
@@ -8536,106 +8609,6 @@ function renderWeekStrip() {
     strip.appendChild(chip)
     if (isToday) setTimeout(() => chip.scrollIntoView({ inline: 'center', block: 'nearest' }), 100)
   }
-}
-
-function renderNamaz() {
-  const ng = document.getElementById('namaz-grid')
-  ng.innerHTML = ''
-  NAMAZ.forEach(n => {
-    const done = isChecked(n.id)
-    const s = getHabitStreak(n.id)
-    const btn = document.createElement('button')
-    btn.className = `namaz-btn${done ? ' done' : ''}`
-    btn.innerHTML = `
-      <span class="nl">${n.label}</span>
-      <span class="ni">${done ? '✅' : n.icon}</span>
-      ${s >= 2 ? `<span class="namaz-streak">${s} дн.</span>` : ''}`
-    btn.onclick = () => {
-      haptic()
-      toggle(n.id)
-      const d = isChecked(n.id)
-      const s2 = getHabitStreak(n.id)
-      btn.className = `namaz-btn${d ? ' done' : ''}`
-      btn.innerHTML = `
-        <span class="nl">${n.label}</span>
-        <span class="ni">${d ? '✅' : n.icon}</span>
-        ${s2 >= 2 ? `<span class="namaz-streak">${s2} дн.</span>` : ''}`
-      updateProgress()
-    }
-    ng.appendChild(btn)
-  })
-}
-
-function renderDaily() {
-  const dh = document.getElementById('daily-habits')
-  dh.innerHTML = ''
-  DAILY.forEach(h => {
-    const el = document.createElement('div')
-    const done = isChecked(h.id)
-    const s = getHabitStreak(h.id)
-    el.className = `habit-item${done ? ' checked' : ''}`
-    const hasInfo = (typeof GLOSSARY !== 'undefined') && GLOSSARY[h.label]
-    el.innerHTML = `
-      <div class="hcheck">${done ? '<span style="color:var(--iq-onPrimary);font-size:14px;">✓</span>' : ''}</div>
-      <div class="act-ic gr" style="width:38px;height:38px;border-radius:10px;font-size:18px;">${h.icon}</div>
-      <div class="habit-info">
-        <div class="t">${h.label}${hasInfo ? '<span class="gterm-info">ℹ</span>' : ''}</div>
-        <div class="s">${h.sub}</div>
-      </div>
-      <div class="habit-streak">${s ? s + ' дн.' : ''}</div>`
-    el.querySelector('.gterm-info')?.addEventListener('click', (e) => {
-      e.stopPropagation()
-      haptic()
-      showGlossaryTip(h.label)
-    })
-    el.onclick = () => {
-      haptic()
-      toggle(h.id)
-      const d = isChecked(h.id)
-      el.classList.toggle('checked', d)
-      el.querySelector('.hcheck').innerHTML = d ? '<span style="color:var(--iq-onPrimary);font-size:14px;">✓</span>' : ''
-      el.classList.add('pop')
-      setTimeout(() => el.classList.remove('pop'), 350)
-      // Update streak display
-      const s2 = getHabitStreak(h.id)
-      const sd = el.querySelector('.habit-streak')
-      if (sd) {
-        sd.textContent = s2 ? s2 + ' дн.' : ''
-      }
-      updateProgress()
-    }
-    dh.appendChild(el)
-  })
-}
-
-function makeWeeklyItem(w, bucket) {
-  const done = !!(checked[bucket]?.[w.id])
-  const el = document.createElement('div')
-  el.className = `weekly-item${done ? ' done-w' : ''}`
-  el.innerHTML = `
-    <div class="wi-icon">${w.icon}</div>
-    <div class="wi-info"><div class="t">${w.label}</div><div class="s">${w.sub}</div></div>
-    <div class="wi-check">${done ? '<span style="font-size:13px;color:var(--iq-onPrimary);">✓</span>' : ''}</div>`
-  el.onclick = () => {
-    haptic()
-    toggleWeekly(w.id, bucket)
-    const d = !!(checked[bucket]?.[w.id])
-    el.classList.toggle('done-w', d)
-    el.querySelector('.wi-check').innerHTML = d ? '<span style="font-size:13px;color:var(--iq-onPrimary);">✓</span>' : ''
-  }
-  return el
-}
-
-function renderWeeklyList() {
-  const wh = document.getElementById('weekly-habits')
-  wh.innerHTML = ''
-  WEEKLY.forEach(w => wh.appendChild(makeWeeklyItem(w, 'weekly')))
-}
-
-function renderOnetimeList() {
-  const oh = document.getElementById('onetime-habits')
-  oh.innerHTML = ''
-  ONETIME.forEach(w => oh.appendChild(makeWeeklyItem(w, 'onetime')))
 }
 
 function getTrackerPayload() {
@@ -9003,9 +8976,18 @@ function openLessonSheet(w, done, isCur, locked, globalWeekIndex) {
   haptic()
   document.getElementById('sl-icon').textContent  = w.icon
   document.getElementById('sl-title').textContent = w.title
-  document.getElementById('sl-sub').textContent   = `${w.sub} · ${locked ? t('locked') : done ? t('completedLesson') : t('current')}`
+  const status = locked ? t('locked') : done ? t('completedLesson') : isCur ? t('current') : ''
+  const subtitle = w.sub.replace(/ · Шаг \d+$/, '')
+  document.getElementById('sl-sub').textContent = [subtitle, status].filter(Boolean).join(' · ')
 
   document.getElementById('sh-lesson').scrollTop = 0
+  document.getElementById('sl-step').textContent = `Шаг ${globalWeekIndex} из ${WEEKS.length}`
+  const dismiss = document.getElementById('sl-dismiss')
+  dismiss.setAttribute('aria-label', t('close'))
+  dismiss.onclick = () => closeSheetById('lesson')
+  const jump = document.getElementById('sl-jump')
+  jump.hidden = true
+  jump.onclick = null
   const guide = document.getElementById('sl-lesson-help')
   guide.replaceChildren()
   const rows = document.getElementById('sl-rows')
@@ -9027,27 +9009,25 @@ function openLessonSheet(w, done, isCur, locked, globalWeekIndex) {
       kind: 'lesson', mini: true, step: globalWeekIndex, task: tasks[0],
       current: isCur && U.isActive && U.serverHydrated && !U.previewMode,
     })
-    rows.innerHTML = _renderLessonContent(content, level, levelWeekIndex) + _renderTasksHtml(tasks)
+    const practice = renderLessonMaterial(rows, content, tasks)
+    if (practice) {
+      jump.hidden = false
+      jump.onclick = () => {
+        practice.focus({ preventScroll: true })
+        practice.scrollIntoView({ block: 'start' })
+      }
+    }
   }
 
   const btns = document.getElementById('sl-btns')
-  if (locked) {
-    btns.innerHTML = `<button class="btn btn-o" id="sl-close">${t('close')}</button>`
-    document.getElementById('sl-close').onclick = () => closeSheetById('lesson')
-  } else {
-    btns.innerHTML = `
-      <button class="btn btn-p" id="sl-fullbot">📖 Полный урок в боте</button>
-      <button class="btn btn-cal" id="sl-calendar">📅 Добавить в календарь</button>
-      <button class="btn btn-o" id="sl-close">${t('close')}</button>`
-    document.getElementById('sl-fullbot').onclick = () => {
-      sendData({ action: 'open_lesson', level: U.level, week: weekToLevelIndex(globalWeekIndex).levelWeekIndex })
-    }
-    document.getElementById('sl-calendar')?.addEventListener('click', () => {
-      haptic()
-      _openCalendar(w, globalWeekIndex)
-    })
-    document.getElementById('sl-close').onclick = () => closeSheetById('lesson')
-  }
+  btns.innerHTML = `
+    ${locked ? '' : '<button class="btn btn-cal" id="sl-calendar">📅 Добавить в календарь</button>'}
+    <button class="btn btn-o" id="sl-close">${t('close')}</button>`
+  document.getElementById('sl-calendar')?.addEventListener('click', () => {
+    haptic()
+    _openCalendar(w, globalWeekIndex)
+  })
+  document.getElementById('sl-close').onclick = dismiss.onclick
 
   openSheet('lesson')
 }
@@ -9060,46 +9040,41 @@ function _getLessonContent(level, weekInLevel) {
   return levelData[weekInLevel - 1] || null
 }
 
-function _renderLessonContent(content, level, weekInLevel) {
-  if (!content) return ''
-  const skill = U.skill || 'I'
-
-  // Use curated summary if available
-  const summary = LESSON_SUMMARIES?.[level]?.[weekInLevel - 1]?.[skill] || null
-
-  let html = ''
-  if (content.hadith) {
-    html += `<div class="lesson-hadith">
-      <div class="hadith-icon">📜</div>
-      <div class="hadith-text">${content.hadith}</div>
-    </div>`
+function renderLessonMaterial(host, content, tasks) {
+  host.replaceChildren()
+  function add(parent, tag, className, text) {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    parent.appendChild(node)
+    return node
   }
 
-  if (summary) {
-    html += `<div class="lesson-text-preview"><p>${summary}</p><div class="lesson-read-more">📖 Полный текст — в боте</div></div>`
-  } else {
-    // Fallback: first 2 paragraphs
-    const text = typeof content.text === 'object' ? (content.text[skill] || content.text['I'] || '') : (content.text || '')
-    const paragraphs = text.split(/\n\n+/).map(p => p.trim()).filter(Boolean)
-    const preview = paragraphs.slice(0, 2)
-    if (preview.length > 0) {
-      const previewHtml = preview.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('')
-      html += `<div class="lesson-text-preview">${previewHtml}<div class="lesson-read-more">📖 Полный текст — в боте</div></div>`
-    }
+  if (content?.hadith) {
+    const quote = add(host, 'blockquote', 'lesson-hadith')
+    add(quote, 'span', 'hadith-icon', '📜')
+    add(quote, 'p', 'hadith-text', content.hadith)
   }
-  return html
-}
 
-// ── Tasks HTML ────────────────────────────────────────────────────────────────
-function _renderTasksHtml(tasks) {
-  if (!tasks || tasks.length === 0) return ''
+  // Same paragraph boundaries as LessonDetailScreen in the PWA.
+  const text = typeof content?.text === 'string' ? content.text : content?.text?.[U.skill] || content?.text?.I || ''
+  const paragraphs = text.split(/\n\s*\n|\n/).map(part => part.trim()).filter(Boolean)
+  if (paragraphs.length) {
+    const article = add(host, 'article', 'lesson-content')
+    add(article, 'h3', '', 'Материал урока')
+    for (const part of paragraphs) add(article, 'p', '', part)
+  }
 
-  let html = `<div class="lesson-tasks-list"><div class="lesson-tasks-title">📋 Задания шага</div>`
+  if (!tasks.length) return null
+  const practice = add(host, 'section', 'lesson-tasks-list')
+  practice.tabIndex = -1
+  add(practice, 'h3', 'lesson-tasks-title', 'Задания шага')
   tasks.forEach((task, i) => {
-    html += `<div class="lesson-task-row"><span class="lesson-task-num">${i + 1}</span><span class="lesson-task-text">${task}</span></div>`
+    const row = add(practice, 'div', 'lesson-task-row')
+    add(row, 'span', 'lesson-task-num', String(i + 1))
+    add(row, 'span', 'lesson-task-text', task)
   })
-  html += '</div>'
-  return html
+  return practice
 }
 
 // ── All done celebration ──────────────────────────────────────────────────────
@@ -9111,7 +9086,7 @@ function _showAllDoneBanner(container) {
   banner.innerHTML = `
     <div class="all-done-icon">🎉</div>
     <div>
-      <div class="all-done-text">Все задания выполнены! Альхамдулиллях</div>
+      <div class="all-done-text">Все задания выполнены!</div>
       <div class="all-done-sub">Ты молодец — продолжай в том же духе 💚</div>
     </div>`
   container.appendChild(banner)
@@ -9167,14 +9142,14 @@ function closeSheetById(id) {
 // --- screens/wheel.js ---
 
 const SECTORS = [
-  { name: 'Вера (Иман)', val: 5 },
+  { name: 'Вера (Иман)', label: 'Вера', val: 5 },
   { name: 'Намаз',       val: 5 },
   { name: 'Семья',       val: 5 },
   { name: 'Здоровье',    val: 5 },
   { name: 'Финансы',     val: 5 },
   { name: 'Знание',      val: 5 },
-  { name: 'Ахляк (нрав)', val: 5 },
-  { name: 'Умма',         val: 5 },
+  { name: 'Ахляк (нрав)', label: 'Нрав', val: 5 },
+  { name: 'Умма', label: 'Община', val: 5 },
 ]
 
 // Keep an unsaved local edit when switching tabs. Only a clean view refreshes.
@@ -9224,7 +9199,7 @@ function drawWheel() {
   SECTORS.forEach((s, i) => {
     const a = -Math.PI / 2 + (i + 0.5) * step, lr = r + 16
     // Identify each sector by name even when several scores are equal.
-    const label = s.name.split(' (')[0]
+    const label = s.label || s.name.split(' (')[0]
     const x = cx + 94 * Math.cos(a), y = cy + 94 * Math.sin(a)
     ctx.strokeStyle = color('card')
     ctx.lineWidth = 3
@@ -9249,10 +9224,10 @@ function buildSliders() {
     d.className = 'sl-row'
     d.innerHTML = `
       <div class="sl-label">
-        <span class="sn"><span style="color:var(--iq-accent);">●</span> ${s.name}</span>
+        <span class="sn"><span style="color:var(--iq-accent);">●</span> ${s.label || s.name}</span>
         <span class="sv" id="sv${i}">${s.val}</span>
       </div>
-      <input type="range" min="1" max="10" value="${s.val}" aria-label="${s.name}" data-idx="${i}">`
+      <input type="range" min="1" max="10" value="${s.val}" aria-label="${s.label || s.name}" data-idx="${i}">`
     d.querySelector('input').oninput = e => {
       wheelView.dirty = true
       SECTORS[i].val = parseInt(e.target.value)
@@ -9278,59 +9253,9 @@ async function saveWheel() {
 }
 
 
-// --- screens/ship.js ---
-
-const SHIP_URL = 'https://iq-barakah.ru/ship_barakat_business.html'
-
-function renderShip() {
-  ;['business', 'personal'].forEach(type => {
-    const raw = localStorage.getItem('ship_' + type)
-    const resultEl = document.getElementById('ship-result-' + type)
-    const scoreEl  = document.getElementById('ship-score-' + type)
-    const dateEl   = document.getElementById('ship-date-' + type)
-    const btnEl    = document.getElementById('ship-btn-' + type)
-    if (!raw || !resultEl) return
-    try {
-      const d = JSON.parse(raw)
-      if (!d.scores) return
-      const avg = Math.round(d.scores.reduce((s, v) => s + v, 0) / d.scores.length)
-      scoreEl.textContent = avg + '%'
-      scoreEl.className = 'ship-result-score ' + (avg >= 70 ? 'hi' : avg >= 45 ? 'mid' : 'lo')
-      const dt = new Date(d.ts || d.date)
-      dateEl.textContent = dt.toLocaleDateString(t('dateLocale'), { day: 'numeric', month: 'short' })
-      resultEl.style.display = 'flex'
-      btnEl.textContent = (type === 'business' ? '⚓' : '🌙') + ' ' + t('retake')
-    } catch (e) {}
-  })
-
-  // CloudStorage fallback
-  ;['business', 'personal'].forEach(type => {
-    if (localStorage.getItem('ship_' + type)) return
-    cloudGet('ship_' + type, (err, val) => {
-      if (!err && val) {
-        localStorage.setItem('ship_' + type, val)
-        renderShip()
-      }
-    })
-  })
-}
-
-const SHIP_REPORT_URL = 'https://iq-barakah.ru/ship-report.html'
-
-function openShip(type) {
-  haptic()
-  openLink(SHIP_REPORT_URL + '?lang=' + lang())
-}
-
-function initShipButtons() {
-  document.getElementById('ship-btn-business')?.addEventListener('click', () => openShip('business'))
-  document.getElementById('ship-btn-personal')?.addEventListener('click', () => openShip('personal'))
-}
-
-
 // --- app.js ---
 
-const SCREENS = ['home', 'tracker', 'lessons', 'wheel', 'ship']
+const SCREENS = ['home', 'tracker', 'lessons', 'wheel']
 let current = 'home'
 
 function switchScreen(id) {
@@ -9346,17 +9271,24 @@ function switchScreen(id) {
   if (id === 'wheel')   syncWheel()
   if (id === 'lessons') renderLessons('all')
   if (id === 'tracker') { renderTracker(); syncTrackerServer() }
-  if (id === 'ship')    renderShip()
 }
 
 function rerenderCurrentScreen() {
   if (current === 'wheel')   renderWheel()
   if (current === 'lessons') renderLessons('all')
   if (current === 'tracker') renderTracker()
-  if (current === 'ship')    renderShip()
 }
 
 function initNav() {
+  mountBalanceCheck(document.getElementById('balance-check'), document.getElementById('bc-manual'), draft => {
+    if (wheelView.pending || wheelView.saving || document.getElementById('wheel-controls').hidden) return false
+    if (SECTORS.some(sector => draft[sector.name] == null)) return false
+    SECTORS.forEach(sector => { sector.val = draft[sector.name] })
+    wheelView.dirty = true
+    renderWheel()
+    return true
+  })
+
   // Nav buttons
   document.querySelectorAll('.nb[data-screen]').forEach(btn => {
     btn.addEventListener('click', () => switchScreen(btn.dataset.screen))
@@ -9377,8 +9309,6 @@ function initNav() {
   document.getElementById('wheel-retry')?.addEventListener('click', syncWheel)
   document.getElementById('btn-save-wheel')?.addEventListener('click', saveWheel)
 
-  // Ship buttons
-  initShipButtons()
 
   // Phase filter chips
   document.querySelectorAll('.chip[data-phase]').forEach(chip => {
@@ -9509,7 +9439,7 @@ document.getElementById('btn-curator-report')?.addEventListener('click', () => {
   const weekInLevel = level ? U.currentWeek - (LEVEL_OFFSET[level] ?? 0) : 0
 
   // Count habits done today
-  const allHabits = [...NAMAZ.map(n => n.id), ...DAILY.map(d => d.id)]
+  const allHabits = dailyHabitIds()
   const habitsDone = allHabits.filter(id => isChecked(id)).length
 
   // Count program tasks done this week
@@ -9520,9 +9450,8 @@ document.getElementById('btn-curator-report')?.addEventListener('click', () => {
       const skill = U.skill || 'I'
       const tasks = weekData[skill] || weekData['I'] || []
       tasksTotal = tasks.length
-      const storageKey = `ptasks_${level}_w${weekInLevel}_${U.skill}`
-      const done = lsGet(storageKey, {})
-      tasksDone = Object.values(done).filter(Boolean).length
+      const done = loadChecked(level, weekInLevel)
+      tasksDone = tasks.filter((_, i) => done[i] === true).length
     }
   }
 

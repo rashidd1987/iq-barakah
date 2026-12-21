@@ -1,12 +1,12 @@
 export const SECTORS = [
-  { key: 'Вера (Иман)' },
+  { key: 'Вера (Иман)', label: 'Вера' },
   { key: 'Намаз' },
   { key: 'Семья' },
   { key: 'Здоровье' },
   { key: 'Финансы' },
   { key: 'Знание' },
-  { key: 'Ахляк (нрав)' },
-  { key: 'Умма' },
+  { key: 'Ахляк (нрав)', label: 'Нрав' },
+  { key: 'Умма', label: 'Община' },
 ]
 
 export const DEFAULT_SCORE = 5

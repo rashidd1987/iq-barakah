@@ -83,7 +83,7 @@ export default function WheelScreen() {
           <View key={s.key} style={styles.row}>
             <View style={styles.rowHead}>
               <View style={styles.dot} />
-              <Text style={styles.rowLabel}>{s.key}</Text>
+              <Text style={styles.rowLabel}>{s.label ?? s.key}</Text>
               <Text style={styles.rowValue}>{scores[s.key]}</Text>
             </View>
             <View style={styles.scale}>

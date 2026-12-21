@@ -1,10 +1,10 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import ScreenHeader from '../components/ScreenHeader'
 import { useTheme } from '../context/ThemeContext'
-import { DAILY, HabitDef, NAMAZ, ONETIME, WEEKLY } from '../data/habits'
+import { usePersonalHabits, type PersonalHabit } from '../hooks/usePersonalHabits'
 import { globalWeekIndex } from '../data/weeks'
 import { lessonRoute } from '../navigation/lessons'
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
@@ -49,7 +49,10 @@ function countDone(bucket: Record<string, boolean>, ids: string[]): number {
 }
 
 const TRACKER_TASK_NAMES: Record<string, string> = taskNames
-function trackerHistoryName(bucket: string, key: string) {
+function trackerHistoryName(bucket: string, key: string, items: PersonalHabit[] | null) {
+  const habit = items?.find(item => item.bucket === bucket && item.id === key)
+  if (habit) return habit.label
+  if (bucket === 'daily' && key.startsWith('custom_')) return 'Личная привычка'
   const names: Record<string, string> = {"fajr": "Фаджр", "zuhr": "Зухр", "asr": "Аср", "maghrib": "Магриб", "isha": "Иша", "azkar_m": "Утреннее поминание", "dhuhr": "Обеденный намаз", "azkar_e": "Вечернее поминание", "quran": "Коран", "deed": "Доброе дело", "muhasaba": "Самоотчёт", "lesson": "Урок недели", "call": "Живой созвон", "guest": "Пятничный гость", "mirror": "Зеркало прогресса", "letter": "Письмо себе", "anchor": "Брат/сестра по пути"};
   if (bucket === 'tasks') {
     if (/^\d+$/.test(key)) return `Задание ${Number(key) + 1} · архив: урок не сохранён`;
@@ -67,6 +70,10 @@ export default function TrackerScreen() {
   const [selectedDate, setSelectedDate] = useState(todayKey)
   const [habits, setHabits] = useState<Habits>(EMPTY_HABITS)
   const [history, setHistory] = useState<{date: string; habits: Record<string, Record<string, boolean>>}[]>([])
+  const personal = usePersonalHabits()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [showTasks, setShowTasks] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [stepTasks, setStepTasks] = useState<string[]>([])
   const [step, setStep] = useState<{ level: string; week: number; globalWeek: number; skill: string } | null>(null)
@@ -130,12 +137,19 @@ export default function TrackerScreen() {
   )
 
   const taskIds = stepTasks.map((_, index) => `${step?.level}:${step?.week}:${step?.skill}:${index}`)
-  const todayDone = countDone(habits.namaz, NAMAZ.map((item) => item.id))
-    + countDone(habits.daily, DAILY.map((item) => item.id))
-    + countDone(habits.tasks, taskIds)
-  const todayTotal = NAMAZ.length + DAILY.length + stepTasks.length
+  const daily = personal.active.filter(item => item.bucket === 'namaz' || item.bucket === 'daily')
+  const tasksDone = countDone(habits.tasks, taskIds)
+  const todayDone = daily.filter(({ id, bucket }) => !!habits[bucket][id]).length + tasksDone
+  const todayTotal = daily.length + stepTasks.length
+  const addHabit = async () => {
+    if (!draft.trim()) return
+    if (await personal.edit({ name: draft.trim(), active: true })) {
+      setDraft('')
+      setEditing(false)
+    }
+  }
   const progressPct = todayTotal > 0 ? Math.round((todayDone / todayTotal) * 100) : 0
-  const allTasksDone = stepTasks.length > 0 && taskIds.every((id) => !!habits.tasks[id])
+  const allTasksDone = stepTasks.length > 0 && tasksDone === stepTasks.length
   const selectedIsToday = selectedDate === todayKey
   React.useEffect(() => {
     if (Platform.OS === 'web' && selectedIsToday && !loading && !error) {
@@ -157,6 +171,11 @@ export default function TrackerScreen() {
       try {
         // Send only the changed key; a stale screen cannot erase other devices.
         await api.saveTracker(date, { [bucket]: { [id]: value } })
+        // Show only confirmed deltas in the open history, including explicit false.
+        setHistory(records => records.map(record => record.date !== date ? record : {
+          ...record,
+          habits: { ...record.habits, [bucket]: { ...record.habits[bucket], [id]: value } },
+        }))
       } catch {
         reconcile.current = true
         setSaveError('Отметка не сохранена. Проверьте соединение и повторите нажатие.')
@@ -177,18 +196,13 @@ export default function TrackerScreen() {
   if (error) return <ErrorState message="Не удалось загрузить трекер" onRetry={() => load(selectedDate)} />
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={styles.content}>
       <ScreenHeader
         badge="Трекер"
         title={selectedIsToday ? 'Сегодня' : 'История дня'}
-        subtitle="Небольшие действия складываются в путь"
+        subtitle="Выберите, что хотите отмечать"
       />
       <View style={styles.body}>
-        <Pressable accessibilityRole="button" onPress={() => setShowHistory(!showHistory)}><Text style={{color: colors.accent}}>Сохранённая история · {history.length} дней</Text></Pressable>
-        {showHistory && <View accessibilityLabel="Сохранённая история трекера">{history.map(record => <View key={record.date}>
-          <Text style={{color: colors.accent}}>{record.date}</Text>
-          {Object.entries(record.habits).flatMap(([bucket, items]) => Object.entries(items).filter(([, value]) => typeof value === 'boolean').map(([key, value]) => <Text key={bucket + key} style={{color: colors.text}}>{value ? '✓ Выполнено' : '○ Снято'} · {trackerHistoryName(bucket, key)} ({bucket}:{key})</Text>))}
-        </View>)}</View>}
         <View style={styles.weekCard}>
           {weekDates.map((date) => {
             const key = toDateKey(date)
@@ -198,7 +212,7 @@ export default function TrackerScreen() {
               <Pressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityState={{ selected }}
+                aria-selected={selected}
                 style={[styles.dayCell, selected && styles.dayCellSelected]}
                 onPress={() => setSelectedDate(key)}
               >
@@ -210,27 +224,98 @@ export default function TrackerScreen() {
           })}
         </View>
 
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryTop}>
-            <View>
-              <Text style={styles.summaryEyebrow}>{selectedIsToday ? 'ПРОГРЕСС ДНЯ' : selectedDate}</Text>
-              <Text style={styles.summaryTitle}>{todayDone} из {todayTotal} выполнено</Text>
-            </View>
-            <View style={styles.percentCircle}><Text style={styles.percentText}>{progressPct}%</Text></View>
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Мои привычки</Text>
+            {personal.items && (editing || personal.active.length > 0) && (
+              <Pressable accessibilityRole="button" onPress={() => setEditing(!editing)} hitSlop={8}>
+                <Text style={styles.link}>{editing ? 'Готово' : 'Настроить'}</Text>
+              </Pressable>
+            )}
           </View>
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progressPct}%` }]} /></View>
-          <Text style={styles.summaryHint}>{progressPct === 100 ? 'День завершён. Альхамдулиллях.' : 'Продолжайте в своём темпе — без давления.'}</Text>
+          <View style={[styles.groupCard, { paddingVertical: 8 }]}>
+            {!!personal.error && <Pressable accessibilityRole="button" onPress={personal.refresh}>
+              <Text accessibilityRole="alert" style={styles.note}>{personal.error} Обновить список</Text>
+            </Pressable>}
+            {personal.active.map(({ id, label, bucket }) => {
+              const done = !!habits[bucket][id]
+              return (
+                <View key={id} style={[styles.personalRow, styles.habitRowBorder]}>
+                  <Pressable style={styles.personalCheck} accessibilityRole="checkbox" accessibilityLabel={label}
+                    aria-checked={done} onPress={() => toggle(bucket, id)}>
+                    <View style={[styles.check, done && styles.checkDone]}>
+                      {done && <Text style={styles.checkMark}>✓</Text>}
+                    </View>
+                    <View style={styles.habitInfo}>
+                      <Text style={[styles.habitLabel, done && styles.habitLabelDone]}>{label}</Text>
+                      {bucket === 'weekly' && <Text style={styles.habitSub}>На неделю</Text>}
+                      {bucket === 'onetime' && <Text style={styles.habitSub}>Один раз</Text>}
+                    </View>
+                  </Pressable>
+                  {editing && <Pressable accessibilityRole="button" accessibilityLabel={'Скрыть ' + label}
+                    disabled={personal.saving} hitSlop={6} onPress={() => personal.edit({ id, active: false })}>
+                    <Text style={styles.link}>Скрыть</Text>
+                  </Pressable>}
+                </View>
+              )
+            })}
+            {!personal.items && !personal.error && <ActivityIndicator color={colors.accent} />}
+            {personal.items && !editing && <>
+              {!personal.active.length && <Text style={styles.note}>Начните с одной привычки. Напишите свою или выберите из списка.</Text>}
+              <Pressable accessibilityRole="button" onPress={() => setEditing(true)} style={styles.add}>
+                <Text style={styles.link}>＋ Добавить привычку</Text>
+              </Pressable>
+            </>}
+            {editing && <>
+              {!!personal.active.length && <Text style={styles.note}>Скрытые привычки можно вернуть. Отметки сохранятся.</Text>}
+              <View style={styles.personalRow}>
+                <TextInput style={styles.name} accessibilityLabel="Название привычки" value={draft}
+                  onChangeText={setDraft} placeholder="Своя привычка" maxLength={60}
+                  placeholderTextColor={colors.muted} editable={!personal.saving} onSubmitEditing={addHabit} />
+                <Pressable accessibilityRole="button" disabled={personal.saving || !draft.trim()}
+                  style={[styles.submit, !draft.trim() && { opacity: 0.55 }]} onPress={addHabit}>
+                  <Text style={styles.primaryButtonText}>Добавить</Text>
+                </Pressable>
+              </View>
+              {(['custom', 'daily', 'namaz', 'weekly', 'onetime'] as const).map(group => {
+                const choices = personal.items?.filter(item => !item.active && (item.id.startsWith('custom_') ? 'custom' : item.bucket) === group)
+                if (!choices?.length) return null
+                return <View key={group}>
+                  <Text style={styles.note}>{{custom: 'Скрытые', daily: 'Каждый день', namaz: 'Намаз', weekly: 'На неделю', onetime: 'Один раз'}[group]}</Text>
+                  <View style={styles.choices}>{choices.map(({ id, label }) => (
+                    <Pressable key={id} accessibilityRole="button" accessibilityLabel={'Добавить ' + label}
+                      style={styles.choice} disabled={personal.saving} onPress={() => personal.edit({ id, active: true })}>
+                      <Text style={styles.link}>＋ {label}</Text>
+                    </Pressable>
+                  ))}</View>
+                </View>
+              })}
+            </>}
+          </View>
         </View>
 
-        {stepTasks.length > 0 && (
-          <TrackerSection
-            title={`Задания шага ${step?.globalWeek ?? ''}`}
-            icon="◇"
-            bucket="tasks"
-            items={stepTasks.map((label, index) => ({ id: taskIds[index], label, icon: '·' }))}
-            habits={habits}
-            onToggle={toggle}
-          />
+        {stepTasks.length > 0 && <Pressable accessibilityRole="button" aria-expanded={showTasks}
+          style={styles.tasksButton} onPress={() => setShowTasks(!showTasks)}>
+          <Text style={styles.habitLabel}>Задания шага {step?.globalWeek}</Text>
+          <Text style={styles.link}>{tasksDone} из {stepTasks.length}  {showTasks ? '−' : '＋'}</Text>
+        </Pressable>}
+        {showTasks && stepTasks.length > 0 && (
+          <View style={[styles.groupCard, { marginTop: 8 }]}>
+            {stepTasks.map((label, index) => {
+              const id = taskIds[index]
+              const done = !!habits.tasks[id]
+              return (
+                <Pressable key={id} accessibilityRole="checkbox" aria-checked={done}
+                  style={[styles.habitRow, index < stepTasks.length - 1 && styles.habitRowBorder]}
+                  onPress={() => toggle('tasks', id)}>
+                  <View style={[styles.check, done && styles.checkDone]}>
+                    {done && <Text style={styles.checkMark}>✓</Text>}
+                  </View>
+                  <Text style={[styles.habitInfo, styles.habitLabel, done && styles.habitLabelDone]}>{label}</Text>
+                </Pressable>
+              )
+            })}
+          </View>
         )}
 
         {allTasksDone && (
@@ -248,67 +333,30 @@ export default function TrackerScreen() {
             )}
             <Pressable
               style={styles.shareButton}
-              onPress={() => Share.share({ message: 'Я выполнил все задания дня в программе IQ Barakah. Альхамдулиллях.' }).catch(() => {})}
+              onPress={() => Share.share({ message: 'Я выполнил все задания дня в программе IQ Barakah.' }).catch(() => {})}
             >
               <Text style={styles.shareButtonText}>Поделиться результатом</Text>
             </Pressable>
           </View>
         )}
 
-        <TrackerSection title="Намаз" icon="◐" bucket="namaz" items={NAMAZ} habits={habits} onToggle={toggle} />
-        <TrackerSection title="Каждый день" icon="☀︎" bucket="daily" items={DAILY} habits={habits} onToggle={toggle} />
-        <TrackerSection title="На неделю" icon="□" bucket="weekly" items={WEEKLY} habits={habits} onToggle={toggle} />
-        <TrackerSection title="Один раз" icon="◇" bucket="onetime" items={ONETIME} habits={habits} onToggle={toggle} />
+        {todayTotal > 0 && <View style={styles.summaryCard}>
+          <View style={styles.summaryTop}>
+            <Text style={styles.habitLabel}>За день · {todayDone} из {todayTotal}</Text>
+            <Text style={styles.percentText}>{progressPct}%</Text>
+          </View>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progressPct}%` }]} /></View>
+          <Text style={styles.summaryHint}>Ежедневные привычки и задания шага</Text>
+        </View>}
+        <Pressable accessibilityRole="button" style={styles.historyButton} aria-expanded={showHistory} onPress={() => setShowHistory(!showHistory)}><Text style={{color: colors.accent}}>Сохранённая история</Text></Pressable>
+        {showHistory && <View accessibilityLabel="Сохранённая история трекера">{history.map(record => <View key={record.date}>
+          <Text style={{color: colors.accent}}>{record.date}</Text>
+          {Object.entries(record.habits).flatMap(([bucket, items]) => Object.entries(items).filter(([, value]) => typeof value === 'boolean').map(([key, value]) => <Text key={bucket + key} style={{color: colors.text}}>{value ? '✓ Выполнено' : '○ Снято'} · {trackerHistoryName(bucket, key, personal.items)}</Text>))}
+        </View>)}</View>}
         {!!saveError && <Text accessibilityRole="alert" style={styles.savingHint}>{saveError}</Text>}
         {saving && <Text style={styles.savingHint}>Сохранение…</Text>}
       </View>
     </ScrollView>
-  )
-}
-
-function TrackerSection({ title, icon, bucket, items, habits, onToggle }: {
-  title: string
-  icon: string
-  bucket: keyof Habits
-  items: HabitDef[]
-  habits: Habits
-  onToggle: (bucket: keyof Habits, id: string) => void
-}) {
-  const { colors } = useTheme()
-  const styles = useMemo(() => createStyles(colors), [colors])
-  const completed = items.filter((item) => !!habits[bucket][item.id]).length
-
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionTitleRow}>
-          <Text style={styles.sectionIcon}>{icon}</Text>
-          <Text style={styles.sectionTitle}>{title}</Text>
-        </View>
-        <Text style={styles.sectionCount}>{completed}/{items.length}</Text>
-      </View>
-      <View style={styles.groupCard}>
-        {items.map((item, index) => {
-          const done = !!habits[bucket][item.id]
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: done }}
-              style={[styles.habitRow, index < items.length - 1 && styles.habitRowBorder]}
-              onPress={() => onToggle(bucket, item.id)}
-            >
-              <View style={[styles.habitIconBox, done && styles.habitIconBoxDone]}><Text style={styles.habitIcon}>{item.icon}</Text></View>
-              <View style={styles.habitInfo}>
-                <Text style={[styles.habitLabel, done && styles.habitLabelDone]}>{item.label}</Text>
-                {!!item.sub && <Text style={styles.habitSub}>{item.sub}</Text>}
-              </View>
-              <View style={[styles.check, done && styles.checkDone]}>{done && <Text style={styles.checkMark}>✓</Text>}</View>
-            </Pressable>
-          )
-        })}
-      </View>
-    </View>
   )
 }
 
@@ -318,7 +366,7 @@ const createStyles = (colors: ThemeColors) => {
     container: { flex: 1, backgroundColor: colors.bg },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
     content: { paddingBottom: 36 },
-    body: { paddingHorizontal: 16, paddingTop: 16 },
+    body: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 16 },
     weekCard: { flexDirection: 'row', gap: 4, padding: 6, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
     dayCell: { flex: 1, minHeight: 66, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
     dayCellSelected: { backgroundColor: colors.g2 },
@@ -328,27 +376,29 @@ const createStyles = (colors: ThemeColors) => {
     dayDot: { width: 4, height: 4, borderRadius: 2, marginTop: 5, backgroundColor: 'transparent' },
     dayDotToday: { backgroundColor: colors.accent },
     dayDotSelected: { backgroundColor: colors.onPrimary },
+    personalRow: { minHeight: 54, flexDirection: 'row', gap: 8, alignItems: 'center' },
+    personalCheck: { flexDirection: 'row', flex: 1, minHeight: 54, alignItems: 'center' },
+    note: { color: colors.sub, fontSize: 14, lineHeight: 20, marginVertical: 10 },
+    add: { minHeight: 46, marginVertical: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gpale, borderRadius: 12 },
+    name: { minWidth: 0, flex: 1, fontSize: 16, color: colors.text, minHeight: 46, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12 },
+    submit: { backgroundColor: colors.g2, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 12, minHeight: 46 },
+    link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+    choices: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 6 },
+    choice: { maxWidth: '100%', minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 14, backgroundColor: colors.gpale },
+    tasksButton: { marginTop: 16, padding: 16, borderRadius: radius.card, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    historyButton: { minHeight: 48, marginTop: 8, justifyContent: 'center' },
     summaryCard: { marginTop: 14, padding: 18, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
     summaryTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    summaryEyebrow: { color: colors.step, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-    summaryTitle: { color: colors.text, fontSize: 19, fontWeight: '800', marginTop: 5 },
-    percentCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
     percentText: { color: colors.step, fontSize: 13, fontWeight: '900' },
     progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.track, marginTop: 16 },
     progressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.gold },
     summaryHint: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 10 },
     section: { marginTop: 24 },
     sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
-    sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    sectionIcon: { color: colors.accent, fontSize: 17 },
     sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
-    sectionCount: { color: colors.step, fontSize: 12, fontWeight: '800' },
     groupCard: { paddingHorizontal: 14, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
     habitRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
     habitRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-    habitIconBox: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel },
-    habitIconBoxDone: { backgroundColor: colors.gpale },
-    habitIcon: { color: colors.accent, fontSize: 19 },
     habitInfo: { flex: 1, marginLeft: 12, marginRight: 8 },
     habitLabel: { color: colors.text, fontSize: 14, fontWeight: '700', lineHeight: 19 },
     habitLabelDone: { color: colors.accent },

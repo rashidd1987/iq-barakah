@@ -59,30 +59,78 @@ test('only saved steps get a confirmation, including season ends and a sparse fi
   assert.equal(message({ kind: 'wrong', step: 8, answer: 'test' }).answer, 'test')
 })
 
-test('Telegram lesson sheets pass the current platform and actual task and clear the guide on locked lessons', () => {
-  const source = html.slice(html.indexOf('function openLessonSheet('), html.indexOf('// ── Lesson content from PROGRAM_CONTENT'))
-  const nodes = new Map()
-  const ctx = {
-    document: { getElementById(id) {
-      if (!nodes.has(id)) nodes.set(id, { addEventListener() {}, replaceChildren() { this.state = undefined } })
-      return nodes.get(id)
-    } },
-    U: { serverHydrated: true, isActive: true },
-    haptic() {}, t: s => s, openSheet() {}, _getLessonContent() {},
-    _renderLessonContent: () => '', _renderTasksHtml: () => '',
-    weekToLevelIndex: () => ({ level: 'Б', levelWeekIndex: 8 }),
-    getWeekTasks: () => ['Моя практика'], renderLessonHelp: (host, state) => { host.state = state },
+function lessonSheet(skill) {
+  // Run the shipped sheet and its embedded data with no storage, network or bot.
+  function node(tag) {
+    return {
+      tag, children: [], addEventListener() {}, setAttribute() {},
+      appendChild(child) { this.children.push(child) },
+      replaceChildren() { this.children = []; this.state = undefined },
+      set innerHTML(value) { this.replaceChildren(); this.markup = value },
+    }
   }
-  vm.runInNewContext(source, ctx)
-  ctx.openLessonSheet({}, false, true, false, 14)
-  const host = nodes.get('sl-lesson-help')
+  const elements = new Map()
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, node('div'))
+    return elements.get(id)
+  }
+  const ctx = {
+    document: { getElementById: get, createElement: node },
+    U: Object.freeze({ skill, serverHydrated: true, isActive: true }),
+    haptic() {}, openSheet() {},
+    renderLessonHelp: (host, state) => { host.state = state },
+  }
+  const section = (start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)))
+  vm.runInNewContext([
+    section('const TEXT =', 'const EXTRA_TEXT'),
+    "let currentLang = 'ru'",
+    section('function t(key)', 'function tf(key'),
+    section('const WEEKS =', 'const PHASE_LABELS'),
+    section('const PROGRAM_TASKS =', '// --- utils/crm_adapter.js'),
+    section('function getWeekTasks(', '// ── Render lessons list'),
+    section('function weekToLevelIndex(', '// ── All done celebration'),
+    'function open(step, done, current, locked) { openLessonSheet(WEEKS[step - 1], done, current, locked, step) }',
+  ].join('\n'), ctx)
+  return { get, open: ctx.open }
+}
+
+test('Telegram renders full PWA lessons and tasks, in order, for 30 steps at every skill', () => {
+  const lessons = ['А','Б','В','Г'].flatMap(level => JSON.parse(read('../pwa_api/content/' + level + '.json')))
+  assert.equal(lessons.length, 30)
+  for (const skill of ['I', 'II', 'III']) {
+    const { get, open } = lessonSheet(skill)
+    lessons.forEach((lesson, index) => {
+      const step = index + 1
+      open(step, step < 30, step === 30, false)
+      const [quote, article, practice] = get('sl-rows').children
+      assert.equal(get('sl-title').textContent, lesson.title.replace(/^Шаг\s+\d+\s*[—–:.-]?\s*/i, ''))
+      assert.equal(quote.children.at(-1).textContent, lesson.hadith)
+      const paragraphs = lesson.text[skill].split('\n').map(line => line.trim()).filter(Boolean)
+      assert.deepEqual(article.children.filter(n => n.tag === 'p').map(n => n.textContent), paragraphs, `step ${step} / ${skill}`)
+      assert.deepEqual(practice.children.slice(1).map(row => row.children.at(-1).textContent), lesson.tasks[skill])
+      assert.equal(get('sl-lesson-help').state.task, lesson.tasks[skill][0])
+      assert.equal(get('sl-jump').hidden, false)
+      assert.doesNotMatch(get('sl-btns').markup, /fullbot|в боте/i)
+    })
+  }
+})
+
+test('Telegram lesson sheets clear the guide, lesson and jump target on locked steps', () => {
+  const { get, open } = lessonSheet('II')
+  open(14, false, true, false)
+  const host = get('sl-lesson-help')
   assert.equal(host.state.step, 14)
-  assert.equal(host.state.task, 'Моя практика')
   assert.match(message(host.state).hint, /Пройти тест шага/)
-  ctx.openLessonSheet({}, true, false, false, 1)
+  open(1, true, false, false)
   assert.match(message(host.state).hint, /текущему шагу/)
-  ctx.openLessonSheet({}, false, false, true, 15)
+  open(15, false, false, true)
   assert.equal(host.state, undefined)
+  assert.deepEqual(get('sl-rows').children, [])
+  assert.match(get('sl-rows').markup, /Трекере.*Пройти тест шага/)
+  assert.doesNotMatch(get('sl-rows').markup, /куратор|самоотчёт|в боте/i)
+  assert.equal(get('sl-jump').hidden, true)
+  assert.equal(get('sl-jump').onclick, null)
+  assert.doesNotMatch(get('sl-btns').markup, /sl-calendar/)
 })
 
 test('Telegram matches all server quiz questions and correct options for the three skills', () => {

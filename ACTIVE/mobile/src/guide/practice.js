@@ -191,7 +191,7 @@ export function mountPractice(host, options) {
     if (latest) {
       const quote = e => `<div><small>${practiceDay(e.date)}</small><p>${esc(e.answer)}</p></div>`
       result += `<section class="jp-results"><h3>Что получилось</h3>
-        <p>Шаг ${latest.step} · ${esc(practicePrompts[latest.step - 1].title)} · Уровень ${esc(latest.skill)}</p>
+        <p>Шаг ${latest.step} · ${esc(practicePrompts[latest.step - 1].label || practicePrompts[latest.step - 1].title)} · Уровень ${esc(latest.skill)}</p>
         ${first ? quote(first) : ''}${quote(latest)}</section>`
     }
     if (repeated) {
@@ -212,7 +212,7 @@ export function mountPractice(host, options) {
     return result + `<details class="jp-history"><summary>Все записи за 7 дней · ${entries.length}</summary>` +
       entries.map(e => `<article>
         <small>${practiceDay(e.date)} · Шаг ${e.step} · ${practiceLabels[e.status]}</small>
-        <b>${esc(practicePrompts[e.step - 1].title)}</b>
+        <b>${esc(practicePrompts[e.step - 1].label || practicePrompts[e.step - 1].title)}</b>
         ${[reasonOf(e), e.answer, e.obstacle, e.next && 'Дальше — ' + e.next].filter(Boolean)
           .map(t => '<p>' + esc(t) + '</p>').join('')}
       </article>`).join('') + '</details>'
@@ -285,7 +285,7 @@ export function mountPractice(host, options) {
         content = weekly()
         break
     }
-    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + topic.title
+    const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + (topic.label || topic.title)
     body.innerHTML = `<div class="jp-scene"><div><small>${esc(subtitle)}</small>
       <h2 id="jp-heading" tabindex="-1">${title}</h2></div></div>
       <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', page === 'week' ? 'Открыть «Сегодня» →' : '← К практике', 'jp-link') : ''}</div>`

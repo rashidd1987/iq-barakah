@@ -83,3 +83,13 @@ CREATE TABLE IF NOT EXISTS mobile_practice (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, date, step, skill)
 );
+
+-- Independent of tracker_records. Hidden items keep their original IDs.
+CREATE TABLE IF NOT EXISTS mobile_habits (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    habit_id VARCHAR(40) NOT NULL,
+    label VARCHAR(60),
+    active BOOLEAN NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, habit_id)
+);

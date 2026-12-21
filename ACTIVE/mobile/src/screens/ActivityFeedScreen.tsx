@@ -58,7 +58,7 @@ export default function ActivityFeedScreen() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} colors={[colors.accent]} />}
     >
-      <ScreenHeader badge="Джамаат" title="Участники" subtitle="Зачтённые шаги участников группы" />
+      <ScreenHeader badge="Группа" title="Участники" subtitle="Зачтённые шаги участников группы" />
       <View style={styles.body}>
         {items.length === 0 && <View style={styles.empty}><View style={styles.emptyIcon}><Ionicons name="people-outline" size={29} color={colors.accent} /></View><Text style={styles.emptyTitle}>Пока нет записей</Text><Text style={styles.emptyText}>Здесь появятся результаты после прохождения тестов.</Text></View>}
         {items.map((item, i) => (

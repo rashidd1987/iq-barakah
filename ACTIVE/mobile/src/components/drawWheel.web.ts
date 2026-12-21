@@ -35,7 +35,7 @@ export function drawWheel(ctx: CanvasRenderingContext2D, scores: Record<string, 
   SECTORS.forEach((s, i) => {
     const a = -Math.PI / 2 + (i + 0.5) * step, lr = r + 16
     // Identify each sector by name even when several scores are equal.
-    const label = s.key.split(' (')[0]
+    const label = s.label ?? s.key.split(' (')[0]
     const x = cx + 94 * Math.cos(a), y = cy + 94 * Math.sin(a)
     ctx.strokeStyle = colors.card
     ctx.lineWidth = 3

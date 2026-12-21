@@ -313,7 +313,7 @@ export default function ProfileScreen() {
             <Metric icon="checkmark-done" value={completedSteps} label="зачтено шагов" colors={colors} />
             <Metric icon="list" value={profile?.program.tasks_completed ?? 0} label="отметок заданий" colors={colors} />
             <Metric icon="calendar" value={profile?.program.tracker_days ?? 0} label="дней трекера" colors={colors} />
-            <Metric icon="moon" value={profile?.program.muhasaba_count ?? 0} label="мухасаба" colors={colors} />
+            <Metric icon="moon" value={profile?.program.muhasaba_count ?? 0} label="вечерних отчётов" colors={colors} />
           </View>
           <View style={styles.journeyFooter}>
             <Ionicons name="time-outline" size={18} color={colors.accent} />
@@ -464,7 +464,7 @@ export default function ProfileScreen() {
           <View style={styles.deleteAccountPanel}>
             <Text style={styles.deleteAccountTitle}>Удалить аккаунт безвозвратно?</Text>
             <Text style={styles.deleteAccountHint}>
-              Будут удалены профиль, прогресс, трекер, мухасаба, колесо и push-токен.
+              Будут удалены профиль, прогресс, трекер, вечерние отчёты, колесо и push-токен.
               Подтверждённые платежи останутся только как обезличенные финансовые записи.
             </Text>
             <TextInput

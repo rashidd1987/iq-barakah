@@ -157,6 +157,14 @@ async def _run_migrations():
             platform TEXT NOT NULL,
             updated_at TIMESTAMP NOT NULL DEFAULT NOW()
         )''',
+        '''CREATE TABLE IF NOT EXISTS mobile_habits (
+            user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            habit_id VARCHAR(40) NOT NULL,
+            label VARCHAR(60),
+            active BOOLEAN NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (user_id, habit_id)
+        )''',
         # A private daily reflection is independent of tracker marks and course credits.
         '''CREATE TABLE IF NOT EXISTS mobile_practice (
             user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1764,6 +1772,83 @@ async def mobile_week_ack(req: WeekAckReq, tg_id: int = Depends(verify_mobile_to
                     )
                     graduated = True
     return {'ok': True, 'graduated': graduated}
+
+# Presets reuse the existing mark IDs. Never write a tracker day for a list edit.
+HABIT_PRESETS = {
+    'fajr': ('namaz', 'Фаджр'), 'zuhr': ('namaz', 'Зухр'), 'asr': ('namaz', 'Аср'),
+    'maghrib': ('namaz', 'Магриб'), 'isha': ('namaz', 'Иша'),
+    'quran': ('daily', 'Коран'), 'deed': ('daily', 'Доброе дело'),
+    'azkar_m': ('daily', 'Утреннее поминание'), 'dhuhr': ('daily', 'Обеденный намаз'),
+    'azkar_e': ('daily', 'Вечернее поминание'), 'muhasaba': ('daily', 'Самоотчёт вечера'),
+    'lesson': ('weekly', 'Урок недели'), 'call': ('weekly', 'Живой созвон'),
+    'guest': ('weekly', 'Пятничный гость'), 'mirror': ('weekly', 'Зеркало прогресса'),
+    'letter': ('onetime', 'Письмо себе'), 'anchor': ('onetime', 'Брат/сестра по пути'),
+}
+
+
+class HabitEdit(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    id: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    name: Optional[str] = Field(default=None, min_length=1, max_length=60)
+    active: bool
+
+
+async def _personal_habits(conn, tg_id):
+    items = {key: {'id': key, 'label': label, 'bucket': bucket, 'active': False}
+             for key, (bucket, label) in HABIT_PRESETS.items()}
+    rows = await conn.fetch(
+        'SELECT habit_id, label, active FROM mobile_habits WHERE user_id=$1 ORDER BY created_at, habit_id',
+        tg_id,
+    )
+    for row in rows:
+        key = row['habit_id']
+        if row['label'] is not None:
+            items[key] = {'id': key, 'label': row['label'], 'bucket': 'daily'}
+        if key in items:
+            items[key]['active'] = row['active']
+    return list(items.values())
+
+
+@app.get('/mobile/habits')
+async def mobile_habits(tg_id: int = Depends(verify_mobile_token)):
+    if not db_pool:
+        raise HTTPException(503, 'База данных не подключена')
+    async with db_pool.acquire() as conn:
+        return await _personal_habits(conn, tg_id)
+
+
+@app.post('/mobile/habits')
+async def mobile_edit_habit(req: HabitEdit, tg_id: int = Depends(verify_mobile_token)):
+    if not db_pool:
+        raise HTTPException(503, 'База данных не подключена')
+    if (req.id is None) == (req.name is None) or (req.name is not None and not req.active):
+        raise HTTPException(400, 'Укажите привычку или новое название')
+    async with db_pool.acquire() as conn, conn.transaction():
+        # Serialise only this account's edits, including concurrent retries by name.
+        if not await conn.fetchval('SELECT id FROM users WHERE id=$1 FOR UPDATE', tg_id):
+            raise HTTPException(404, 'Пользователь не найден')
+        items = await _personal_habits(conn, tg_id)
+        key, label = req.id, None
+        if req.name is not None:
+            name = ' '.join(req.name.split())
+            if not name or not name.isprintable():
+                raise HTTPException(400, 'Введите название привычки')
+            match = next((item for item in items if item['label'].casefold() == name.casefold()), None)
+            if match:
+                key = match['id']
+            else:
+                if len(items) - len(HABIT_PRESETS) >= 100:
+                    raise HTTPException(409, 'Достигнут предел личных привычек')
+                key, label = 'custom_' + uuid.uuid4().hex, name
+        elif not any(item['id'] == key for item in items):
+            raise HTTPException(404, 'Привычка не найдена')
+        await conn.execute(
+            '''INSERT INTO mobile_habits (user_id, habit_id, label, active) VALUES ($1,$2,$3,$4)
+               ON CONFLICT (user_id, habit_id) DO UPDATE SET active=EXCLUDED.active''',
+            tg_id, key, label, req.active,
+        )
+        return await _personal_habits(conn, tg_id)
+
 
 @app.get('/mobile/tracker')
 async def mobile_tracker(days: int = 30, day: Optional[str] = None, tg_id: int = Depends(verify_mobile_token)):
