@@ -140,6 +140,52 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),0)
 
 
+ async def test_habit_selection_is_independent_of_history_and_credits(self):
+  await api._run_migrations()
+  await self.participant()
+  old={'tasks':{'Б:2:III:0':True,'0':False},'daily':{'quran':False},'namaz':{'fajr':True}}
+  await self.pool.execute("INSERT INTO tracker_records(user_id,date,habits) VALUES($1,'2026-12-01',$2)",self.uid,old)
+  path='/mobile/habits'
+  self.assertFalse(any(x['active'] for x in (await self.client.get(path)).json()))
+  for flag in [True,False,True]:
+   result=await self.client.post(path,json={'id':'fajr','active':flag})
+   self.assertEqual(result.status_code,200,result.text)
+   self.assertEqual(next(x for x in result.json() if x['id']=='fajr')['active'],flag)
+  self.assertEqual(await self.pool.fetchval('SELECT count(*) FROM tracker_records'),1)
+  self.assertEqual(await self.pool.fetchval('SELECT habits FROM tracker_records'),old)
+  self.assertEqual(await self.pool.fetchval('SELECT week FROM participants'),2)
+  self.assertEqual(await self.pool.fetchval('SELECT count(*) FROM week_acks'),0)
+
+ async def test_habits_concurrent_edits_restore_and_isolation(self):
+  await api._run_migrations()
+  path='/mobile/habits'
+  async def add(name):
+   r=await self.client.post(path,json={'name':name,'active':True})
+   self.assertEqual(r.status_code,200,r.text)
+  await asyncio.gather(*(add(n) for n in ['Чтение','  чтение ','ЧТЕНИЕ','Коран','Прогулка']))
+  active=[x for x in (await self.client.get(path)).json() if x['active']]
+  self.assertEqual(len(active),3)
+  self.assertIn('quran',[x['id'] for x in active])
+  key=next(x['id'] for x in active if x['label'].casefold()=='чтение')
+  self.assertTrue(key.startswith('custom_'))
+  self.assertEqual(await self.pool.fetchval('SELECT count(*) FROM tracker_records'),0)
+  for day,flag in [(1,True),(2,False)]:
+   r=await self.client.post('/mobile/tracker',json={'date':f'2026-12-0{day}','habits':{'daily':{key:flag}}})
+   self.assertEqual(r.status_code,200,r.text)
+  await self.client.post(path,json={'id':key,'active':False})
+  self.assertFalse(next(x for x in (await self.client.get(path)).json() if x['id']==key)['active'])
+  await add('Чтение')
+  self.assertTrue(next(x for x in (await self.client.get(path)).json() if x['id']==key)['active'])
+  self.assertEqual([r['habits']['daily'][key] for r in (await self.client.get('/mobile/tracker')).json()],[False,True])
+  await self.pool.execute("INSERT INTO users(id,name,referral_code) VALUES($1,'QA Other','other')",self.uid+1)
+  other={'Authorization':'Bearer '+api.make_mobile_token(self.uid+1)}
+  self.assertFalse(any(x['active'] or x['id']==key for x in (await self.client.get(path,headers=other)).json()))
+  self.assertEqual((await self.client.post(path,json={'id':key,'active':True},headers=other)).status_code,404)
+  for invalid in [{'id':'tasks'},{'name':'   '},{'name':'a'*61},{'name':'a','id':'fajr'},{'id':'fajr','user_id':1}]:
+   self.assertIn((await self.client.post(path,json={**invalid,'active':True})).status_code,[400,404,422])
+  for method in ('GET','POST'):
+   self.assertIn((await self.client.request(method,path,headers={'Authorization':'Bearer invalid'})).status_code,[401,403])
+
  async def test_tracker_concurrent_independent_marks_and_uncheck(self):
   async def mark(bucket, key, value=True):
    response=await self.client.post('/mobile/tracker',json={'date':'2026-12-01','habits':{bucket:{key:value}}})

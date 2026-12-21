@@ -1,6 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import * as WebBrowser from 'expo-web-browser'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
@@ -15,8 +14,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
 import { lessonRoute, listRoute } from '../navigation/lessons'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
-
-const SHIP_URL = 'https://rashidd1987.github.io/iq-barakah/ship_barakat_business.html'
+import { usePersonalHabits } from '../hooks/usePersonalHabits'
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'HomeMain'>
 
@@ -24,6 +22,7 @@ type HabitBuckets = {
   namaz?: Record<string, boolean>
   daily?: Record<string, boolean>
   weekly?: Record<string, boolean>
+  onetime?: Record<string, boolean>
   tasks?: Record<string, boolean>
 }
 
@@ -34,18 +33,10 @@ interface ParticipantPosition {
   skill: 'I' | 'II' | 'III'
 }
 
-interface TrackerPreviewItem {
-  id: string
-  icon: string
-  label: string
-  done: boolean
-}
-
 const EXTRA_LINKS = [
   { id: 'feed', icon: '◎', title: 'Участники', sub: 'Новые зачёты в группе' },
   { id: 'wheel', icon: '◉', title: 'Баланс', sub: 'Восемь сфер жизни' },
   { id: 'muhasaba', icon: '✎', title: 'Вечерний отчёт (Мухасаба)', sub: 'Три вопроса вечером' },
-  { id: 'ship', icon: '⚓', title: 'Корабль', sub: 'Диагностика 15 отсеков' },
 ] as const
 
 function localDateKey(date = new Date()): string {
@@ -77,7 +68,7 @@ export default function HomeScreen({ navigation }: Props) {
   } : null
   const [todayHabits, setTodayHabits] = useState<HabitBuckets>({})
   const [lessonTitle, setLessonTitle] = useState<string | null>(null)
-  const [lessonTasksDone, setLessonTasksDone] = useState(false)
+  const personal = usePersonalHabits()
   const [cohortCount, setCohortCount] = useState<number | null>(null)
 
   const loadGeneration = useRef(0)
@@ -87,8 +78,7 @@ export default function HomeScreen({ navigation }: Props) {
     try {
       if (!snapshot) return
       const { participant } = snapshot
-      const skill = (['I', 'II', 'III'].includes(participant.vakt_level ?? '') ? participant.vakt_level : 'I') as 'I' | 'II' | 'III'
-      const records = await api.tracker(30)
+      const records = await api.tracker(30, localDateKey())
       if (request !== loadGeneration.current) return
 
       const todayRecord = records.find((record) => record.date === localDateKey())
@@ -102,14 +92,10 @@ export default function HomeScreen({ navigation }: Props) {
         .then((content) => {
           if (request !== loadGeneration.current) return
           setLessonTitle(content.title)
-          const tasks = content.tasks[skill] ?? []
-          const taskState = habits.tasks ?? {}
-          setLessonTasksDone(tasks.length > 0 && tasks.every((_, index) => taskState[`${snapshot.participant.level}:${snapshot.participant.week}:${snapshot.participant.vakt_level || 'I'}:${index}`]))
         })
         .catch(() => {
           if (request !== loadGeneration.current) return
           setLessonTitle(null)
-          setLessonTasksDone(false)
         })
 
       api.cohortCount().then((result) => { if (request === loadGeneration.current) setCohortCount(result.count) }).catch(() => { if (request === loadGeneration.current) setCohortCount(null) })
@@ -139,17 +125,9 @@ export default function HomeScreen({ navigation }: Props) {
   const { completedSteps, progressPct } = snapshot
   const reminder = reminderForDate(now)
 
-  const trackerItems: TrackerPreviewItem[] = [
-    { id: 'fajr', icon: '☀︎', label: 'Фаджр', done: !!todayHabits.namaz?.fajr },
-    { id: 'quran', icon: '▤', label: 'Коран', done: !!todayHabits.daily?.quran },
-    { id: 'azkar', icon: '◌', label: 'Утренний зикр', done: !!todayHabits.daily?.azkar_m },
-    {
-      id: 'lesson',
-      icon: '◇',
-      label: 'Урок IQ Barakah',
-      done: lessonTasksDone || !!todayHabits.weekly?.lesson,
-    },
-  ]
+  const trackerItems = personal.active.map(({ id, bucket, label }) => ({
+    id, label, done: !!todayHabits[bucket]?.[id],
+  }))
   const trackerDone = trackerItems.filter((item) => item.done).length
 
   const tabs = navigation.getParent<BottomTabNavigationProp<RootTabParamList>>()
@@ -164,17 +142,13 @@ export default function HomeScreen({ navigation }: Props) {
     if (id === 'feed') navigation.navigate('ActivityFeed')
     if (id === 'wheel') navigation.getParent<any>()?.navigate('Wheel')
     if (id === 'muhasaba') navigation.navigate('Muhasaba')
-    if (id === 'ship') {
-      if (Platform.OS === 'web') tabs?.navigate('Ship')
-      else void WebBrowser.openBrowserAsync(SHIP_URL)
-    }
   }
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={loading || program.loading} onRefresh={() => { void program.refresh(); void load() }} tintColor={colors.accent} colors={[colors.accent]} />}
+      refreshControl={<RefreshControl refreshing={loading || program.loading} onRefresh={() => { void program.refresh(); void load(); void personal.refresh() }} tintColor={colors.accent} colors={[colors.accent]} />}
     >
       <ScreenHeader badge="Главная" title="Ассаляму алейкум" subtitle={greeting(now.getHours())}
         avatar={Platform.OS === 'web' ? {
@@ -217,25 +191,27 @@ export default function HomeScreen({ navigation }: Props) {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Трекер дня</Text>
           <Pressable onPress={() => navigation.getParent<any>()?.navigate('Tracker')} hitSlop={8}>
-            <Text style={styles.sectionLink}>Все привычки ›</Text>
+            <Text style={styles.sectionLink}>Открыть ›</Text>
           </Pressable>
         </View>
         <Pressable style={styles.trackerCard} onPress={() => navigation.getParent<any>()?.navigate('Tracker')}>
-          {trackerItems.map((item, index) => (
+          {!trackerItems.length && <Text style={[styles.sectionLink, { paddingVertical: 16 }]}>
+            {personal.error ? 'Открыть трекер' : personal.items ? '＋ Добавить привычку' : 'Загрузка…'}
+          </Text>}
+          {trackerItems.slice(0, 3).map((item, index) => (
             <View key={item.id} style={[styles.trackerRow, index < trackerItems.length - 1 && styles.trackerRowBorder]}>
-              <View style={styles.trackerIconBox}><Text style={styles.trackerIcon}>{item.icon}</Text></View>
-              <Text style={[styles.trackerLabel, item.done && styles.trackerLabelDone]}>{item.label}</Text>
+              <Text numberOfLines={2} style={[styles.trackerLabel, item.done && styles.trackerLabelDone]}>{item.label}</Text>
               <View style={[styles.trackerCheck, item.done && styles.trackerCheckDone]}>
                 {item.done && <Text style={styles.trackerCheckMark}>✓</Text>}
               </View>
             </View>
           ))}
-          <View style={styles.trackerProgressRow}>
+          {trackerItems.length > 0 && <View style={styles.trackerProgressRow}>
             <Text style={styles.trackerProgressValue}>{trackerDone} из {trackerItems.length}</Text>
             <View style={styles.trackerProgressTrack}>
               <View style={[styles.trackerProgressFill, { width: `${(trackerDone / trackerItems.length) * 100}%` }]} />
             </View>
-          </View>
+          </View>}
         </Pressable>
 
         <View style={styles.sectionHeader}>
@@ -341,8 +317,6 @@ const createStyles = (colors: ThemeColors) => {
     },
     trackerRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center' },
     trackerRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-    trackerIconBox: { width: 34, alignItems: 'center' },
-    trackerIcon: { color: colors.accent, fontSize: 22 },
     trackerLabel: { flex: 1, marginLeft: 10, color: colors.text, fontSize: 14, fontWeight: '600' },
     trackerLabelDone: { color: colors.accent },
     trackerCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.incomplete, alignItems: 'center', justifyContent: 'center' },

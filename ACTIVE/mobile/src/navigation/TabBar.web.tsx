@@ -9,7 +9,6 @@ const icons: Record<Exclude<keyof RootTabParamList, 'Profile'>, React.ReactNode>
   Tracker: <><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></>,
   Lessons: <path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>,
   Wheel: <><circle cx="12" cy="12" r="9"/><path d="M12 3v9l5 3"/></>,
-  Ship: <><path d="M3 17l3-10h12l3 10H3z"/><path d="M9 7V4m6 3V4M3 17c0 2.2 1.8 4 4 4h10c2.2 0 4-1.8 4-4"/><path d="M12 4v3"/></>,
 }
 
 export default function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {

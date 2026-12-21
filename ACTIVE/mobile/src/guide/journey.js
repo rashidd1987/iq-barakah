@@ -104,7 +104,7 @@ function balanceView(data) {
       : 'Сохраните первую оценку в разделе «Колесо жизни». Здесь появятся восемь шкал.'}</p>
     ${rows.map(({ key, score, before }) => {
       const diff = score != null && before != null ? score - before : null
-      return `<div class="jm-sphere"><div><strong>${key}</strong>
+      return `<div class="jm-sphere"><div><strong>${key === 'Ахляк (нрав)' ? 'Нрав' : key}</strong>
         <span>${score == null ? 'Нет данных' : score + ' из 10'}${diff == null ? '' :
           ' <b aria-label="Изменение ' + mapDelta(diff) + '">' + (diff ? mapDelta(diff) : '=') + '</b>'}</span></div>
         <div class="jm-gauge" aria-hidden="true"><i style="width:${(score ?? 0)*10}%"></i>

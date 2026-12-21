@@ -100,7 +100,22 @@ const tick=()=>new Promise(setImmediate);
  // Actual published stat functions, with all false days and a fixed local clock.
  class FixedDate extends Date{constructor(...a){super(...(a.length?a:['2026-12-03T12:00:00+03:00']))}}
  const falseDay={fajr:false,zuhr:false,asr:false,maghrib:false,isha:false};const records={'2026-12-02':falseDay,'2026-12-03':falseDay};
- const stats={Date:FixedDate,checked:records,lsGet:()=>records,NAMAZ:['fajr','zuhr','asr','maghrib','isha'].map(id=>({id})),DAILY:[]};add(stats,['localDayKey','computeStreak','_getDayStatus']);assert.equal(stats.computeStreak(),0);assert.equal(stats._getDayStatus('2026-12-03'),'empty');
+ const stats={Date:FixedDate,checked:records,lsGet:()=>records,todayKey:()=> '2026-12-03',habitCatalog:[
+   {id:'fajr',bucket:'namaz',active:false},{id:'custom_1',bucket:'daily',active:true},
+   {id:'call',bucket:'weekly',active:true},{id:'letter',bucket:'onetime',active:true}
+ ]};
+ add(stats,['localDayKey','computeStreak','dailyHabitIds','_getDayStatus']);
+ assert.equal(stats.computeStreak(),0);
+ assert.equal(stats._getDayStatus('2026-12-03'),'empty');
+ assert.deepEqual([...stats.dailyHabitIds()],['custom_1']);
+ records['2026-12-03']={fajr:false,custom_1:true};
+ assert.equal(stats._getDayStatus('2026-12-03'),'full');
+ assert.equal(stats.computeStreak(),1);
+ stats.habitCatalog[1].active=false;
+ assert.equal(stats._getDayStatus('2026-12-03'),'empty');
+ assert.equal(stats.computeStreak(),1,'hiding must not reset a recorded streak');
+ records['2026-12-02']={fajr:true};
+ assert.equal(stats._getDayStatus('2026-12-02'),'partial','one older mark is not a complete day');
  assert.equal(stats.localDayKey(new Date('2026-12-03T00:30:00+03:00')),'2026-12-03');
  console.log('PASS miniapp syntax, sparse confirmed progress, skill/inactive refresh, failed/successful ack, retry, wheel, muhasaba, false marks and local day');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -16,6 +16,5 @@ export type RootTabParamList = {
   Lessons: NavigatorScreenParams<LessonsStackParamList> | undefined
   Tracker: undefined
   Wheel: undefined
-  Ship: undefined
   Profile: undefined
 }

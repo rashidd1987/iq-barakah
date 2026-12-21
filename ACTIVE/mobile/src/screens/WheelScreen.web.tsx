@@ -76,14 +76,14 @@ export default function WheelScreen() {
           `}</style>
           <section className="chart">
             <canvas ref={canvas} width={290} height={290} role="img"
-              aria-label={SECTORS.map(({ key }) => key + ' ' + scores[key] + ' из 10').join(', ')} />
+              aria-label={SECTORS.map(({ key, label }) => (label ?? key) + ' ' + scores[key] + ' из 10').join(', ')} />
           </section>
           <section>
             <h2>Настройте значения</h2>
-            {SECTORS.map(({ key }, i) => (
+            {SECTORS.map(({ key, label }, i) => (
               <React.Fragment key={key}>
-                <label htmlFor={'wheel-' + i}>{key}<strong>{scores[key]}</strong></label>
-                <input id={'wheel-' + i} aria-label={key} type="range" min="1" max="10" step="1"
+                <label htmlFor={'wheel-' + i}>{label ?? key}<strong>{scores[key]}</strong></label>
+                <input id={'wheel-' + i} aria-label={label ?? key} type="range" min="1" max="10" step="1"
                   value={scores[key]} disabled={saving}
                   onChange={event => {
                     const value = event.currentTarget.valueAsNumber
