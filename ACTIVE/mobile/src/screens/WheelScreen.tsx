@@ -6,23 +6,7 @@ import ScreenHeader from '../components/ScreenHeader'
 import { useTheme } from '../context/ThemeContext'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
-
-// Ported 1:1 from the miniapp's SECTORS (ACTIVE/site/miniapp.html) — same 8 spheres,
-// same Russian labels and 1-10 scale — but saved to the real
-// wheel_records table instead of localStorage, so it survives reinstalls and is
-// visible to curators.
-const SECTORS = [
-  { key: 'Вера (Иман)' },
-  { key: 'Намаз' },
-  { key: 'Семья' },
-  { key: 'Здоровье' },
-  { key: 'Финансы' },
-  { key: 'Знание' },
-  { key: 'Ахляк (нрав)' },
-  { key: 'Умма' },
-]
-
-const DEFAULT_SCORE = 5
+import { SECTORS, DEFAULT_SCORE } from '../utils/wheel'
 
 export default function WheelScreen() {
   const { colors } = useTheme()
