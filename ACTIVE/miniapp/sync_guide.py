@@ -23,7 +23,7 @@ def sync_palette(html: str) -> str:
 
 def build():
     src = (MOBILE / "src/guide/learningGuide.js").read_text(encoding="utf-8")
-    src = src.replace("export function mountLearningGuide", "function mountLearningGuide", 1)
+    src = src.replace("export function ", "function ")
     lesson_help = (MOBILE / "src/guide/lessonHelp.js").read_text(encoding="utf-8")
     src += "\n" + lesson_help.replace("export function ", "function ")
     prompts = (MOBILE / "src/guide/practicePrompts.js").read_text(encoding="utf-8")

@@ -6,7 +6,7 @@ const vm = require('node:vm')
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8')
 const html = read('../miniapp.html')
-const code = read('src/guide/learningGuide.js').replace('export function mountLearningGuide', 'function mountLearningGuide')
+const code = read('src/guide/learningGuide.js').replaceAll('export function ', 'function ')
 const inline = html.split('<!-- BEGIN NUR')[1].split('<!-- END NUR')[0].split('<script>')[1].split('</script>')[0]
 
 test('Telegram and PWA share a plain guide with no character, portrait or external assets', () => {
@@ -28,12 +28,18 @@ function fixture(platform, initialStep = 1, storage) {
   function node(tag) {
     const children = new Map()
     return {
-      tag, isConnected: true, setAttribute() {}, focus() {},
+      tag, isConnected: true, attributes: {}, focus() {},
+      setAttribute(key, value) { this.attributes[key] = value },
+      removeAttribute(key) { delete this.attributes[key] },
       appendChild(item) { nodes.push(item) },
       remove() { nodes.splice(nodes.indexOf(this), 1) },
       querySelector(key) {
         if (!children.has(key)) children.set(key, node(key))
         return children.get(key)
+      },
+      querySelectorAll(key) {
+        assert.equal(key, '[data-page]')
+        return [0, 1, 2, 3].map(i => this.querySelector('[data-page="' + i + '"]'))
       },
       addEventListener(name, fn) { this[name] = fn },
       press(go) { this.click({ target: { closest: () => ({ dataset: { go } }) } }) },
@@ -47,12 +53,61 @@ function fixture(platform, initialStep = 1, storage) {
     openLesson: () => visits.push('lesson'), openList: () => visits.push('list'),
   })
   return {
+    mountTab() {
+      const start = vm.runInNewContext(code + '\nmountHowTo', { document })
+      return start(node('host'), platform, () => visits.push('list'))
+    },
     ...guide, writes, visits, nodes, setStep(step) { currentStep = step },
     launch: nodes.find(n => n.tag === 'button'), dialog: () => nodes.find(n => n.tag === 'dialog'),
   }
 }
 
 for (const platform of ['miniapp', 'pwa']) {
+  test(platform + ' rehearses a task and a quiz locally, with back, retry and replay', () => {
+    const guide = fixture(platform)
+    const unmount = guide.mountTab()
+    const root = guide.nodes.find(n => n.tag === 'section')
+    const get = key => root.querySelector(key)
+    const tap = how => root.click({ target: { closest: () => ({ dataset: { how } }) } })
+    const checked = () => get('[data-how="mark"]').attributes['aria-checked']
+    assert.equal(get('h2').textContent, 'Прочитайте урок')
+    assert.equal(get('[data-how="back"]').hidden, true)
+    tap('next')
+    assert.equal(checked(), 'false')
+    tap('mark')
+    assert.equal(checked(), 'true')
+    tap('mark')
+    assert.equal(checked(), 'false')
+    tap('mark')
+    tap('next')
+    assert.match(get('.how-instruction').textContent, platform === 'miniapp'
+      ? /Пройти тест шага.*Показать результат/ : /Начать тест.*Завершить шаг/)
+    tap('balance')
+    assert.match(get('[role="status"]').textContent, /Попробуйте/)
+    tap('tracker')
+    assert.match(get('[role="status"]').textContent, /Верно/)
+    assert.equal(get('[data-how="balance"]').attributes['aria-pressed'], 'false')
+    tap('back')
+    assert.equal(checked(), 'true')
+    const go = page => root.click({ target: { closest: () => ({ dataset: { page } }) } })
+    go('3')
+    assert.match(get('.how-instruction').textContent, /2 верных ответа из 3/)
+    assert.equal(get('[data-how="lessons"]').textContent, 'Показать ещё раз')
+    tap('lessons')
+    assert.equal(get('[data-page="0"]').attributes['aria-current'], 'step')
+    go('1')
+    assert.equal(checked(), 'false')
+    go('2')
+    assert.equal(get('[role="status"]').textContent, '')
+    assert.deepEqual(guide.visits, [])
+    assert.deepEqual(guide.writes, [])
+    tap('next')
+    tap('next')
+    assert.deepEqual(guide.visits, ['list'])
+    unmount()
+    assert.ok(!guide.nodes.includes(root))
+  })
+
   test(platform + ' explains the real controls, opens the current lesson and remembers dismissal only', () => {
     const guide = fixture(platform)
     guide.offer()
