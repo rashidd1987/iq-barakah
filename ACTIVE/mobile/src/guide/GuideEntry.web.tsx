@@ -1,9 +1,9 @@
-import { useIsFocused } from '@react-navigation/native'
+import { useIsFocused, useNavigation } from '@react-navigation/native'
 import React, { useEffect, useRef } from 'react'
 import type { GuideEntryProps, PracticeProps } from './GuideEntry'
 import { api } from '../utils/api'
 import { mountPractice } from './practice'
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
+import type { BottomTabNavigationProp, BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 import { listRoute } from '../navigation/lessons'
 import type { RootTabParamList } from '../navigation/types'
 import { mountHowTo, mountLearningGuide } from './learningGuide'
@@ -18,7 +18,9 @@ export function GuideTab({ navigation }: BottomTabScreenProps<RootTabParamList, 
   return <div ref={host} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }} />
 }
 
-export function PracticeEntry({ step, skill, completed }: PracticeProps) {
+export function PracticeEntry({ step, skill, completed, checkedTasks }: PracticeProps) {
+  const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>()
+  const instance = useRef<ReturnType<typeof mountPractice> | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const focused = useIsFocused()
   useEffect(() => {
@@ -30,6 +32,7 @@ export function PracticeEntry({ step, skill, completed }: PracticeProps) {
     }
     const practice = mountPractice(host.current, {
       step, skill,
+      openTracker: todayTask => navigation.navigate('Tracker', { todayTask }),
       journey: async () => {
         checkSession()
         return api.get('/mobile/journey')
@@ -40,15 +43,20 @@ export function PracticeEntry({ step, skill, completed }: PracticeProps) {
         return entry ? api.post(path, entry) : api.get(path)
       },
     })
+    instance.current = practice
     function onStorage(e: StorageEvent) {
       if (!e.key || e.key === 'iq_mobile_jwt') practice.destroy()
     }
     window.addEventListener('storage', onStorage)
     return () => {
       window.removeEventListener('storage', onStorage)
+      instance.current = null
       practice.destroy()
     }
-  }, [focused, step, skill, completed])
+  }, [focused, step, skill, completed, navigation])
+  useEffect(() => {
+    instance.current?.setChecked(checkedTasks)
+  }, [focused, step, skill, completed, navigation, checkedTasks])
   return <div ref={host} />
 }
 

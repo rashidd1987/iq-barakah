@@ -14,7 +14,7 @@ export type HomeStackParamList = {
 export type RootTabParamList = {
   Home: undefined
   Lessons: NavigatorScreenParams<LessonsStackParamList> | undefined
-  Tracker: undefined
+  Tracker: { todayTask?: string } | undefined
   Wheel: undefined
   Guide: undefined
   Profile: undefined

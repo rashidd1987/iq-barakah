@@ -147,11 +147,8 @@ test('weekly review counts dates once and only pairs written results for one ste
   assert.equal(snapshot([]).dates.size, 0)
 })
 
-test('private text is shown as text in the journal only, with no storage calls during review', async () => {
-  const entries = [
-    entry('2027-01-03', { status: 'done', reason: null, answer: '<img src=x>', next: 'Завтра & послезавтра' }),
-    entry('2027-01-01', { status: 'done', reason: null, answer: 'Первый итог' }),
-  ]
+const makePractice = vm.runInNewContext('(document, window) => {\n' + inline + '\nreturn mountPractice\n}')
+async function renderPractice(data, checked = []) {
   function node() {
     return {
       innerHTML: '', querySelector: () => body, setAttribute() {}, focus() {}, remove() {}, replaceChildren() {},
@@ -162,20 +159,84 @@ test('private text is shown as text in the journal only, with no storage calls d
   const body = node()
   const host = node()
   const document = Object.assign(node(), { body: node(), getElementById() { return true }, createElement: node })
-  const mount = vm.runInNewContext(inline + '\nmountPractice', { document, window: node() })
-  const calls = []
+  const mount = makePractice(document, node())
+  const calls = [], opened = []
   const instance = mount(host, {
-    step: 22, skill: 'II',
-    request: async value => {
-      calls.push(value)
-      return { active: true, step: 22, skill: 'II', today: '2027-01-03', entries }
-    },
+    step: data.step, skill: data.skill,
+    request: async value => { calls.push(value); return data },
+    openTracker: task => opened.push(task),
   })
+  instance.setChecked(checked)
   await new Promise(resolve => setImmediate(resolve))
   const shell = host.child
-  assert.match(shell.innerHTML, /Посмотреть итог/)
+  const tap = practice => shell.click({ target: { closest: () => ({ dataset: { practice } }) } })
+  return { shell, body, tap, calls, opened, instance }
+}
+
+test('Today renders the server-selected lesson task on both surfaces for all 90 variants and only navigates', async () => {
+  let step = 0
+  for (const level of ['А', 'Б', 'В', 'Г']) {
+    for (const lesson of JSON.parse(read('../pwa_api/content/' + level + '.json'))) {
+      step++
+      for (const skill of ['I', 'II', 'III']) {
+        const index = step === 22 && skill === 'II' ? 1 : 0
+        const task = lesson.tasks[skill][index]
+        const data = Object.freeze({ step, skill, task, today: '2027-01-03', entries: [], active: true })
+        const { shell, body, tap, calls, opened, instance } = await renderPractice(data, [task])
+        await tap('open')
+        for (const view of [shell, body]) {
+          const caption = task.replaceAll('*', '').trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+          assert.ok(view.innerHTML.includes('<p>' + caption + '</p>'), step + '/' + skill)
+          assert.match(view.innerHTML, /data-practice="tracker"/)
+          assert.match(view.innerHTML, /class="jp-checked" *>✓/)
+          assert.doesNotMatch(view.innerHTML, /data-practice="time|jp-example|jp-times/)
+          for (const extra of practicePrompts[step - 1].actions) assert.ok(!view.innerHTML.includes(extra))
+        }
+        await tap('tracker')
+        await tap('tracker')
+        assert.deepEqual(opened, [task, task])
+        assert.deepEqual(calls, [undefined, undefined])
+        instance.destroy()
+      }
+    }
+  }
+  assert.equal(step, 30)
+})
+
+test('an inactive participant can read their journal without a task or tracker link', async () => {
+  const panel = await renderPractice({ step: 8, skill: 'I', active: false, task: 'Недоступно', entries: [], today: '2027-01-03' })
+  await panel.tap('open')
+  assert.doesNotMatch(panel.body.innerHTML + panel.shell.innerHTML, /Недоступно|data-practice="tracker"/)
+  assert.match(panel.body.innerHTML, /Обзор за 7 дней/)
+  assert.deepEqual(panel.calls, [undefined, undefined])
+  panel.instance.destroy()
+})
+
+test('a missing task offers the tracker, never a substitute exercise', async () => {
+  const panel = await renderPractice({ step: 1, skill: 'I', active: true, entries: [], today: '2027-01-03' })
+  await panel.tap('open')
+  assert.match(panel.body.innerHTML, /Откройте трекер/)
+  assert.doesNotMatch(panel.shell.innerHTML, /jp-checked|Перед звонком/)
+  await panel.tap('continuing')
+  assert.match(panel.body.innerHTML, /name="next"[^>]*><\/textarea>/)
+  assert.deepEqual(panel.calls, [undefined, undefined])
+  panel.instance.destroy()
+})
+
+test('private text is shown as text in the journal only, with no storage calls during review', async () => {
+  const entries = [
+    entry('2027-01-03', { status: 'done', reason: null, answer: '<img src=x>', next: 'Завтра & послезавтра' }),
+    entry('2027-01-01', { status: 'done', reason: null, answer: 'Первый итог' }),
+  ]
+  const task = 'Задание <img> & *пример*'
+  const { shell, body, calls, instance, tap } = await renderPractice({
+    active: true, step: 22, skill: 'II', today: '2027-01-03', entries, task,
+  }, ['Другая строка'])
+  assert.match(shell.innerHTML, /Моя запись за сегодня/)
+  assert.match(shell.innerHTML, /Задание &lt;img&gt; &amp; пример/)
+  assert.match(shell.innerHTML, /class="jp-checked" hidden/)
   assert.doesNotMatch(shell.innerHTML, /Первый итог|Завтра|img src/)
-  await shell.click({ target: { closest: () => ({ dataset: { practice: 'week' } }) } })
+  await tap('week')
   assert.match(body.innerHTML, /Что получилось/)
   assert.match(body.innerHTML, /Первый итог.*&lt;img src=x&gt;/s)
   assert.doesNotMatch(body.innerHTML, /<img/)

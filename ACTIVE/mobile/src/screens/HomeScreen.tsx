@@ -67,6 +67,7 @@ export default function HomeScreen({ navigation }: Props) {
     skill: (['I', 'II', 'III'].includes(snapshot.participant.vakt_level ?? '') ? snapshot.participant.vakt_level : 'I') as 'I' | 'II' | 'III',
   } : null
   const [todayHabits, setTodayHabits] = useState<HabitBuckets>({})
+  const [checkedTasks, setCheckedTasks] = useState<string[]>([])
   const [lessonTitle, setLessonTitle] = useState<string | null>(null)
   const personal = usePersonalHabits()
   const [cohortCount, setCohortCount] = useState<number | null>(null)
@@ -84,6 +85,7 @@ export default function HomeScreen({ navigation }: Props) {
       const todayRecord = records.find((record) => record.date === localDateKey())
       const habits = (todayRecord?.habits ?? {}) as HabitBuckets
       setTodayHabits(habits)
+      setCheckedTasks([])
 
       setError(false)
 
@@ -92,6 +94,10 @@ export default function HomeScreen({ navigation }: Props) {
         .then((content) => {
           if (request !== loadGeneration.current) return
           setLessonTitle(content.title)
+          const { level, week, vakt_level } = participant
+          const skill = vakt_level === 'II' || vakt_level === 'III' ? vakt_level : 'I'
+          const tasks = content.tasks[skill] ?? []
+          setCheckedTasks(tasks.filter((_, i) => habits.tasks?.[`${level}:${week}:${skill}:${i}`] === true))
         })
         .catch(() => {
           if (request !== loadGeneration.current) return
@@ -109,7 +115,13 @@ export default function HomeScreen({ navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       void load()
-      return () => { loadGeneration.current++ }
+      // A mark may have changed in Telegram while this tab was in the background.
+      const resume = () => { if (!document.hidden) void load() }
+      if (Platform.OS === 'web') document.addEventListener('visibilitychange', resume)
+      return () => {
+        loadGeneration.current++
+        if (Platform.OS === 'web') document.removeEventListener('visibilitychange', resume)
+      }
     }, [load]),
   )
 
@@ -178,7 +190,8 @@ export default function HomeScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        {position && weekData && <PracticeEntry step={currentWeek} skill={position.skill} completed={completedSteps} />}
+        {position && weekData && <PracticeEntry step={currentWeek} skill={position.skill}
+          checkedTasks={checkedTasks} completed={completedSteps} />}
 
         <GuideEntry
           lesson={position && weekData && snapshot.participant.is_active
