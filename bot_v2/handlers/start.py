@@ -1,4 +1,5 @@
 """Хендлер /start и главное меню."""
+import logging
 from aiogram import Router, F
 from aiogram.filters import Command, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -36,6 +37,7 @@ from bot_v2.services.program import TARIFFS
 from bot_v2.services.pwa_login import confirm_pwa_request
 
 router = Router(name="start")
+_log = logging.getLogger(__name__)
 
 BOTTOM_TEXTS = {
     "diag": {BTN_DIAG, t("ru", "bottom.diag")},
@@ -59,24 +61,76 @@ class OnboardingStates(StatesGroup):
     source = State()
 
 
-@router.message(Command("cabinet"))
-@router.message(StateFilter("*"), F.text.in_({t(lang, "bottom.miniapp") for lang in SUPPORTED_LANGS} | {"📱 Личный кабинет (в Telegram)"}))
+# Older Telegram clients can keep the previous reply keyboard indefinitely.
+_LEGACY_CABINET = {
+    "📱 Личный кабинет (в Telegram)", "📱 Personal cabinet (in Telegram)",
+    "📱 الحساب الشخصي (في تيليجرام)", "📱 Kişisel kabinet (Telegram'da)",
+}
+_CABINET_TEXTS = {t(lang, "bottom.miniapp") for lang in SUPPORTED_LANGS}
+
+
+async def _install_cabinet_menu(message: Message, lang: str, url: str):
+    """A chat menu, unlike a reply-keyboard WebApp, supplies Telegram initData."""
+    from urllib.parse import urlsplit
+    from aiogram.exceptions import TelegramAPIError
+    from aiogram.types import MenuButtonWebApp, WebAppInfo
+
+    if message.chat.type != "private":
+        return
+    menu = MenuButtonWebApp(
+        text=t(lang, "bottom.miniapp").removeprefix("📱 "),
+        web_app=WebAppInfo(url=url),
+    )
+    try:
+        current = await message.bot.get_chat_menu_button(chat_id=message.chat.id, request_timeout=4)
+        if isinstance(current, MenuButtonWebApp):
+            # Leave a different app (for example, a pilot) alone.
+            old, new = urlsplit(current.web_app.url), urlsplit(url)
+            if (old.scheme, old.netloc, old.path) != (new.scheme, new.netloc, new.path):
+                return
+            if current.text == menu.text and current.web_app.url == url:
+                return
+        await message.bot.set_chat_menu_button(
+            chat_id=message.chat.id, menu_button=menu, request_timeout=4,
+        )
+    except (TelegramAPIError, TimeoutError) as exc:
+        _log.warning("Could not update Telegram cabinet menu (%s)", type(exc).__name__)
+
+
+@router.message(Command("cabinet"), F.chat.type == "private")
+@router.message(StateFilter("*"), F.chat.type == "private", F.text.in_(_CABINET_TEXTS | _LEGACY_CABINET))
 async def msg_cabinet(message: Message, session: AsyncSession, config: Config):
     from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
     from bot_v2.keyboards.inline import _miniapp_url_with_params
+
     lang = await _message_lang(session, message)
-    await message.answer("Откройте личный кабинет — данные синхронизируются с вашим аккаунтом.",
+    url = _miniapp_url_with_params(config.miniapp_url, lang)
+    # Telegram accepts only one markup per message. Replace the old keyboard
+    # on a repair command, then send a signed launch without touching lessons.
+    if message.text not in _CABINET_TEXTS:
+        await message.answer(
+            t(lang, "cabinet.refresh"), disable_notification=True, parse_mode=None,
+            reply_markup=kb_bottom_menu(config.miniapp_url, lang),
+        )
+    await message.answer(
+        t(lang, "cabinet.prompt"), parse_mode=None,
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text=t(lang, "bottom.miniapp"),
-                web_app=WebAppInfo(url=_miniapp_url_with_params(config.miniapp_url, lang)))]]))
+            InlineKeyboardButton(text=t(lang, "cabinet.open"), web_app=WebAppInfo(url=url))
+        ]]),
+    )
+    await _install_cabinet_menu(message, lang, url)
 
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, session: AsyncSession, config: Config, state: FSMContext):
-    await state.clear()
     user = message.from_user
     parts = (message.text or "").split()
     payload = parts[1] if len(parts) > 1 else ""
+    if payload == "cabinet":
+        if message.chat.type == "private":
+            await msg_cabinet(message, session, config)
+        return
+    await state.clear()
     if payload.startswith("pwa_"):
         await message.answer(await confirm_pwa_request(user, payload[4:], config))
         return
@@ -92,9 +146,9 @@ async def cmd_start(message: Message, session: AsyncSession, config: Config, sta
     lang = db_user.language_code or normalize_lang(user.language_code)
     participant = await _get_participant(session, db_user.id)
 
-    if payload == "cabinet":
-        await msg_cabinet(message, session, config)
-        return
+    if not payload and message.chat.type == "private":
+        from bot_v2.keyboards.inline import _miniapp_url_with_params
+        await _install_cabinet_menu(message, lang, _miniapp_url_with_params(config.miniapp_url, lang))
 
     # UTM deep link utm__<source>__<campaign>__...
     if payload.startswith("utm__"):

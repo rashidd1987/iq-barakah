@@ -1,38 +1,84 @@
-"""The reply keyboard must lead to a signed inline launch, never an unsigned WebApp."""
+"""Exercise cabinet entry points without a live bot or any participant writes."""
 import ast
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
+from urllib.parse import parse_qs, urlencode, urlparse, urlsplit
 
-ROOT=Path(__file__).parents[2]
-def function(path,name):
- node=next(n for n in ast.parse((ROOT/path).read_text()).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==name)
- node.decorator_list=[]
- node.body=[n for n in node.body if not isinstance(n,(ast.Import,ast.ImportFrom))]
- return compile(ast.fix_missing_locations(ast.Module(body=[node],type_ignores=[])),str(path),'exec')
-def obj(**kw):return SimpleNamespace(**kw)
+ROOT = Path(__file__).parents[1]
+URL = "https://example.com/miniapp.html?v=old"
+
+
+def load(scope, path, *names):
+    """Keep these checks runnable in the dependency-free Python CI job."""
+    tree = ast.parse((ROOT / path).read_text())
+    for name in names:
+        node = next(n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and n.name == name)
+        node.decorator_list = []
+        node.body = [n for n in node.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
+        exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), scope)
+
+
+class Menu(SimpleNamespace):
+    pass
+
+
 class CabinetLaunchTest(IsolatedAsyncioTestCase):
- async def test_reply_button_does_not_launch_unsigned_app(self):
-  c=dict(ReplyKeyboardMarkup=obj,KeyboardButton=obj,normalize_lang=lambda x:x,t=lambda lang,key:key)
-  exec(function('bot_v2/keyboards/inline.py','kb_bottom_menu'),c)
-  kb=c['kb_bottom_menu']('https://example.com/app')
-  button=next(b for row in kb.keyboard for b in row if b.text=='bottom.miniapp')
-  self.assertFalse(hasattr(button,'web_app'))
- async def test_cabinet_returns_signed_capable_inline_button_without_changing_progress(self):
-  c=dict(Message=object,AsyncSession=object,Config=object,InlineKeyboardButton=obj,InlineKeyboardMarkup=obj,WebAppInfo=obj,
-         _message_lang=AsyncMock(return_value='ru'),_miniapp_url_with_params=lambda url,lang:url+'?lang='+lang,t=lambda l,k:k)
-  exec(function('bot_v2/handlers/start.py','msg_cabinet'),c)
-  message=obj(answer=AsyncMock());session=object()
-  await c['msg_cabinet'](message,session,obj(miniapp_url='https://example.com/app'))
-  message.answer.assert_awaited_once()
-  markup=message.answer.await_args.kwargs['reply_markup']
-  self.assertEqual(markup.inline_keyboard[0][0].web_app.url,'https://example.com/app?lang=ru')
+    def setUp(self):
+        obj = SimpleNamespace
+        self.bot = obj(get_chat_menu_button=AsyncMock(return_value=None),
+                       set_chat_menu_button=AsyncMock())
+        self.msg = obj(answer=AsyncMock(), text="/cabinet", chat=obj(type="private", id=123),
+                       from_user=obj(id=123), bot=self.bot)
+        self.config = obj(miniapp_url=URL)
+        self.ctx = dict(
+            Message=object, AsyncSession=object, Config=object, FSMContext=object,
+            ReplyKeyboardMarkup=obj, KeyboardButton=obj, InlineKeyboardMarkup=obj,
+            InlineKeyboardButton=obj, MenuButtonWebApp=Menu, WebAppInfo=obj,
+            normalize_lang=lambda x: x, urlencode=urlencode, urlsplit=urlsplit,
+            _message_lang=AsyncMock(return_value="ru"), _log=Mock(), TelegramAPIError=RuntimeError,
+            t=lambda lang, key: "📱 Личный кабинет" if key == "bottom.miniapp" else key,
+            _CABINET_TEXTS={"📱 Личный кабинет"},
+        )
+        load(self.ctx, "keyboards/inline.py", "kb_bottom_menu", "_miniapp_url_with_params")
+        load(self.ctx, "handlers/start.py", "_install_cabinet_menu", "msg_cabinet", "cmd_start")
 
- async def test_launch_url_has_release_cache_key(self):
-  from urllib.parse import urlencode,parse_qs,urlparse
-  c=dict(normalize_lang=lambda x:x,urlencode=urlencode)
-  exec(function('bot_v2/keyboards/inline.py','_miniapp_url_with_params'),c)
-  url=c['_miniapp_url_with_params']('https://example.com/miniapp.html?v=old','ru')
-  self.assertEqual(parse_qs(urlparse(url).query)['release'],['20261204a'])
-  self.assertEqual(parse_qs(urlparse(url).query)['v'],['old'])
+    async def test_repair_replaces_cached_keyboard_and_installs_signed_chat_menu(self):
+        await self.ctx["msg_cabinet"](self.msg, object(), self.config)
+        refresh, launch = self.msg.answer.await_args_list
+        keyboard = refresh.kwargs["reply_markup"].keyboard
+        button = next(b for row in keyboard for b in row if b.text == "📱 Личный кабинет")
+        self.assertFalse(hasattr(button, "web_app"))
+        inline = launch.kwargs["reply_markup"].inline_keyboard[0][0]
+        installed = self.bot.set_chat_menu_button.await_args.kwargs
+        self.assertEqual(installed["chat_id"], 123)
+        self.assertEqual(installed["menu_button"].web_app.url, inline.web_app.url)
+        self.assertEqual(parse_qs(urlparse(inline.web_app.url).query),
+                         {"v": ["old"], "lang": ["ru"], "release": ["20261226a"]})
+
+    async def test_reply_tap_sends_only_launch_even_if_menu_api_is_down(self):
+        self.msg.text = "📱 Личный кабинет"
+        self.bot.get_chat_menu_button.side_effect = TimeoutError
+        await self.ctx["msg_cabinet"](self.msg, object(), self.config)
+        self.msg.answer.assert_awaited_once()
+        self.assertTrue(self.msg.answer.await_args.kwargs["reply_markup"].inline_keyboard[0][0].web_app)
+
+    async def test_existing_menu_is_preserved(self):
+        for url in ["https://other.example/app", self.ctx["_miniapp_url_with_params"](URL, "ru")]:
+            self.bot.get_chat_menu_button.return_value = Menu(
+                text="Личный кабинет", web_app=SimpleNamespace(url=url))
+            await self.ctx["msg_cabinet"](self.msg, object(), self.config)
+        self.bot.set_chat_menu_button.assert_not_awaited()
+
+    async def test_recovery_link_keeps_fsm_and_does_not_register_user(self):
+        self.msg.text = "/start cabinet"
+        state = AsyncMock()
+        await self.ctx["cmd_start"](self.msg, object(), self.config, state)
+        state.clear.assert_not_awaited()
+        self.assertEqual(self.msg.answer.await_count, 2)
+        self.msg.chat.type = "group"
+        await self.ctx["cmd_start"](self.msg, object(), self.config, state)
+        self.assertEqual(self.msg.answer.await_count, 2)
+        state.clear.assert_not_awaited()
