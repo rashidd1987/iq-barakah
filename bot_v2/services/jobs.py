@@ -231,6 +231,10 @@ async def job_progress_mirror(bot: Bot, miniapp_url: str):
     async with get_session_factory()() as session:
         rows = await _get_active_participants(session)
         for participant, user in rows:
+            from bot_v2.services.forum_access import student_view
+            participant = await student_view(session, participant)
+            if not participant.is_active:
+                continue
             level = participant.level
             week = participant.week
 
@@ -330,7 +334,8 @@ async def job_check_payments(bot, config):
                         db_pay = (await session.execute(
                             select(Payment).where(Payment.id == payment.id).with_for_update()
                         )).scalar_one_or_none()
-                        if not db_pay or db_pay.status == "paid":
+                        if (not db_pay or db_pay.status != "pending" or db_pay.yoo_payment_id != yoo_id
+                                or db_pay.tariff_id != payment.tariff_id or db_pay.user_id != payment.user_id):
                             continue
                         db_pay.status = "paid"
                         db_pay.paid_at = _dt.datetime.now(timezone.utc)
@@ -343,8 +348,8 @@ async def job_check_payments(bot, config):
                         # Активируем участника
                         level = TARIFF_LEVEL_MAP.get(payment.tariff_id)
                         if level:
-                            p_repo = ParticipantRepo(session)
-                            participant = await p_repo.activate(payment.user_id, level=level, week=1)
+                            from bot_v2.services.forum_access import apply_purchase
+                            participant = await apply_purchase(session, payment.user_id, level)
                             await session.flush()
 
                             # Для Старта (vakt) — сначала диагностика уровня, потом урок

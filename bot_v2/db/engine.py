@@ -234,6 +234,18 @@ def _ensure_compat_columns(sync_conn):
     if "last_utm_source" not in user_columns:
         sync_conn.execute(text("ALTER TABLE users ADD COLUMN last_utm_source VARCHAR(256)"))
 
+    # Keep forum attribution even after another campaign changes last_utm_source.
+    # Do not touch participants, week_acks or tracker_records.
+    if "forum_start" not in user_columns:
+        sync_conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS forum_start BOOLEAN"))
+        sync_conn.execute(text("""
+            UPDATE users AS u SET forum_start=TRUE
+            WHERE u.utm_source IN ('forum2026','forum_return')
+               OR u.last_utm_source IN ('forum2026','forum_return')
+               OR EXISTS (SELECT 1 FROM bot_settings s
+                          WHERE s.key=concat('forum2026:', u.id) AND s.value='1')
+        """))
+
     # Баракаты
     if "referral_code" not in user_columns:
         sync_conn.execute(text("ALTER TABLE users ADD COLUMN referral_code VARCHAR(32)"))

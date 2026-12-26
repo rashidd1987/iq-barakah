@@ -29,7 +29,7 @@ class BotQuizGateTest(unittest.IsolatedAsyncioTestCase):
   call=SimpleNamespace(answer=AsyncMock(),from_user=SimpleNamespace(id=999),data=f'test_ans:{step}:{index}:{answer}:{total}',message=SimpleNamespace(answer=AsyncMock()))
   complete=AsyncMock()
   c={k:object for k in ['CallbackQuery','AsyncSession','FSMContext','Config']}
-  c.update(ParticipantRepo=lambda _:repo,Participant=SimpleNamespace(id=1),select=lambda _:query,_user_lang=AsyncMock(return_value='ru'),get_test=lambda *args:QUESTIONS,quiz_passed=quiz_passed,_complete_step=complete,InlineKeyboardButton=lambda **kw:kw,InlineKeyboardMarkup=lambda **kw:kw)
+  c.update(student_view=AsyncMock(return_value=p),ParticipantRepo=lambda _:repo,Participant=SimpleNamespace(id=1),select=lambda _:query,_user_lang=AsyncMock(return_value='ru'),get_test=lambda *args:QUESTIONS,quiz_passed=quiz_passed,_complete_step=complete,InlineKeyboardButton=lambda **kw:kw,InlineKeyboardMarkup=lambda **kw:kw)
   exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),'exec'),c)
   await c['cb_test_answer'](call,session,state)
   return complete,call,session
@@ -71,7 +71,8 @@ class BotQuizConcurrencyTest(unittest.IsolatedAsyncioTestCase):
    async def update(**kw):shared.update(kw)
    state=SimpleNamespace(get_data=read,update_data=update)
    c={k:object for k in ['CallbackQuery','AsyncSession','FSMContext','Config']}
-   c.update(ParticipantRepo=ParticipantRepo,Participant=Participant,WeekAck=WeekAck,select=select,insert=insert,_user_lang=AsyncMock(return_value='ru'),get_test=lambda *args:QUESTIONS,quiz_passed=quiz_passed,LEVEL_WEEKS={'Б':8},t=lambda *args,**kw:'test',asyncio=asyncio,_send_next_step=AsyncMock())
+   from bot_v2.services.forum_access import student_view
+   c.update(student_view=student_view,ParticipantRepo=ParticipantRepo,Participant=Participant,WeekAck=WeekAck,select=select,insert=insert,_user_lang=AsyncMock(return_value='ru'),get_test=lambda *args:QUESTIONS,quiz_passed=quiz_passed,LEVEL_WEEKS={'Б':8},t=lambda *args,**kw:'test',asyncio=asyncio,_send_next_step=AsyncMock())
    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(source),'exec'),c)
    async def answer():
     call=SimpleNamespace(answer=AsyncMock(),from_user=SimpleNamespace(id=case.uid),data='test_ans:2:2:1:3',message=SimpleNamespace(answer=AsyncMock()),bot=None)

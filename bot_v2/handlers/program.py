@@ -19,6 +19,7 @@ from bot_v2.keyboards import kb_week_ack
 from bot_v2.services.i18n import t
 from bot_v2.services.program import LEVEL_NAMES, LEVEL_WEEKS
 from bot_v2.services.program_content import PROGRAM
+from bot_v2.services.forum_access import student_view
 from bot_v2.services.step_tests import get_test
 
 logger = logging.getLogger(__name__)
@@ -30,8 +31,8 @@ router = Router(name="program")
 async def cmd_progress(message: Message, session: AsyncSession):
     lang = await _user_lang(session, message.from_user.id)
     repo = ParticipantRepo(session)
-    p = await repo.get(message.from_user.id)
-    if not p:
+    p = await student_view(session, await repo.get(message.from_user.id))
+    if not p or not p.is_active:
         await message.answer(t(lang, "progress.not_active"))
         return
 
@@ -52,8 +53,8 @@ async def cb_week_ack(call: CallbackQuery, session: AsyncSession, state: FSMCont
     uid = call.from_user.id
     lang = await _user_lang(session, uid)
     repo = ParticipantRepo(session)
-    p = await repo.get(uid)
-    if not p:
+    p = await student_view(session, await repo.get(uid))
+    if not p or not p.is_active:
         await call.message.answer(t(lang, "week.not_active"))
         return
 
@@ -107,7 +108,7 @@ async def cb_test_answer(call: CallbackQuery, session: AsyncSession, state: FSMC
 
     # Serialize against PWA/API completions and stale/double callbacks.
     locked = await session.execute(select(Participant).where(Participant.id == p.id).with_for_update().execution_options(populate_existing=True))
-    p = locked.scalar_one_or_none()
+    p = await student_view(session, locked.scalar_one_or_none())
     if not p or not p.is_active or p.week != step:
         return
     attempt = (await state.get_data()).get("step_test") or {}
@@ -177,9 +178,10 @@ async def _complete_step(call: CallbackQuery, session: AsyncSession, p, lang: st
 
     if current_step >= max_steps:
         # Последний шаг — выпускаем
-        p.is_active = False
-        from datetime import datetime, timezone
-        p.graduated_at = datetime.now(timezone.utc)
+        if not getattr(p, "forum_projection", False):
+            from datetime import datetime, timezone
+            p.is_active = False
+            p.graduated_at = datetime.now(timezone.utc)
         await call.message.answer(
             t(lang, "week.graduated", level=level),
             parse_mode="Markdown"
@@ -191,7 +193,8 @@ async def _complete_step(call: CallbackQuery, session: AsyncSession, p, lang: st
         return
 
     # Открываем следующий шаг сразу
-    p.week = current_step + 1
+    if not getattr(p, "forum_projection", False):
+        p.week = current_step + 1
     await session.flush()  # middleware закоммитит после return; sleep(2) в задаче даст время
 
     await call.message.answer(
@@ -224,6 +227,9 @@ async def send_weekly_lesson(bot, user_id: int, participant, session: AsyncSessi
     """Отправить урок недели участнику."""
     from bot_v2.db.repositories import LessonMediaRepo
 
+    participant = await student_view(session, participant)
+    if not participant or not participant.is_active:
+        return
     level = participant.level
     week = participant.week
     max_weeks = LEVEL_WEEKS.get(level, 8)

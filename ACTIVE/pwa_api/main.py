@@ -19,6 +19,7 @@ import uuid
 # deps) so the muhasaba AI reflection is identical whether answered in the bot or here.
 from bot_v2.services.jarwas import ask_jarwas_muhasaba, setup_jarwas
 from bot_v2.services.program import get_tariff_view
+from iqb_shared.forum_access import ACCESS_SQL, START_CREDITS_SQL, start_position
 setup_jarwas(os.environ.get('ANTHROPIC_API_KEY', ''))
 
 SECRET = os.environ.get('JWT_SECRET', 'change-me-in-production')
@@ -537,12 +538,9 @@ async def progress(user_id: int = Depends(verify_token)):
         user = await conn.fetchrow('SELECT tg_id FROM pwa_users WHERE id=$1', user_id)
         participant = None
         if user and user['tg_id']:
-            participant = await conn.fetchrow(
-                '''SELECT level, week, vakt_level
-                   FROM participants
-                   WHERE user_id=$1 AND is_active=TRUE''',
-                user['tg_id'],
-            )
+            participant = await _current_program(conn, user['tg_id'])
+            if participant and not participant['is_active']:
+                participant = None
         tracker = await conn.fetch('SELECT date, data FROM pwa_tracker WHERE user_id=$1 ORDER BY date DESC LIMIT 30', user_id)
         wheel   = await conn.fetchrow('SELECT scores FROM pwa_wheel WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1', user_id)
         ship    = await conn.fetch('SELECT type, scores, avg, created_at FROM pwa_ship WHERE user_id=$1 ORDER BY created_at DESC LIMIT 2', user_id)
@@ -858,7 +856,14 @@ async def _current_program(conn, user_id: int, *, lock: bool = False):
                ORDER BY is_active DESC, id DESC LIMIT 1'''
     if lock:
         query += ' FOR UPDATE'
-    return await conn.fetchrow(query, user_id)
+    row = await conn.fetchrow(query, user_id)
+    if not row or row['level'] == 'А':
+        return row
+    access = await conn.fetchrow(ACCESS_SQL.replace(':uid', '$1'), user_id)
+    if access and access['forum'] and not access['paid_path']:
+        credits = await conn.fetch(START_CREDITS_SQL.replace(':uid', '$1'), user_id)
+        return {**row, **start_position(credits, row['is_active'])}
+    return row
 
 @app.get('/mobile/participant')
 async def mobile_participant(tg_id: int = Depends(verify_mobile_token)):
@@ -1185,7 +1190,7 @@ async def mobile_payment_status(
     }
 
 @app.get('/mobile/profile')
-async def mobile_profile(tg_id: int = Depends(verify_mobile_token)):
+async def mobile_profile(tg_id: int = Depends(verify_mobile_token), lessons: bool = False):
     """Единый кабинет ученика для native-приложения и PWA.
 
     Денежные показатели строятся только по successful payments. Поле
@@ -1288,6 +1293,7 @@ async def mobile_profile(tg_id: int = Depends(verify_mobile_token)):
     referral_paid = int(referral_summary['paid_total'] or 0)
     community_paid = int(community['paid_total'] or 0)
     return {
+        **({'lessons': _season_materials(current)} if lessons else {}),
         'personal': {
             'name': user['name'],
             'username': user['username'],
@@ -1689,6 +1695,32 @@ async def mobile_activity_feed(limit: int = 20, tg_id: int = Depends(verify_mobi
         for r in rows
     ]
 
+def _lesson_available(program, level, week):
+    if not program or program['level'] not in LEVEL_OFFSET:
+        return False
+    current = _program_step(program['level'], program['week'])
+    target = _program_step(level, week)
+    return bool(current and target and target <= current)
+
+
+def _season_materials(program):
+    """Authenticated miniapp only. Return the opened part of the paid course."""
+    result = {}
+    for level in ('Б', 'В', 'Г'):
+        for week in range(1, LEVEL_WEEKS[level] + 1):
+            if not _lesson_available(program, level, week):
+                break
+            lesson = _load_lesson_content(level, week)
+            quiz = _load_quiz(level, week)
+            if not lesson or not quiz:
+                raise HTTPException(503, 'Урок пока недоступен')
+            result.setdefault(level, []).append({
+                'text': lesson['text'], 'hadith': lesson['hadith'],
+                'tasks': lesson['tasks'], 'quiz': quiz,
+            })
+    return result
+
+
 async def _require_lesson_access(level: str, week: int, tg_id: int):
     if level not in LEVEL_OFFSET or not 1 <= week <= LEVEL_WEEKS[level]:
         raise HTTPException(404, 'Шаг не найден')
@@ -1696,7 +1728,7 @@ async def _require_lesson_access(level: str, week: int, tg_id: int):
         raise HTTPException(500, 'База данных не подключена')
     async with db_pool.acquire() as conn:
         p = await _current_program(conn, tg_id)
-    if not p or p['level'] not in LEVEL_OFFSET or LEVEL_OFFSET[level] + week > LEVEL_OFFSET[p['level']] + p['week']:
+    if not _lesson_available(p, level, week):
         raise HTTPException(403, 'Этот шаг ещё не открыт')
 
 @app.get('/mobile/content/{level}/{week}')
@@ -1741,6 +1773,8 @@ async def mobile_week_ack(req: WeekAckReq, tg_id: int = Depends(verify_mobile_to
             p = await _current_program(conn, tg_id, lock=True)
             if not p:
                 raise HTTPException(404, 'Участник не найден')
+            if p.get('forum_projection') and req.level != 'А':
+                raise HTTPException(403, 'Следующий сезон доступен после оплаты «Пути»')
             acknowledged = await conn.fetchval(
                 'SELECT EXISTS(SELECT 1 FROM week_acks WHERE user_id=$1 AND level=$2 AND week=$3)',
                 tg_id, req.level, req.week,
@@ -1765,6 +1799,11 @@ async def mobile_week_ack(req: WeekAckReq, tg_id: int = Depends(verify_mobile_to
                 tg_id, req.level, req.week, datetime.utcnow(),
             )
             if inserted is not None:
+                # A projected Start advances only by genuine quiz credits. The
+                # original season position stays intact for a later purchase.
+                if p.get('forum_projection'):
+                    current = await _current_program(conn, tg_id)
+                    return {'ok': True, 'graduated': not current['is_active']}
                 if req.week < LEVEL_WEEKS[req.level]:
                     await conn.execute(
                         'UPDATE participants SET week=week+1 WHERE id=$1 AND user_id=$2',

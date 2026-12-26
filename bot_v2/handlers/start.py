@@ -532,6 +532,7 @@ async def cmd_start(message: Message, session: AsyncSession, config: Config, sta
         if not db_user.utm_source:
             db_user.utm_source = "forum_return"
         db_user.last_utm_source = "forum_return"
+        db_user.forum_start = True
         await session.flush()
 
         name_first = (db_user.name or "").split()[0] if db_user.name else ""
@@ -596,6 +597,7 @@ async def cmd_start(message: Message, session: AsyncSession, config: Config, sta
         if not db_user.utm_source:
             db_user.utm_source = "forum2026"
         db_user.last_utm_source = "forum2026"
+        db_user.forum_start = True
         await session.flush()
 
         name_first = (db_user.name or "").split()[0] if db_user.name else ""
@@ -871,6 +873,11 @@ async def msg_program(message: Message, state: FSMContext, session: AsyncSession
         streak = int(streak_val)
     except ValueError:
         streak = 0
+
+    if participant and participant.level == "А" and participant.graduated_at:
+        from bot_v2.services.forum_access import offer_path
+        await offer_path(message)
+        return
 
     if not participant or not participant.is_active:
         await message.answer(
@@ -1503,8 +1510,9 @@ def _build_howto_instruction(lang: str) -> str:
 
 async def _get_participant(session: AsyncSession, user_id: int) -> Participant | None:
     from sqlalchemy import select
+    from bot_v2.services.forum_access import student_view
     result = await session.execute(select(Participant).where(Participant.user_id == user_id))
-    return result.scalar_one_or_none()
+    return await student_view(session, result.scalar_one_or_none())
 
 
 async def _latest_diag(session: AsyncSession, user_id: int) -> DiagResult | None:
