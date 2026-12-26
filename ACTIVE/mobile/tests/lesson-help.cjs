@@ -30,7 +30,7 @@ test('one shared reflection per step, with the actual practice for each of 90 le
         assert.equal(mini.task, task)
         assert.equal(pwa.task, task)
         assert.match(mini.hint, /Пройти тест шага/)
-        assert.match(pwa.hint, /Начать тест/)
+        assert.match(pwa.hint, /Пройти тест шага/)
         assert.match(message({ ...input, current: false }).hint, /текущему шагу/)
         prompts.add(pwa.text)
       }
@@ -48,7 +48,7 @@ test('only saved steps get a confirmation, including season ends and a sparse fi
   for (const step of [6, 14, 22]) {
     const saved = message({ kind: 'saved', step, graduated: true })
     assert.ok(saved.text.startsWith('Шаг ' + step + ' зачтён.'))
-    assert.match(saved.text, /куратору/)
+    assert.match(saved.text, step === 6 ? /после оплаты/ : /куратору/)
     assert.doesNotMatch(saved.text, /открыт/)
   }
   const final = message({ kind: 'saved', step: 30, graduated: true })
@@ -90,6 +90,7 @@ function lessonSheet(skill, fullAccess = true) {
   }
   const section = (start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)))
   vm.runInNewContext([
+    lessonHelp.split("function renderLessonHelp")[0],
     section('const TEXT =', 'const EXTRA_TEXT'),
     "let currentLang = 'ru'",
     section('function t(key)', 'function tf(key'),
@@ -120,8 +121,15 @@ test('Telegram renders full PWA lessons and tasks, in order, for 30 steps at eve
       assert.equal(quote.children.at(-1).textContent, lesson.hadith)
       const paragraphs = lesson.text[skill].split('\n').map(line => line.trim()).filter(Boolean)
       assert.deepEqual(article.children.filter(n => n.tag === 'p').map(n => n.textContent), paragraphs, `step ${step} / ${skill}`)
-      assert.deepEqual(practice.children.slice(1).map(row => row.children.at(-1).textContent), lesson.tasks[skill])
-      assert.equal(get('sl-lesson-help').state.task, lesson.tasks[skill][0])
+      const main = step === 22 && skill === 'II' ? 1 : 0
+      const tasks = lesson.tasks[skill]
+      assert.equal(practice.children[0].textContent, 'Главное задание')
+      assert.equal(practice.children[1].textContent, tasks[main])
+      const extras = practice.children[2]
+      assert.equal(extras.tag,'details')
+      assert.deepEqual(extras.children.slice(1).map(row => row.children.at(-1).textContent), tasks.filter((_, i) => i !== main))
+      assert.equal(get('sl-lesson-help').state.task, tasks[main])
+      assert.equal(get('sl-rows').children.some(el=>el.id === 'sl-test'), step === 30)
       assert.equal(get('sl-jump').hidden, false)
       assert.doesNotMatch(get('sl-btns').markup, /fullbot|в боте/i)
     })

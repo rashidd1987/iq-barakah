@@ -188,3 +188,48 @@ class ForumAccess(unittest.IsolatedAsyncioTestCase):
         rows=await self.db.fetch('SELECT level,week,is_active FROM participants')
         self.assertEqual([tuple(r) for r in rows],[('Б',1,True)])
         self.assertEqual(await self.db.fetchval('SELECT count(*) FROM week_acks'),0)
+
+    async def test_offer_starts_on_credit_not_on_lesson_delivery(self):
+        uid = self.uid
+        await self.enter(uid)
+        await self.diagnostic(uid, 0)
+        await self.db.execute("UPDATE participants SET week=6 WHERE user_id=$1", uid)
+        call, state, data = self.event(uid), AsyncMock(), {}
+        async def update(**values):
+            data.update(values)
+        state.get_data.return_value = data
+        state.update_data.side_effect = update
+        async def offer():
+            return await self.db.fetchval("SELECT value FROM bot_settings WHERE key=$1", f"s1_offer_at:{uid}")
+        async with self.factory.begin() as session:
+            row = await self.program.ParticipantRepo(session).get(uid)
+            with patch.object(self.program, '_send_vakt_graduation_upsell', new_callable=AsyncMock) as send:
+                await self.program.send_weekly_lesson(call.bot, uid, row, session, self.config)
+                send.assert_not_called()
+        self.assertIsNone(await offer())
+        questions = self.program.get_test('А',6,'I')
+        for passed in (False, True):
+            async with self.factory.begin() as session:
+                await self.program.cb_week_ack(call, session, state, self.config)
+            positions = set()
+            for idx, question in enumerate(questions):
+                buttons = call.message.answer.await_args.kwargs['reply_markup'].inline_keyboard
+                answer = (question['correct'] + (0 if passed and idx != 1 else 1)) % 4
+                for position, (button,) in enumerate(buttons):
+                    canonical = int(button.callback_data.split(':')[3])
+                    self.assertTrue(button.text.endswith(question['opts'][canonical][:40]))
+                    if canonical == question['correct']:
+                        positions.add(position)
+                    if canonical == answer:
+                        call.data = button.callback_data
+                async with self.factory.begin() as session:
+                    await self.program.cb_test_answer(call, session, state, self.config)
+            self.assertEqual(len(positions), 3)
+            self.assertEqual(bool(await offer()), passed)
+        first = await offer()
+        async with self.factory.begin() as session:
+            await self.program.cb_test_answer(call, session, state, self.config)
+        self.assertEqual(await offer(), first)
+        texts = [str(c.kwargs.get('text','')) for c in call.bot.send_message.await_args_list]
+        self.assertEqual(sum('3 500' in text for text in texts), 1)
+        self.assertEqual(await self.db.fetchval('SELECT count(*) FROM tracker_records'), 0)

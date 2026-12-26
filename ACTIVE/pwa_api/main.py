@@ -744,6 +744,7 @@ LEVEL_WEEKS = {'А': 6, 'Б': 8, 'В': 8, 'Г': 8}
 
 from iqb_shared.tracker import BUCKETS, project_tracker, count_task_marks
 from iqb_shared.quiz import quiz_passed
+from iqb_shared.start_offer import START_OFFER_SQL
 
 CONTENT_DIR = Path(__file__).parent / 'content'
 _content_cache: Dict[str, dict] = {}
@@ -1799,6 +1800,8 @@ async def mobile_week_ack(req: WeekAckReq, tg_id: int = Depends(verify_mobile_to
                 tg_id, req.level, req.week, datetime.utcnow(),
             )
             if inserted is not None:
+                if req.level == 'А' and req.week == 6:
+                    await conn.fetchval(START_OFFER_SQL.replace(':uid', '$1'), tg_id)
                 # A projected Start advances only by genuine quiz credits. The
                 # original season position stays intact for a later purchase.
                 if p.get('forum_projection'):
