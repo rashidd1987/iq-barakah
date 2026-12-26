@@ -39,6 +39,12 @@ export function practiceWeek(snapshot) {
   }
 }
 
+// Strip paired emphasis markers only when displaying a task. Keep the
+// original string for matching the server choice against the lesson list.
+export function taskCaption(text) {
+  return text.replace(/\*([^*\n]+)\*/g, '$1').trim()
+}
+
 export function mountPractice(host, options) {
   const { step, skill, request } = options
   const topic = practicePrompts[step - 1]
@@ -61,23 +67,40 @@ export function mountPractice(host, options) {
   let snapshot, week, dialog, opener, page, draft
   let busy = false, stopped = false, generation = 0
 
+  // The tracker owns completion. A journal entry (even "done") is never a check.
+  let checked = []
+  function setChecked(tasks) {
+    checked = tasks
+    for (const root of [shell, dialog]) {
+      const badge = root?.querySelector('.jp-checked')
+      if (badge) badge.hidden = !checked.includes(snapshot?.task)
+    }
+  }
+
+  function assignment() {
+    const task = taskCaption(snapshot.task || '')
+    return `<div class="jp-assignment">
+      <p>${esc(task || 'Откройте трекер, чтобы посмотреть задания текущего шага.')}</p>
+      ${task ? `<span class="jp-checked" ${checked.includes(snapshot.task) ? '' : 'hidden'}>✓ Отмечено в трекере</span>
+        <span class="jp-how">После выполнения поставьте галочку.</span>` : ''}
+      ${button('tracker', task ? 'Открыть в трекере →' : 'Открыть трекер →', 'jp-primary jp-wide')}
+    </div>`
+  }
+
   function home() {
-    const saved = week.current
-    const active = snapshot.active
-    // The dashboard can be visible in a shared space. Open the journal to see personal text.
-    const resume = !saved && week.previous?.next?.trim()
-    const card = !active ? ['Моя практика', 'Посмотрите записи за последние семь дней.', 'Открыть записи'] :
-      saved?.status === 'done' ? ['Сегодня · Сделал', 'Итог дня сохранён. Его можно перечитать или уточнить.', 'Посмотреть итог'] :
-      saved?.status === 'stuck' ? ['Сегодня · Застрял', 'Вернитесь к подсказке или выберите другое действие.', 'Открыть подсказку'] :
-      saved?.status === 'continuing' ? ['Сегодня · Продолжаю', 'План сохранён. Вернитесь к нему и запишите результат.', 'Открыть план'] :
-      resume ? ['Сегодня', 'У вас есть план с прошлой практики. Проверьте, что удалось сделать.', 'Вернуться к плану'] :
-      ['Сегодня', topic.actions[0], 'Открыть практику']
+    // Keep personal text inside the journal, even after a result is saved.
+    const journal = week.current ? 'Моя запись за сегодня' :
+      week.previous?.next?.trim() ? 'Мой план и подсказки' : 'Заметка и подсказки'
     shell.innerHTML = `<div class="jp-home">
-      <button type="button" class="jp-open" data-practice="open" aria-haspopup="dialog">
-        <strong>${card[0]}</strong>
-        <span>${esc(card[1])}</span>
-        <b>${card[2]} <span aria-hidden="true">→</span></b>
-      </button>
+      ${snapshot.active ? `<div class="jp-today">
+        <div class="jp-title"><strong>Сегодня</strong><small>Задание шага ${step}</small></div>
+        ${assignment()}
+        <button type="button" class="jp-link" data-practice="open" aria-haspopup="dialog">${journal}</button>
+      </div>` : `<button type="button" class="jp-open" data-practice="open" aria-haspopup="dialog">
+        <strong>Моя практика</strong>
+        <span>Посмотрите записи за последние семь дней.</span>
+        <b>Открыть записи →</b>
+      </button>`}
       <div class="jp-tools">
         <button class="jp-week" type="button" data-practice="week" aria-haspopup="dialog">
           Обзор за 7 дней<span>Дней с записями · ${week.dates.size}</span>
@@ -183,7 +206,7 @@ export function mountPractice(host, options) {
     let result = `<div class="jp-week-summary"><p>${practiceDay(start)} – ${practiceDay(snapshot.today)} · по Москве</p>
       <h3>Дней с записями · ${dates.size} из 7</h3></div>`
     if (!entries.length) return result + note('Здесь появятся ваши записи', snapshot.active
-      ? 'В разделе «Сегодня» выберите действие. Вечером запишите, что получилось или что помешало.'
+      ? 'В разделе «Сегодня» можно записать, что получилось или что помешало.'
       : 'За последние семь дней записей практики нет.')
     result += `<div class="jp-counts">${Object.keys(totals).map(k =>
       `<span><b>${totals[k]}</b>${practiceLabels[k]}</span>`).join('')}</div>
@@ -205,9 +228,7 @@ export function mountPractice(host, options) {
     } else if (recent?.status === 'stuck' && recent.reason != null && !repeated) {
       result += note('Что можно попробовать', topic.barriers[recent.reason][1])
     } else if (snapshot.active) {
-      result += note('Что дальше', latest
-        ? 'Что из сделанного вы хотите повторить? Выберите время для этого в разделе «Сегодня».'
-        : 'Какое одно действие вы готовы сделать сегодня? Запишите свой план в разделе «Сегодня».')
+      result += note('Что дальше', 'Откройте «Сегодня». Там вы увидите задание текущего урока.')
     }
     return result + `<details class="jp-history"><summary>Все записи за 7 дней · ${entries.length}</summary>` +
       entries.map(e => `<article>
@@ -225,23 +246,20 @@ export function mountPractice(host, options) {
   function today() {
     const previous = week.previous
     const saved = week.current
-    const task = snapshot.task?.replaceAll('*', '').trim()
     const carry = !saved && previous && (previous.next || (previous.status === 'stuck' && reasonOf(previous)))
-    const choices = step === 1 ? ['Перед звонком', 'Перед работой'] : ['5 минут', '15 минут']
     const status = saved ? note(practiceLabels[saved.status], [saved.status === 'stuck' && reasonOf(saved),
       saved.answer, saved.obstacle, saved.next && 'Дальше — ' + saved.next].filter(Boolean).join('\n')) : ''
     const tools = saved?.status === 'done' ? button('done', 'Изменить итог', 'jp-wide') :
-      `<div class="jp-times">${choices.map((t, i) =>
-        `<button type="button" data-practice="time${i}" aria-pressed="${i === draft.variant}">${t}</button>`
-      ).join('')}</div><p class="jp-example">${esc(topic.actions[draft.variant])}</p>
-      <div class="jp-actions">${button('done', 'Сделал', 'jp-primary')}${button('continuing', 'Продолжаю')}${button('stuck', 'Застрял', 'jp-help')}</div>`
-    return `<h3>${esc(topic.question)}</h3>
-      ${carry ? note(previous.next ? 'Ваш план от ' + practiceDay(previous.date) : 'В прошлый раз было трудно', carry) : ''}
-      ${status}
-      ${saved?.status === 'stuck' && saved.reason != null ? note('Подсказка', topic.barriers[saved.reason][1]) : ''}
-      ${tools}
-      ${task ? `<details class="jp-history"><summary>Задание урока · уровень ${skill}</summary><p>${esc(task)}</p></details>` : ''}
-      <p class="jp-hint">Запись останется в личной практике. Задания отмечайте в трекере. Для зачёта шага пройдите тест.</p>
+      `<div class="jp-actions">${button('done', 'Итог дня')}${button('continuing', 'Мой план')}${button('stuck', 'Застрял', 'jp-help')}</div>`
+    return `${assignment()}
+      <section class="jp-journal">
+        <h3>Личная заметка</h3>
+        <p>По желанию. Запись не ставит галочку в трекере.</p>
+        ${carry ? note(previous.next ? 'Ваш план от ' + practiceDay(previous.date) : 'В прошлый раз было трудно', carry) : ''}
+        ${status}
+        ${saved?.status === 'stuck' && saved.reason != null ? note('Подсказка', topic.barriers[saved.reason][1]) : ''}
+        ${tools}
+      </section>
       ${button('week', 'Обзор за 7 дней →', 'jp-link')}`
   }
 
@@ -288,7 +306,7 @@ export function mountPractice(host, options) {
     const subtitle = page === 'week' ? 'Личная практика' : 'Шаг ' + step + ' из 30 · ' + (topic.label || topic.title)
     body.innerHTML = `<div class="jp-scene"><div><small>${esc(subtitle)}</small>
       <h2 id="jp-heading" tabindex="-1">${title}</h2></div></div>
-      <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', page === 'week' ? 'Открыть «Сегодня» →' : '← К практике', 'jp-link') : ''}</div>`
+      <div class="jp-content">${content}${page !== 'today' && snapshot.active ? button('today', page === 'week' ? 'Открыть «Сегодня» →' : '← К заданию', 'jp-link') : ''}</div>`
     body.scrollTop = 0
     body.querySelector('h2').focus({ preventScroll: true })
   }
@@ -354,25 +372,17 @@ export function mountPractice(host, options) {
       dismiss()
       return retryMap ? open('journey') : refresh()
     }
+    if (action === 'tracker' && snapshot?.active) {
+      dismiss()
+      return options.openTracker(snapshot.task || '')
+    }
     if (!dialog) return open(action)
     if (action === 'save') return save()
-    if (action === 'time0' || action === 'time1') {
-      draft.variant = Number(action.slice(-1))
-      for (const choice of dialog.querySelectorAll('.jp-times button')) {
-        choice.setAttribute('aria-pressed', String(choice === target))
-      }
-      dialog.querySelector('.jp-example').textContent = topic.actions[draft.variant]
-      return
-    }
     if (action === 'why0' || action === 'why1') {
       draft.reason = Number(action.slice(-1))
       return show('tip')
     }
-    if (action === 'try') {
-      if (!draft.next) draft.next = topic.barriers[draft.reason][1]
-      return show('continuing')
-    }
-    if (action === 'continuing' && !draft.next) draft.next = topic.actions[draft.variant]
+    if (action === 'try') return show('continuing')
     if (action === 'today') resetDraft()
     show(action)
   }
@@ -384,6 +394,7 @@ export function mountPractice(host, options) {
   refresh()
   return {
     refresh,
+    setChecked,
     destroy() {
       stopped = true
       generation++
@@ -408,13 +419,24 @@ const practiceStyles = `
 .iq-practice .jp-open strong{display:block;font-size:18px;font-weight:700;line-height:1.3}
 .iq-practice .jp-open>span{display:block;color:var(--iq-sub);font-weight:400;line-height:1.42;font-size:16px;margin:6px 0 11px}
 .iq-practice .jp-open b{display:block;color:var(--iq-accent);font-size:15px;font-weight:650}
-.iq-practice .jp-open b span{margin-left:4px}
+.jp-today{padding:16px 18px 4px}
+.jp-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.jp-title strong{font:600 24px/1.2 Georgia,serif}
+.iq-practice .jp-assignment p{white-space:pre-line;font-size:17px;font-weight:550;line-height:1.45;margin:0;color:var(--iq-text)}
+.jp-checked:not([hidden]),.jp-checked[hidden]+.jp-how{display:block;margin-top:10px;font-size:14px}
+.jp-checked{color:var(--iq-accent);font-weight:650}
+.jp-how{display:none;color:var(--iq-sub)}
+.iq-practice .jp-assignment button{margin:16px 0 0;min-height:48px}
+.iq-practice .jp-today .jp-link{width:100%;font-size:14px}
+.jp-journal{margin-top:20px;padding-top:16px;border-top:1px solid var(--iq-border)}
+.jp-content .jp-journal h3{font-size:17px;margin-bottom:5px}
+.jp-content .jp-journal p{font-size:14px}
 .iq-practice .jp-tools{display:grid;grid-template-columns:1fr 1fr;background:var(--iq-panel);border-top:1px solid var(--iq-border)}
 .iq-practice .jp-tools button{padding:14px 15px;font-size:15px}
 .iq-practice .jp-tools button+button{border-left:1px solid var(--iq-border)}
 .iq-practice .jp-tools span{display:block;font-size:13px;font-weight:400;margin-top:4px;color:var(--iq-muted)}
 .iq-practice .jp-home button:focus-visible{outline-offset:-4px}
-.iq-practice .jp-home button:active{background:var(--iq-gpale)}
+.iq-practice .jp-home button:not(.jp-primary):active{background:var(--iq-gpale)}
 .jp-week-summary h3{margin-top:7px}
 .jp-content .jp-history{border-top:1px solid var(--iq-border)}
 .jp-content .jp-history summary{cursor:pointer;font-weight:650;font-size:15px;line-height:1.35;padding:14px 0}
@@ -438,9 +460,8 @@ const practiceStyles = `
 .jp-content p{margin:0;font-size:15px;line-height:1.45;color:var(--iq-sub)}
 .jp-note{font-size:15px;background:var(--iq-panel);padding:13px 15px;border-radius:14px;white-space:pre-line;margin:14px 0}
 .jp-note strong,.jp-content article b{display:block;margin-bottom:4px}
-.jp-times,.jp-actions,.jp-counts{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}
-.iq-practice .jp-times button,.iq-practice .jp-actions button,.jp-counts span{font-size:14px;flex:1 1 auto;padding:11px 7px}
-.iq-practice .jp-times button[aria-pressed=true]{background:var(--iq-gpale);color:var(--iq-accent);border-color:var(--iq-accent)}
+.jp-actions,.jp-counts{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}
+.iq-practice .jp-actions button,.jp-counts span{font-size:14px;flex:1 1 auto;padding:11px 7px}
 .iq-practice .jp-primary{background:var(--iq-g2);border-color:var(--iq-g2);color:var(--iq-onPrimary)}
 .iq-practice .jp-help{background:var(--iq-panel);color:var(--iq-step);border-color:var(--iq-border)}
 .iq-practice .jp-wide{width:100%;display:block;margin:11px 0}

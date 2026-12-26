@@ -1,5 +1,5 @@
-import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import React, { useCallback, useMemo, useRef, useState } from 'react'
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import ErrorState from '../components/ErrorState'
 import ScreenHeader from '../components/ScreenHeader'
@@ -12,6 +12,7 @@ import type { RootTabParamList } from '../navigation/types'
 import { makeShadow, radius, ThemeColors } from '../theme/colors'
 import { api } from '../utils/api'
 import taskNames from '../data/trackerTaskNames.json'
+import { taskCaption } from '../guide/practice'
 
 type Habits = {
   namaz: Record<string, boolean>
@@ -62,7 +63,10 @@ function trackerHistoryName(bucket: string, key: string, items: PersonalHabit[] 
 }
 
 export default function TrackerScreen() {
-  const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>()
+  const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList, 'Tracker'>>()
+  const route = useRoute<RouteProp<RootTabParamList, 'Tracker'>>()
+  const [todayTask, setTodayTask] = useState('')
+  const scrollToTasks = useRef(false)
   const { colors } = useTheme()
   const styles = useMemo(() => createStyles(colors), [colors])
   const weekDates = useMemo(currentWeekDates, [])
@@ -119,6 +123,27 @@ export default function TrackerScreen() {
       if (request === generation.current) setLoading(false)
     }
   }, [])
+
+  // A one-shot link from Today must leave a previously viewed history date.
+  useEffect(() => {
+    const task = route.params?.todayTask
+    if (task === undefined) return
+    setSelectedDate(todayKey)
+    setShowTasks(true)
+    setTodayTask(task)
+    scrollToTasks.current = true
+    navigation.setParams({ todayTask: undefined })
+  }, [navigation, route.params?.todayTask, todayKey])
+
+  useEffect(() => {
+    if (!scrollToTasks.current || loading || error || !showTasks || selectedDate !== todayKey || Platform.OS !== 'web') return
+    const frame = requestAnimationFrame(() => {
+      const row = document.getElementById('tracker-today-task') ?? document.getElementById('tracker-task-list')
+      row?.scrollIntoView({ block: 'center' })
+      scrollToTasks.current = false
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [loading, error, showTasks, selectedDate, todayKey, todayTask, stepTasks])
 
   useFocusEffect(
     useCallback(() => {
@@ -294,7 +319,7 @@ export default function TrackerScreen() {
           </View>
         </View>
 
-        {stepTasks.length > 0 && <Pressable accessibilityRole="button" aria-expanded={showTasks}
+        {stepTasks.length > 0 && <Pressable nativeID="tracker-task-list" accessibilityRole="button" aria-expanded={showTasks}
           style={styles.tasksButton} onPress={() => setShowTasks(!showTasks)}>
           <Text style={styles.habitLabel}>Задания шага {step?.globalWeek}</Text>
           <Text style={styles.link}>{tasksDone} из {stepTasks.length}  {showTasks ? '−' : '＋'}</Text>
@@ -304,14 +329,19 @@ export default function TrackerScreen() {
             {stepTasks.map((label, index) => {
               const id = taskIds[index]
               const done = !!habits.tasks[id]
+              const featured = selectedIsToday && label === todayTask
               return (
                 <Pressable key={id} accessibilityRole="checkbox" aria-checked={done}
+                  nativeID={featured ? 'tracker-today-task' : undefined}
                   style={[styles.habitRow, index < stepTasks.length - 1 && styles.habitRowBorder]}
                   onPress={() => toggle('tasks', id)}>
                   <View style={[styles.check, done && styles.checkDone]}>
                     {done && <Text style={styles.checkMark}>✓</Text>}
                   </View>
-                  <Text style={[styles.habitInfo, styles.habitLabel, done && styles.habitLabelDone]}>{label}</Text>
+                  <View style={styles.habitInfo}>
+                    {featured && <Text style={styles.todayLabel}>Задание на сегодня</Text>}
+                    <Text style={[styles.habitLabel, done && styles.habitLabelDone]}>{taskCaption(label)}</Text>
+                  </View>
                 </Pressable>
               )
             })}
@@ -401,6 +431,7 @@ const createStyles = (colors: ThemeColors) => {
     habitRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     habitInfo: { flex: 1, marginLeft: 12, marginRight: 8 },
     habitLabel: { color: colors.text, fontSize: 14, fontWeight: '700', lineHeight: 19 },
+    todayLabel: { color: colors.step, fontSize: 12, fontWeight: '700', marginBottom: 4 },
     habitLabelDone: { color: colors.accent },
     habitSub: { color: colors.muted, fontSize: 11, lineHeight: 15, marginTop: 2 },
     check: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.incomplete, alignItems: 'center', justifyContent: 'center' },

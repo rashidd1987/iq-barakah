@@ -7,6 +7,7 @@ export function GuideTab() { return null }
 export function LessonHelp(_props: LessonHelpProps) { return null }
 
 export interface PracticeProps {
+  checkedTasks: string[]
   step: number
   completed: number
   skill: 'I' | 'II' | 'III'
