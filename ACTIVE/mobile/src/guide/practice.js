@@ -93,7 +93,7 @@ export function mountPractice(host, options) {
       week.previous?.next?.trim() ? 'Мой план и подсказки' : 'Заметка и подсказки'
     shell.innerHTML = `<div class="jp-home">
       ${snapshot.active ? `<div class="jp-today">
-        <div class="jp-title"><strong>Сегодня</strong><small>Задание шага ${step}</small></div>
+        <div class="jp-title"><strong>Сегодня</strong><small>Главное задание · шаг ${step}</small></div>
         ${assignment()}
         <button type="button" class="jp-link" data-practice="open" aria-haspopup="dialog">${journal}</button>
       </div>` : `<button type="button" class="jp-open" data-practice="open" aria-haspopup="dialog">

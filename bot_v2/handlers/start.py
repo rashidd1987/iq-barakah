@@ -1217,295 +1217,64 @@ def _profile_complete(user) -> bool:
 async def cb_show_howto(call: CallbackQuery, session: AsyncSession):
     lang = await _message_lang(session, call.message) if call.message else "ru"
     await call.answer()
-    await _send_howto_instruction_with_photos(call.message, lang)
+    await _send_howto_instruction(call.message, lang)
 
 
 @router.message(Command("howto"))
 async def cmd_howto(message: Message, session: AsyncSession):
     lang = await _message_lang(session, message)
-    await _send_howto_instruction_with_photos(message, lang)
+    await _send_howto_instruction(message, lang)
 
 
 @router.message(lambda msg: "Как проходить" in msg.text or "How to" in msg.text or "كيفية" in msg.text or "Nasıl" in msg.text)
 async def msg_howto(message: Message, session: AsyncSession):
     lang = await _message_lang(session, message)
-    await _send_howto_instruction_with_photos(message, lang)
+    await _send_howto_instruction(message, lang)
 
 
-async def _send_howto_instruction_with_photos(message: Message, lang: str):
-    """Отправляет 6 шагов инструкции со скриншотами."""
-    steps = _get_howto_steps(lang)
-    for step in steps:
-        await message.answer(step["text"], parse_mode="Markdown")
-        if step.get("photo_url"):
-            try:
-                await message.answer_photo(
-                    photo=step["photo_url"],
-                    caption=step.get("caption", ""),
-                    parse_mode="Markdown" if step.get("caption") else None
-                )
-            except Exception:
-                pass
-
-
-def _get_howto_steps(lang: str) -> list[dict]:
-    """Возвращает список 6 шагов инструкции с текстом и URL скриншотов."""
-    base_url = "https://iq-barakah.ru/site/screenshots"
-
-    steps_data = {
-        "ru": [
-            {
-                "text": "*Шаг 1️⃣ Выбираешь и оплачиваешь тариф*\n\nВыбираешь программу (Старт, Сезон 1, и т.д.) → оплачиваешь → получаешь доступ\n\nНа скриншоте видно окно выбора тарифов в боте.",
-                "photo_url": f"{base_url}/step1.jpg",
-                "caption": "Шаг 1: Выбор тарифа"
-            },
-            {
-                "text": "*Шаг 2️⃣ Урок приходит в этот чат*\n\nКаждый день в этом чате появляется новый урок с текстом, хадисом и заданиями. Читаешь здесь, в боте 📱",
-                "photo_url": f"{base_url}/step2.jpg",
-                "caption": "Шаг 2: Урок приходит в чат бота"
-            },
-            {
-                "text": "*Шаг 3️⃣ Открываешь личный кабинет*\n\nПосле урока нажимаешь кнопку 🏠 *Открыть личный кабинет* (она внизу каждого урока). Откроется мини-апп (приложение внутри Telegram)",
-                "photo_url": f"{base_url}/step3.jpg",
-                "caption": "Шаг 3: Открытие личного кабинета"
-            },
-            {
-                "text": "*Шаг 4️⃣ Выполняешь задания в приложении*\n\nВ мини-апп видишь задания на день:\n• Практики (утром, днём, вечером)\n• Эпик недели\n• Коран\n• Вечерний отчёт\n\nОтмечаешь галочкой ✅ что выполнил",
-                "photo_url": f"{base_url}/step4.jpg",
-                "caption": "Шаг 4: Задания в мини-приложении"
-            },
-            {
-                "text": "*Шаг 5️⃣ Проходишь тест в приложении*\n\nПосле всех заданий появляется тест — 3 вопроса по теме урока 📝\n\nОтветь правильно → следующий урок откроется автоматически 🚀",
-                "photo_url": f"{base_url}/step5.jpg",
-                "caption": "Шаг 5: Прохождение теста"
-            },
-            {
-                "text": "*Шаг 6️⃣ Новый урок приходит в чат*\n\nВернись в этот чат → там уже новый урок. И начинаешь всё сначала 🔄\n\n━━━━━━━━━━━━━━━━━\n*Главное:* урок → приложение → задания → тест → новый урок\n\nВопросы? Пиши /help или нажми 🙋 *Нужна помощь*",
-                "photo_url": f"{base_url}/step6.jpg",
-                "caption": "Шаг 6: Новый урок приходит в чат"
-            },
-        ],
-        "en": [
-            {
-                "text": "*Step 1️⃣ Choose & pay for a plan*\n\nSelect a program (Start, Season 1, etc.) → pay → get access\n\nYou can see the tariff selection window in the bot on the screenshot.",
-                "photo_url": f"{base_url}/step1.jpg",
-                "caption": "Step 1: Choose a plan"
-            },
-            {
-                "text": "*Step 2️⃣ Lesson arrives in chat*\n\nEach day you'll get a new lesson here with text, hadith, and tasks. Read it here in the bot 📱",
-                "photo_url": f"{base_url}/step2.jpg",
-                "caption": "Step 2: Lesson arrives in chat"
-            },
-            {
-                "text": "*Step 3️⃣ Open your personal cabinet*\n\nAfter reading, tap 🏠 *Open personal cabinet* (bottom of each lesson). Your mini app will open (a small app inside Telegram)",
-                "photo_url": f"{base_url}/step3.jpg",
-                "caption": "Step 3: Open personal cabinet"
-            },
-            {
-                "text": "*Step 4️⃣ Complete tasks in the app*\n\nYou'll see daily tasks:\n• Practices (morning, noon, evening)\n• Weekly epic\n• Quran\n• Evening reflection\n\nCheck ✅ each task you complete",
-                "photo_url": f"{base_url}/step4.jpg",
-                "caption": "Step 4: Tasks in the app"
-            },
-            {
-                "text": "*Step 5️⃣ Take the test in the app*\n\nAfter all tasks, you'll get a test — 3 questions about the lesson 📝\n\nAnswer correctly → next lesson unlocks automatically 🚀",
-                "photo_url": f"{base_url}/step5.jpg",
-                "caption": "Step 5: Take the test"
-            },
-            {
-                "text": "*Step 6️⃣ New lesson arrives in chat*\n\nCome back here → you'll see a new lesson. Start all over again 🔄\n\n━━━━━━━━━━━━━━━━━\n*The cycle:* lesson → app → tasks → test → new lesson\n\nQuestions? Type /help or tap 🙋 *Need help*",
-                "photo_url": f"{base_url}/step6.jpg",
-                "caption": "Step 6: New lesson arrives"
-            },
-        ],
-        "ar": [
-            {
-                "text": "*الخطوة 1️⃣ اختر خطتك ودفع*\n\nاختر البرنامج (البداية، الموسم 1، إلخ) → ادفع → احصل على الدخول\n\nيمكنك رؤية نافذة اختيار الخطة في البوت على لقطة الشاشة.",
-                "photo_url": f"{base_url}/step1.jpg",
-                "caption": "الخطوة 1: اختر خطة"
-            },
-            {
-                "text": "*الخطوة 2️⃣ يصل الدرس إلى الدردشة*\n\nكل يوم ستحصل على درس جديد هنا مع النص والحديث والمهام. اقرأه هنا في البوت 📱",
-                "photo_url": f"{base_url}/step2.jpg",
-                "caption": "الخطوة 2: الدرس يصل إلى الدردشة"
-            },
-            {
-                "text": "*الخطوة 3️⃣ افتح مكتبك الشخصي*\n\nبعد القراءة، اضغط 🏠 *افتح مكتبك الشخصي* (أسفل كل درس). ستفتح لك تطبيق صغير (تطبيق داخل Telegram)",
-                "photo_url": f"{base_url}/step3.jpg",
-                "caption": "الخطوة 3: افتح المكتب الشخصي"
-            },
-            {
-                "text": "*الخطوة 4️⃣ أكمل المهام في التطبيق*\n\nستشاهد مهام يومية:\n• الممارسات (صباح، ظهيرة، مساء)\n• الملحمة الأسبوعية\n• القرآن\n• التأمل المسائي\n\nضع علامة ✅ على كل مهمة تكملها",
-                "photo_url": f"{base_url}/step4.jpg",
-                "caption": "الخطوة 4: المهام في التطبيق"
-            },
-            {
-                "text": "*الخطوة 5️⃣ خذ الاختبار في التطبيق*\n\nبعد جميع المهام، ستحصل على اختبار — 3 أسئلة عن الدرس 📝\n\nأجب بشكل صحيح → يفتح الدرس التالي تلقائياً 🚀",
-                "photo_url": f"{base_url}/step5.jpg",
-                "caption": "الخطوة 5: خذ الاختبار"
-            },
-            {
-                "text": "*الخطوة 6️⃣ يصل درس جديد إلى الدردشة*\n\nعد هنا → ستجد درساً جديداً. ابدأ مرة أخرى 🔄\n\n━━━━━━━━━━━━━━━━━\n*الدورة:* درس → تطبيق → مهام → اختبار → درس جديد\n\nأسئلة؟ اكتب /help أو اضغط 🙋 *تحتاج مساعدة*",
-                "photo_url": f"{base_url}/step6.jpg",
-                "caption": "الخطوة 6: درس جديد يصل"
-            },
-        ],
-        "tr": [
-            {
-                "text": "*Adım 1️⃣ Plan seç ve öde*\n\nBir program seç (Başlama, Sezon 1, vb.) → öde → erişim kazan\n\nBotta plan seçim penceresini ekran görüntüsünde görebilirsin.",
-                "photo_url": f"{base_url}/step1.jpg",
-                "caption": "Adım 1: Plan seç"
-            },
-            {
-                "text": "*Adım 2️⃣ Ders sohbete ulaşır*\n\nHer gün burada metin, hadis ve görevler içeren yeni bir ders alacaksın. Burada botta oku 📱",
-                "photo_url": f"{base_url}/step2.jpg",
-                "caption": "Adım 2: Ders sohbete ulaşır"
-            },
-            {
-                "text": "*Adım 3️⃣ Kişisel kabinetini aç*\n\nOkuduktan sonra 🏠 *Kişisel kabineti aç* tuşuna bas (her dersin altında). Mini uygulamanız açılacak (Telegram içinde küçük uygulama)",
-                "photo_url": f"{base_url}/step3.jpg",
-                "caption": "Adım 3: Kişisel kabineti aç"
-            },
-            {
-                "text": "*Adım 4️⃣ Uygulamadaki görevleri tamamla*\n\nGünlük görevleri göreceksin:\n• Pratikler (sabah, öğle, akşam)\n• Haftalık epik\n• Kuran\n• Akşam yansıması\n\nTamamladığın her görevi ✅ işaretle",
-                "photo_url": f"{base_url}/step4.jpg",
-                "caption": "Adım 4: Uygulamadaki görevler"
-            },
-            {
-                "text": "*Adım 5️⃣ Uygulamada testi al*\n\nTüm görevlerden sonra test alacaksın — ders hakkında 3 soru 📝\n\nDoğru cevapla → sonraki ders otomatik olarak açılır 🚀",
-                "photo_url": f"{base_url}/step5.jpg",
-                "caption": "Adım 5: Testi al"
-            },
-            {
-                "text": "*Adım 6️⃣ Yeni ders sohbete ulaşır*\n\nBuraya geri dön → yeni bir ders göreceksin. Baştan başla 🔄\n\n━━━━━━━━━━━━━━━━━\n*Döngü:* ders → uygulama → görevler → test → yeni ders\n\nSorular? /help yaz ya da 🙋 *Yardım gerekli* tuşuna bas",
-                "photo_url": f"{base_url}/step6.jpg",
-                "caption": "Adım 6: Yeni ders ulaşır"
-            },
-        ],
-    }
-
-    return steps_data.get(lang, steps_data["ru"])
+_HOWTO = {
+    "ru": [
+        "После диагностики участникам форума доступны шесть бесплатных шагов «Старта».",
+        "Открой «Личный кабинет» в Telegram или войди в PWA и нажми «Продолжить».",
+        "Прочитай урок. Ориентир — неделя на практику. Иди в своём темпе.",
+        "В «Сегодня» посмотри главное задание. Отметь сделанное в «Трекере». Остальные задания — по желанию.",
+        "Нажми «Пройти тест шага» в уроке или трекере. Для зачёта нужны два верных ответа из трёх. Тест можно повторить.",
+        "Свой результат смотри в разделе «Уроки». Шаг 7 доступен после оплаты «Пути»."
+    ],
+    "en": [
+        "Forum participants get the six Start steps free after the assessment.",
+        "Open your account in Telegram or the PWA and tap Continue.",
+        "Read the lesson and allow about a week for practice. Go at your own pace.",
+        "Find the main task under Today. Mark what you did in the tracker. The remaining tasks are optional.",
+        "Take the quiz in the lesson or tracker. Two correct answers out of three are required. You can retry.",
+        "Check Lessons for your result. Step 7 requires payment for the Path."
+    ],
+    "ar": [
+        "يحصل المشاركون في المنتدى بعد التقييم على خطوات البداية الست مجانًا.",
+        "افتح حسابك في تيليجرام أو تطبيق الويب واضغط على متابعة.",
+        "اقرأ الدرس وخصص نحو أسبوع للتطبيق حسب وقتك.",
+        "ستجد المهمة الأساسية في قسم اليوم. سجّل ما أنجزته في المتتبع. بقية المهام اختيارية.",
+        "ابدأ الاختبار من الدرس أو المتتبع. يكفي أن تجيب إجابة صحيحة عن سؤالين من ثلاثة. يمكنك إعادة المحاولة.",
+        "راجع نتيجتك في قسم الدروس. تتطلب الخطوة السابعة دفع رسوم المسار."
+    ],
+    "tr": [
+        "Forum katılımcıları değerlendirmeden sonra Başlangıç bölümünün altı adımına ücretsiz erişebilir.",
+        "Telegram veya PWA üzerinden hesabını aç ve Devam et düğmesine dokun.",
+        "Dersi oku. Uygulama için yaklaşık bir hafta ayır ve kendi hızında ilerle.",
+        "Bugün bölümündeki ana görevi uygula. Yaptıklarını takip ekranında işaretle. Diğer görevler isteğe bağlıdır.",
+        "Ders veya takip ekranından testi aç. Üç sorudan ikisini doğru yanıtlaman gerekir. Tekrar deneyebilirsin.",
+        "Sonucuna Dersler bölümünden bak. Yedinci adım için Yol ödemesi gerekir."
+    ]
+}
 
 
 def _build_howto_instruction(lang: str) -> str:
-    if lang not in ("ru", "en", "ar", "tr"):
-        lang = "ru"
+    steps = _HOWTO.get(lang, _HOWTO["ru"])
+    return "\n\n".join(f"{i}. {line}" for i, line in enumerate(steps, 1))
 
-    instructions = {
-        "ru": (
-            "❓ *КАК ПРОХОДИТЬ ПРОГРАММУ*\n\n"
-            "Вот пошагово, как работает система IQ Barakah:\n\n"
-            "*Шаг 1️⃣ Оплата тариф*\n"
-            "Выбираешь программу (Старт, Сезон 1, и т.д.) → оплачиваешь → получаешь доступ\n\n"
-            "*Шаг 2️⃣ Урок приходит в чат*\n"
-            "Каждый день в этом чате появляется новый урок с текстом, хадисом и заданиями\n"
-            "Читаешь здесь, в боте 📱\n\n"
-            "*Шаг 3️⃣ Открываешь личный кабинет*\n"
-            "После урока нажимаешь кнопку 🏠 *Открыть личный кабинет* (она внизу каждого урока)\n"
-            "Откроется мини-апп (приложение внутри Telegram)\n\n"
-            "*Шаг 4️⃣ Выполняешь задания в приложении*\n"
-            "В мини-апп видишь задания на день:\n"
-            "• Практики (утром, днём, вечером)\n"
-            "• Эпик недели\n"
-            "• Коран\n"
-            "• Вечерний отчёт\n\n"
-            "Отмечаешь галочкой ✅ что выполнил\n\n"
-            "*Шаг 5️⃣ Проходишь тест в приложении*\n"
-            "После всех заданий появляется тест — 3 вопроса по теме урока 📝\n"
-            "Ответишь правильно → следующий урок откроется автоматически 🚀\n\n"
-            "*Шаг 6️⃣ Новый урок приходит в чат*\n"
-            "Вернись в этот чат → там уже новый урок\n"
-            "И начинаешь всё сначала 🔄\n\n"
-            "━━━━━━━━━━━━━━━━━\n"
-            "*Главное:* урок → приложение → задания → тест → новый урок\n\n"
-            "Вопросы? Пиши /help или нажми 🙋 *Нужна помощь*"
-        ),
-        "en": (
-            "❓ *HOW TO PROGRESS THROUGH THE PROGRAM*\n\n"
-            "Here's how IQ Barakah works step by step:\n\n"
-            "*Step 1️⃣ Choose & pay for a plan*\n"
-            "Select a program (Start, Season 1, etc.) → pay → get access\n\n"
-            "*Step 2️⃣ Lesson arrives in chat*\n"
-            "Each day you'll get a new lesson here with text, hadith, and tasks\n"
-            "Read it here in the bot 📱\n\n"
-            "*Step 3️⃣ Open your personal cabinet*\n"
-            "After reading, tap 🏠 *Open personal cabinet* (bottom of each lesson)\n"
-            "Your mini app will open (a small app inside Telegram)\n\n"
-            "*Step 4️⃣ Complete tasks in the app*\n"
-            "You'll see daily tasks:\n"
-            "• Practices (morning, noon, evening)\n"
-            "• Weekly epic\n"
-            "• Quran\n"
-            "• Evening reflection\n\n"
-            "Check ✅ each task you complete\n\n"
-            "*Step 5️⃣ Take the test in the app*\n"
-            "After all tasks, you'll get a test — 3 questions about the lesson 📝\n"
-            "Answer correctly → next lesson unlocks automatically 🚀\n\n"
-            "*Step 6️⃣ New lesson arrives in chat*\n"
-            "Come back here → you'll see a new lesson\n"
-            "Start all over again 🔄\n\n"
-            "━━━━━━━━━━━━━━━━━\n"
-            "*The cycle:* lesson → app → tasks → test → new lesson\n\n"
-            "Questions? Type /help or tap 🙋 *Need help*"
-        ),
-        "ar": (
-            "❓ *كيفية المتابعة في البرنامج*\n\n"
-            "إليك كيف يعمل نظام IQ Barakah خطوة بخطوة:\n\n"
-            "*الخطوة 1️⃣ اختر خطتك ودفع*\n"
-            "اختر البرنامج (البداية، الموسم 1، إلخ) → ادفع → احصل على الدخول\n\n"
-            "*الخطوة 2️⃣ يصل الدرس إلى الدردشة*\n"
-            "كل يوم ستحصل على درس جديد هنا مع النص والحديث والمهام\n"
-            "اقرأه هنا في البوت 📱\n\n"
-            "*الخطوة 3️⃣ افتح مكتبك الشخصي*\n"
-            "بعد القراءة، اضغط 🏠 *افتح مكتبك الشخصي* (أسفل كل درس)\n"
-            "ستفتح لك تطبيق صغير (تطبيق داخل Telegram)\n\n"
-            "*الخطوة 4️⃣ أكمل المهام في التطبيق*\n"
-            "ستشاهد مهام يومية:\n"
-            "• الممارسات (صباح، ظهيرة، مساء)\n"
-            "• الملحمة الأسبوعية\n"
-            "• القرآن\n"
-            "• التأمل المسائي\n\n"
-            "ضع علامة ✅ على كل مهمة تكملها\n\n"
-            "*الخطوة 5️⃣ خذ الاختبار في التطبيق*\n"
-            "بعد جميع المهام، ستحصل على اختبار — 3 أسئلة عن الدرس 📝\n"
-            "أجب بشكل صحيح → يفتح الدرس التالي تلقائياً 🚀\n\n"
-            "*الخطوة 6️⃣ يصل درس جديد إلى الدردشة*\n"
-            "عد هنا → ستجد درساً جديداً\n"
-            "ابدأ مرة أخرى 🔄\n\n"
-            "━━━━━━━━━━━━━━━━━\n"
-            "*الدورة:* درس → تطبيق → مهام → اختبار → درس جديد\n\n"
-            "أسئلة؟ اكتب /help أو اضغط 🙋 *تحتاج مساعدة*"
-        ),
-        "tr": (
-            "❓ *PROGRAMA NASIL DEVAM EDİLİR*\n\n"
-            "IQ Barakah sistemi adım adım nasıl çalışır:\n\n"
-            "*Adım 1️⃣ Plan seç ve öde*\n"
-            "Bir program seç (Başlama, Sezon 1, vb.) → öde → erişim kazan\n\n"
-            "*Adım 2️⃣ Ders sohbete ulaşır*\n"
-            "Her gün burada metin, hadis ve görevler içeren yeni bir ders alacaksın\n"
-            "Burada botta oku 📱\n\n"
-            "*Adım 3️⃣ Kişisel kabinetini aç*\n"
-            "Okuduktan sonra 🏠 *Kişisel kabineti aç* tuşuna bas (her dersin altında)\n"
-            "Mini uygulamanız açılacak (Telegram içinde küçük uygulama)\n\n"
-            "*Adım 4️⃣ Uygulamadaki görevleri tamamla*\n"
-            "Günlük görevleri göreceksin:\n"
-            "• Pratikler (sabah, öğle, akşam)\n"
-            "• Haftalık epik\n"
-            "• Kuran\n"
-            "• Akşam yansıması\n\n"
-            "Tamamladığın her görevi ✅ işaretle\n\n"
-            "*Adım 5️⃣ Uygulamada testi al*\n"
-            "Tüm görevlerden sonra test alacaksın — ders hakkında 3 soru 📝\n"
-            "Doğru cevapla → sonraki ders otomatik olarak açılır 🚀\n\n"
-            "*Adım 6️⃣ Yeni ders sohbete ulaşır*\n"
-            "Buraya geri dön → yeni bir ders göreceksin\n"
-            "Baştan başla 🔄\n\n"
-            "━━━━━━━━━━━━━━━━━\n"
-            "*Döngü:* ders → uygulama → görevler → test → yeni ders\n\n"
-            "Sorular? /help yaz ya da 🙋 *Yardım gerekli* tuşuna bas"
-        ),
-    }
 
-    return instructions.get(lang, instructions["ru"])
+async def _send_howto_instruction(message: Message, lang: str):
+    await message.answer(_build_howto_instruction(lang))
 
 
 async def _get_participant(session: AsyncSession, user_id: int) -> Participant | None:

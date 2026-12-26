@@ -1,3 +1,4 @@
+import { mainTaskIndex } from '../guide/lessonHelp'
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -80,7 +81,7 @@ export default function TrackerScreen() {
   const [showTasks, setShowTasks] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [stepTasks, setStepTasks] = useState<string[]>([])
-  const [step, setStep] = useState<{ level: string; week: number; globalWeek: number; skill: string } | null>(null)
+  const [step, setStep] = useState<{ level: string; week: number; globalWeek: number; skill: string; active: boolean } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -112,6 +113,7 @@ export default function TrackerScreen() {
       setHistory(records)
       setStepTasks(content.tasks[skill] ?? [])
       setStep({
+        active: participant.is_active,
         skill,
         level: participant.level,
         week: participant.week,
@@ -329,7 +331,7 @@ export default function TrackerScreen() {
             {stepTasks.map((label, index) => {
               const id = taskIds[index]
               const done = !!habits.tasks[id]
-              const featured = selectedIsToday && label === todayTask
+              const featured = index === mainTaskIndex(step?.globalWeek ?? 0, step?.skill)
               return (
                 <Pressable key={id} accessibilityRole="checkbox" aria-checked={done}
                   nativeID={featured ? 'tracker-today-task' : undefined}
@@ -339,7 +341,7 @@ export default function TrackerScreen() {
                     {done && <Text style={styles.checkMark}>✓</Text>}
                   </View>
                   <View style={styles.habitInfo}>
-                    {featured && <Text style={styles.todayLabel}>Задание на сегодня</Text>}
+                    <Text style={styles.todayLabel}>{featured ? 'Главное задание' : 'По желанию'}</Text>
                     <Text style={[styles.habitLabel, done && styles.habitLabelDone]}>{taskCaption(label)}</Text>
                   </View>
                 </Pressable>
@@ -348,11 +350,11 @@ export default function TrackerScreen() {
           </View>
         )}
 
-        {allTasksDone && (
+        {selectedIsToday && step?.active && stepTasks.length > 0 && (
           <View style={styles.celebrationCard}>
-            <Text style={styles.celebrationEyebrow}>ШАГ ГОТОВ К ЗАВЕРШЕНИЮ</Text>
-            <Text style={styles.celebrationTitle}>Все задания выполнены</Text>
-            <Text style={styles.celebrationSub}>Закрепите понимание коротким тестом.</Text>
+            <Text style={styles.celebrationEyebrow}>ПРОВЕРКА ПОНИМАНИЯ</Text>
+            <Text style={styles.celebrationTitle}>{allTasksDone ? 'Все задания выполнены' : 'Готовы проверить себя?'}</Text>
+            <Text style={styles.celebrationSub}>Для зачёта нужны два верных ответа из трёх. Галочки сохраняются отдельно.</Text>
             {step && (
               <Pressable
                 style={styles.primaryButton}
@@ -361,12 +363,12 @@ export default function TrackerScreen() {
                 <Text style={styles.primaryButtonText}>Пройти тест шага</Text>
               </Pressable>
             )}
-            <Pressable
+            {allTasksDone && <Pressable
               style={styles.shareButton}
               onPress={() => Share.share({ message: 'Я выполнил все задания дня в программе IQ Barakah.' }).catch(() => {})}
             >
               <Text style={styles.shareButtonText}>Поделиться результатом</Text>
-            </Pressable>
+            </Pressable>}
           </View>
         )}
 

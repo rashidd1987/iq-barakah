@@ -1,0 +1,74 @@
+name: Release course pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: Type RELEASE to publish Start and Path pages
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: course-pages-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish Start and Path
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == 'RELEASE'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check course pages
+        run: python3 ACTIVE/site/check_course.py
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Back up and upload only the two course pages
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          case "$DEPLOY_PATH" in
+            */pwa|*/pwav) ;;
+            *)
+              echo "Unexpected DEPLOY_PATH; refusing to infer the site root."
+              exit 1
+              ;;
+          esac
+          SITE_ROOT="$(dirname "$DEPLOY_PATH")"
+          set -euo pipefail
+          target="${DEPLOY_USER}@${DEPLOY_HOST}"
+          ssh_cmd=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}")
+          for page in start.html iq-barakah.html; do
+            file="$SITE_ROOT/$page"
+            "${ssh_cmd[@]}" "$target" "test -f '$file' && cp -p '$file' '$file.previous-$GITHUB_RUN_ID'"
+            rsync -az -e "${ssh_cmd[*]}" "ACTIVE/site/$page" "$target:$file.next-$GITHUB_RUN_ID"
+          done
+          for page in start.html iq-barakah.html; do
+            file="$SITE_ROOT/$page"
+            "${ssh_cmd[@]}" "$target" "mv '$file.next-$GITHUB_RUN_ID' '$file'"
+          done
+
+      - name: Verify both public pages
+        run: |
+          for page in start.html iq-barakah.html; do
+            curl --fail --silent --show-error --retry 4 "https://iq-barakah.ru/$page" -o "$RUNNER_TEMP/$page"
+            cmp "ACTIVE/site/$page" "$RUNNER_TEMP/$page"
+          done

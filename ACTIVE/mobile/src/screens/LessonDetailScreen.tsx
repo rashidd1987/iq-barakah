@@ -1,6 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { mainTaskIndex, quizOrders } from '../guide/lessonHelp'
 import { LessonHelp } from '../guide/GuideEntry'
 import ErrorState from '../components/ErrorState'
 import { useTheme } from '../context/ThemeContext'
@@ -37,6 +38,8 @@ function LessonBody({ route, navigation }: Props) {
   const [error, setError] = useState(false)
   const [quizStarted, setQuizStarted] = useState(false)
   const [quizLoading, setQuizLoading] = useState(false)
+  const [extras, setExtras] = useState(false)
+  const [orders, setOrders] = useState<number[][]>([])
   const [questions, setQuestions] = useState<QuizQuestion[]>([])
   const [quizIndex, setQuizIndex] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
@@ -75,7 +78,7 @@ function LessonBody({ route, navigation }: Props) {
       if (result.graduated) {
         Alert.alert(
           'Уровень завершён',
-          'Все шаги этого уровня пройдены. Следующий сезон откроется после активации куратором в боте.',
+          globalWeek === 6 ? 'Шаг 7 доступен после оплаты «Пути».' : 'Все шаги этого уровня пройдены. За доступом к следующему сезону обратитесь к куратору.',
           [
             { text: 'Поделиться', onPress: shareStep },
             { text: 'К карте пути', onPress: () => navigation.navigate('LessonsList', undefined, { pop: true }) },
@@ -100,7 +103,7 @@ function LessonBody({ route, navigation }: Props) {
   }, [globalWeek, level, navigation, week])
 
   const startQuiz = useCallback(async () => {
-    if (!skill) return
+    if (!skill || !current) return
     setFinishError(null)
     setQuizLoading(true)
     try {
@@ -110,6 +113,7 @@ function LessonBody({ route, navigation }: Props) {
         setFinishError('Тест шага пока недоступен. Переход закрыт.')
         return
       }
+      setOrders(quizOrders(availableQuestions))
       setQuestions(availableQuestions)
       setQuizIndex(0)
       setSelectedAnswer(null)
@@ -122,7 +126,7 @@ function LessonBody({ route, navigation }: Props) {
     } finally {
       setQuizLoading(false)
     }
-  }, [level, skill, week])
+  }, [current, level, skill, week])
 
   useEffect(() => {
     if (route.params.autoStartQuiz && !autoStartDone && !loading && !error && skill && content) {
@@ -188,7 +192,8 @@ function LessonBody({ route, navigation }: Props) {
         <Text style={styles.quizQuestion}>{question.q}</Text>
 
         <View style={styles.optionsList}>
-          {question.opts.map((option, index) => {
+          {orders[quizIndex].map((index, position) => {
+            const option = question.opts[index]
             const selected = selectedAnswer === index
             const correct = index === question.correct
             const showCorrect = answered && correct
@@ -203,7 +208,7 @@ function LessonBody({ route, navigation }: Props) {
                 onPress={() => answerQuestion(index)}
               >
                 <View style={[styles.optionLetter, showCorrect && styles.optionLetterCorrect, showWrong && styles.optionLetterWrong]}>
-                  <Text style={[styles.optionLetterText, (showCorrect || showWrong) && styles.optionLetterTextActive]}>{String.fromCharCode(65 + index)}</Text>
+                  <Text style={[styles.optionLetterText, (showCorrect || showWrong) && styles.optionLetterTextActive]}>{String.fromCharCode(65 + position)}</Text>
                 </View>
                 <Text style={[styles.quizOptionText, showWrong && styles.quizOptionTextWrong]}>{option}</Text>
                 {showCorrect && <Text style={styles.answerMarkCorrect}>✓</Text>}
@@ -248,6 +253,7 @@ function LessonBody({ route, navigation }: Props) {
 
   const paragraphs = lessonParagraphs(content.text[skill])
   const tasks = content.tasks[skill] ?? []
+  const main = mainTaskIndex(globalWeek, skill)
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -257,7 +263,7 @@ function LessonBody({ route, navigation }: Props) {
       </View>
 
       {finishError && <Text accessibilityRole="alert" style={[styles.feedbackTitle, styles.feedbackTitleWrong]}>{finishError}</Text>}
-      <LessonHelp kind="lesson" step={globalWeek} current={current} task={tasks[0]} />
+      <LessonHelp kind="lesson" step={globalWeek} current={current} task={tasks[main]} />
       <View style={styles.skillCard}>
         <Text style={styles.sectionEyebrow}>ВАШ УРОВЕНЬ</Text>
         <View style={styles.skillRow}>
@@ -293,26 +299,30 @@ function LessonBody({ route, navigation }: Props) {
       </View>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Практика</Text>
-        <Text style={styles.sectionCount}>{tasks.length} заданий</Text>
+        <Text style={styles.sectionTitle}>Главное задание</Text>
       </View>
       <View style={styles.tasksCard}>
-        {tasks.map((task, index) => (
-          <View key={index} style={[styles.taskRow, index < tasks.length - 1 && styles.taskRowBorder]}>
-            <View style={styles.taskNumber}><Text style={styles.taskNumberText}>{index + 1}</Text></View>
+        <Text style={styles.mainAction}>{tasks[main]}</Text>
+        {tasks.length > 1 && <Pressable accessibilityRole="button" aria-expanded={extras}
+          style={styles.extrasToggle} onPress={() => setExtras(!extras)}>
+          <Text style={styles.extrasText}>По желанию · {tasks.length - 1}</Text>
+          <Text style={styles.extrasText}>{extras ? 'Свернуть −' : 'Показать +'}</Text>
+        </Pressable>}
+        {extras && tasks.map((task, index) => index === main ? null : (
+          <View key={index} style={[styles.taskRow, styles.taskRowBorder]}>
             <Text style={styles.taskText}>{task}</Text>
           </View>
         ))}
       </View>
 
-      <View style={styles.finishCard}>
+      {current && <View style={styles.finishCard}>
         <Text style={styles.finishEyebrow}>ГОТОВЫ ЗАКРЕПИТЬ УРОК?</Text>
         <Text style={styles.finishTitle}>Короткая проверка понимания</Text>
         <Text style={styles.finishSub}>Для зачёта нужны два верных ответа из трёх. В конце нажмите «Завершить шаг».</Text>
         <Pressable style={styles.primaryButton} onPress={() => void startQuiz()} disabled={quizLoading}>
-          {quizLoading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryButtonText}>Начать тест</Text>}
+          {quizLoading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryButtonText}>Пройти тест шага</Text>}
         </Pressable>
-      </View>
+      </View>}
     </ScrollView>
   )
 }
@@ -347,6 +357,9 @@ const createStyles = (colors: ThemeColors) => {
     sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 10 },
     sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '800' },
     sectionCount: { color: colors.step, fontSize: 11, fontWeight: '800' },
+    mainAction: { color: colors.text, fontWeight: '600', fontSize: 16, lineHeight: 24, paddingVertical: 16 },
+    extrasToggle: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderColor: colors.border },
+    extrasText: { color: colors.step, fontSize: 13, fontWeight: '700' },
     tasksCard: { paddingHorizontal: 15, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
     taskRow: { minHeight: 70, flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
     taskRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

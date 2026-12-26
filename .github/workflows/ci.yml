@@ -45,6 +45,8 @@ jobs:
           node ../miniapp/tests/parity.cjs
           node ../crm/tests/account-panel.cjs
           python3 ../miniapp/sync_curriculum.py --check
+          python3 ../miniapp/sync_guide.py --check
+          python3 ../site/check_course.py
 
       - name: Build PWA
         run: npm run build:pwa
@@ -71,7 +73,7 @@ jobs:
 
       - name: Compile active services
         run: |
-          python -m unittest bot_v2.tests.test_student_quiz_gate bot_v2.tests.test_cabinet_launch -q
+          python -m unittest bot_v2.tests.test_student_quiz_gate bot_v2.tests.test_quiz_distribution bot_v2.tests.test_cabinet_launch -q
           python -m compileall -q bot_v2
           python -m compileall -q report_bot
           if [ -f ACTIVE/pwa_api/main.py ]; then

@@ -25,7 +25,7 @@ class BotQuizGateTest(unittest.IsolatedAsyncioTestCase):
   result=SimpleNamespace(scalar_one_or_none=lambda:p)
   session=SimpleNamespace(execute=AsyncMock(return_value=result))
   query=MagicMock();query.where.return_value=query;query.with_for_update.return_value=query;query.execution_options.return_value=query
-  state=SimpleNamespace(get_data=AsyncMock(return_value={'step_test':{'level':'Б','week':2,'skill':stored_skill,'answers':previous}}),update_data=AsyncMock())
+  state=SimpleNamespace(get_data=AsyncMock(return_value={'step_test':{'level':'Б','week':2,'skill':stored_skill,'orders':[[0,1]]*3,'answers':previous}}),update_data=AsyncMock())
   call=SimpleNamespace(answer=AsyncMock(),from_user=SimpleNamespace(id=999),data=f'test_ans:{step}:{index}:{answer}:{total}',message=SimpleNamespace(answer=AsyncMock()))
   complete=AsyncMock()
   c={k:object for k in ['CallbackQuery','AsyncSession','FSMContext','Config']}
@@ -66,7 +66,7 @@ class BotQuizConcurrencyTest(unittest.IsolatedAsyncioTestCase):
    source=Path(__file__).parents[1]/'handlers/program.py'
    nodes=[n for n in ast.parse(source.read_text()).body if isinstance(n,ast.AsyncFunctionDef) and n.name in ['cb_test_answer','_complete_step']]
    for n in nodes:n.decorator_list=[]
-   shared={'step_test':{'level':'Б','week':2,'skill':'III','answers':[1,1]}}
+   shared={'step_test':{'level':'Б','week':2,'skill':'III','orders':[[0,1]]*3,'answers':[1,1]}}
    async def read():return shared.copy()
    async def update(**kw):shared.update(kw)
    state=SimpleNamespace(get_data=read,update_data=update)

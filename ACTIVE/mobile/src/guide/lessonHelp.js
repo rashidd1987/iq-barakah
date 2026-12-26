@@ -1,3 +1,27 @@
+// Match the practice API. Keep each original task index for tracker history.
+export function mainTaskIndex(step, skill) {
+  return step === 22 && skill === 'II' ? 1 : 0
+}
+
+// Only the view is shuffled. Each button still submits its canonical option ID.
+export function quizOrders(questions) {
+  function shuffle(values) {
+    for (let i = values.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const tmp = values[j]
+      values[j] = values[i]
+      values[i] = tmp
+    }
+    return values
+  }
+  const slots = shuffle([0, 1, 2, 3])
+  return questions.map(({ opts, correct }, i) => {
+    const order = shuffle(opts.map((_, id) => id).filter(id => id !== correct))
+    order.splice(slots[i % slots.length], 0, correct)
+    return order
+  })
+}
+
 // Global program steps, independent of season-local numbers or diagnostic level.
 // These prompts are invitations to reflect, never extra assignments.
 const journeyPrompts = [
@@ -41,9 +65,7 @@ export function lessonMessage({ kind, step, mini, current, task, answer, graduat
   if (kind === 'lesson') {
     const hint = !current
       ? 'Вы можете перечитать материал. Задания в трекере относятся к текущему шагу.'
-      : mini
-        ? 'Выполните задания и отметьте их в «Трекере» за сегодня. После всех отметок там появится кнопка «Пройти тест шага».'
-        : 'Отмечайте выполненные задания в «Трекере». В конце урока нажмите «Начать тест». Для зачёта нужны два верных ответа из трёх.'
+      : 'Начните с главного задания. Остальные — по желанию. Отмечайте только сделанное. Внизу урока или в «Трекере» нажмите «Пройти тест шага». Для зачёта нужны два верных ответа из трёх.'
     return { text: journeyPrompts[step - 1], hint, task }
   }
   if (kind === 'wrong') return { text: 'Сравните свой выбор с верным ответом.', answer }
@@ -52,6 +74,7 @@ export function lessonMessage({ kind, step, mini, current, task, answer, graduat
   if (kind === 'saved') {
     const next = step === journeyPrompts.length
       ? 'Какую практику вы берёте с собой дальше?'
+      : step === 6 && graduated ? '«Старт» завершён. Какую практику вы хотите сохранить? Шаг 7 доступен после оплаты «Пути» в разделе «Оплата».'
       : graduated ? 'За доступом к следующему сезону обратитесь к куратору.'
         : 'В «Уроках» можно посмотреть свой путь.'
     return { text: 'Шаг ' + step + ' зачтён. ' + next }
@@ -93,7 +116,7 @@ export function renderLessonHelp(host, state) {
     details.querySelector('p').textContent = note.hint
     if (note.task) {
       const sample = document.createElement('p')
-      sample.textContent = 'Первое задание · ' + note.task.replace(/\*([^*\n]+)\*/g, '$1')
+      sample.textContent = 'Главное задание · ' + note.task.replace(/\*([^*\n]+)\*/g, '$1')
       details.appendChild(sample)
     }
     card.appendChild(details)

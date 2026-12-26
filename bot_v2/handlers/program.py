@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from sqlalchemy import select
+from sqlalchemy import select, text as sql_text
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bot_v2.config import Config
 from bot_v2.db.models import WeekAck, Participant
 from iqb_shared.quiz import quiz_passed
+from iqb_shared.start_offer import START_OFFER_SQL
 from bot_v2.db.repositories import ParticipantRepo, UserRepo
 from bot_v2.keyboards import kb_week_ack
 from bot_v2.services.i18n import t
@@ -46,6 +47,34 @@ async def cmd_progress(message: Message, session: AsyncSession):
     await message.answer(text, parse_mode="Markdown")
 
 
+def _quiz_layout(questions):
+    """Keep canonical answer IDs. Use different display positions within one attempt."""
+    import random
+    targets = random.sample(range(4), 4)
+    orders = []
+    for idx, question in enumerate(questions):
+        order = list(range(len(question['opts'])))
+        order.remove(question['correct'])
+        random.shuffle(order)
+        order.insert(targets[idx % 4], question['correct'])
+        orders.append(order)
+    return orders
+
+
+async def _ask_question(message, question, order, step, idx, total):
+    lines, buttons = [], []
+    for display, canonical in enumerate(order):
+        option = question['opts'][canonical]
+        letter = chr(65 + display)
+        lines.append(f"{letter}) {option}")
+        buttons.append([InlineKeyboardButton(
+            text=f"{letter}) {option[:40]}",
+            callback_data=f"test_ans:{step}:{idx}:{canonical}:{total}",
+        )])
+    body = f"Вопрос {idx + 1} из {total}\n\n{question['q']}\n\n" + "\n".join(lines)
+    await message.answer(body, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons))
+
+
 @router.callback_query(F.data == "week_ack")
 async def cb_week_ack(call: CallbackQuery, session: AsyncSession, state: FSMContext, config: Config = None):
     """Пользователь нажал 'Шаг выполнен' → запускаем тест-рефлексию."""
@@ -66,27 +95,10 @@ async def cb_week_ack(call: CallbackQuery, session: AsyncSession, state: FSMCont
         await call.message.answer("Тест шага пока недоступен. Следующий шаг закрыт.")
         return
 
-    await state.update_data(step_test={"level": p.level, "week": step, "skill": skill_level, "answers": []})
-
-    # Есть тест — отправляем первый вопрос
-    q = questions[0]
-    opts_text = "\n".join(
-        f"{chr(65+i)}) {o}" for i, o in enumerate(q["opts"])
-    )
-    text = (
-        f"📝 *Короткая рефлексия перед следующим шагом*\n\n"
-        f"Вопрос 1 из {len(questions)}:\n\n"
-        f"*{q['q']}*\n\n{opts_text}"
-    )
-    buttons = [
-        [InlineKeyboardButton(
-            text=f"{chr(65+i)}) {o[:40]}",
-            callback_data=f"test_ans:{step}:0:{i}:{len(questions)}"
-        )]
-        for i, o in enumerate(q["opts"])
-    ]
-    await call.message.answer(text, parse_mode="Markdown",
-                               reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons))
+    orders = _quiz_layout(questions)
+    await state.update_data(step_test={"level": p.level, "week": step, "skill": skill_level,
+                                       "answers": [], "orders": orders})
+    await _ask_question(call.message, questions[0], orders[0], step, 0, len(questions))
 
 
 @router.callback_query(F.data.startswith("test_ans:"))
@@ -120,8 +132,12 @@ async def cb_test_answer(call: CallbackQuery, session: AsyncSession, state: FSMC
             or not 0 <= q_idx < len(questions) or total != len(questions)
             or not 0 <= ans_idx < len(questions[q_idx]["opts"])):
         return
+    if not attempt.get("orders"):
+        await state.update_data(step_test=None)
+        await call.message.answer("Тест обновился. Начните его заново из урока.")
+        return
     answers = [*answers, ans_idx]
-    await state.update_data(step_test={"level": p.level, "week": step, "skill": skill_level, "answers": answers})
+    await state.update_data(step_test={**attempt, "answers": answers})
     q = questions[q_idx]
     correct = q["correct"]
     is_correct = ans_idx == correct
@@ -135,24 +151,8 @@ async def cb_test_answer(call: CallbackQuery, session: AsyncSession, state: FSMC
 
     next_idx = q_idx + 1
     if next_idx < total:
-        # Следующий вопрос
-        next_q = questions[next_idx]
-        opts_text = "\n".join(
-            f"{chr(65+i)}) {o}" for i, o in enumerate(next_q["opts"])
-        )
-        text = (
-            f"Вопрос {next_idx + 1} из {total}:\n\n"
-            f"*{next_q['q']}*\n\n{opts_text}"
-        )
-        buttons = [
-            [InlineKeyboardButton(
-                text=f"{chr(65+i)}) {o[:40]}",
-                callback_data=f"test_ans:{step}:{next_idx}:{i}:{total}"
-            )]
-            for i, o in enumerate(next_q["opts"])
-        ]
-        await call.message.answer(text, parse_mode="Markdown",
-                                   reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons))
+        orders = attempt["orders"]
+        await _ask_question(call.message, questions[next_idx], orders[next_idx], step, next_idx, total)
     else:
         await state.update_data(step_test=None)
         if not quiz_passed(questions, answers):
@@ -182,14 +182,18 @@ async def _complete_step(call: CallbackQuery, session: AsyncSession, p, lang: st
             from datetime import datetime, timezone
             p.is_active = False
             p.graduated_at = datetime.now(timezone.utc)
-        await call.message.answer(
-            t(lang, "week.graduated", level=level),
-            parse_mode="Markdown"
-        )
         if level == "А":
-            asyncio.create_task(
-                _send_vakt_graduation_upsell(call.bot, uid)
+            await call.message.answer(
+                "Шаг 6 зачтён. Вы завершили «Старт». "
+                "Какую практику вы хотите сохранить на следующей неделе?"
             )
+            deadline = await session.scalar(sql_text(START_OFFER_SQL), {"uid": uid})
+            if deadline:
+                await _send_vakt_graduation_upsell(call.bot, uid)
+            else:
+                await call.message.answer("Продолжение программы доступно в разделе «Оплата» после оплаты «Пути».")
+        else:
+            await call.message.answer(t(lang, "week.graduated", level=level), parse_mode="Markdown")
         return
 
     # Открываем следующий шаг сразу
@@ -249,7 +253,7 @@ async def send_weekly_lesson(bot, user_id: int, participant, session: AsyncSessi
             "Эта программа — не экзамен и не суд. Здесь никто не скажет тебе, что ты «плохой» или «недостаточный» мусульманин/мусульманка. Таких слов здесь не будет вообще.\n\n"
             "Может быть, ты молишься пять раз в день. Может быть — иногда, когда получается. А может быть — пока совсем нет, но что-то внутри тебя тянется ближе, и поэтому ты сейчас читаешь эти строки.\n\n"
             "Где бы ты ни был — этого достаточно, чтобы начать. Ты мусульманин/мусульманка, и ты здесь. Дверь открыта ровно там, где ты стоишь сегодня.\n\n"
-            "Каждый шаг даётся в трёх уровнях. Ты сам/сама выбираешь свой — честно, без давления. Начни с того, что тебе по силам именно сейчас.\n\n"
+            "Каждый шаг даётся в трёх уровнях. Диагностика подбирает сложность. Начни с главного задания, остальные выполняй по желанию. Для зачёта ответь верно на два вопроса из трёх.\n\n"
             "_Идём спокойно, шаг за шагом._ 🌿"
         )
         await bot.send_message(chat_id=user_id, text=intro, parse_mode="Markdown")
@@ -273,10 +277,15 @@ async def send_weekly_lesson(bot, user_id: int, participant, session: AsyncSessi
     raw_tasks = lesson["tasks"]
     if isinstance(raw_tasks, dict):
         level_tasks = raw_tasks.get(skill_level, raw_tasks.get("I", []))
-        tasks = "\n".join(f"  {t_}" for t_ in level_tasks)
+        tasks = ""
     else:
         tasks = "\n".join(f"  {t_}" for t_ in raw_tasks)
 
+    if isinstance(raw_tasks, dict) and level_tasks:
+        primary = 1 if (level, week, skill_level) == ("В", 8, "II") else 0
+        tasks = "*Главное задание*\n" + level_tasks[primary]
+        if len(level_tasks) > 1:
+            tasks += "\n\n*По желанию*\n" + "\n".join(task for idx, task in enumerate(level_tasks) if idx != primary)
     hadith = lesson.get("hadith", "")
     hadith_block = f"\n📌 *Хадис недели:*\n{hadith}\n" if hadith else ""
 
@@ -290,7 +299,7 @@ async def send_weekly_lesson(bot, user_id: int, participant, session: AsyncSessi
         f"{hadith_block}\n"
         f"{preview_block}"
         f"{text_body}\n\n"
-        f"*Задания на эту неделю:*\n{tasks}"
+        f"{tasks}"
     )
 
     miniapp_url = config.miniapp_url if config else "https://iq-barakah.ru/miniapp"
@@ -351,43 +360,17 @@ async def send_weekly_lesson(bot, user_id: int, participant, session: AsyncSessi
             reply_markup=reply_markup,
         )
 
-    # ── АПСЕЙЛ: последняя неделя IQ Barakah Старт → Сезон 1 ──────────────────────────
-    if level == "А" and week == max_weeks:
-        asyncio.create_task(
-            _send_vakt_graduation_upsell(bot, user_id, is_female)
-        )
 
 
-async def _send_vakt_graduation_upsell(bot, user_id: int, is_female: bool = False):
-    """Поздравление + оффер Сезон 1 после 6-й недели IQ Barakah Старт. Отправляется через 4 секунды."""
-    import time as _time
-    from bot_v2.db.engine import get_session_factory
-    from bot_v2.db.repositories import SettingsRepo
-
-    await asyncio.sleep(4)
-
-    # Сохраняем время оффера — 48 часов скидка 3500₽, потом 5000₽
-    deadline = int(_time.time()) + 48 * 3600
-    async with get_session_factory()() as _s:
-        await SettingsRepo(_s).set(f"s1_offer_at:{user_id}", str(deadline))
-
-    brat = "сестра" if is_female else "брат"
-
+async def _send_vakt_graduation_upsell(bot, user_id: int):
+    """Invoked once, only for a newly credited final Start test and a new offer."""
     text = (
-        f"🎓 *БаракАллаху фик, {brat}!*\n\n"
-        f"Ты завершил *IQ Barakah Старт* — 6 шагов системы дня.\n\n"
-        f"Ты выстроил якорь утра, научился возвращаться к намерению "
-        f"и прошёл 6 шагов осознанно. Аллах видит каждый шаг.\n\n"
-        f"━━━━━━━━━━━━━━━\n\n"
-        f"*Хочешь продолжить путь IQ Barakah?*\n\n"
-        f"📗 *Сезон 1 · Основание · Кто ты есть*\n"
-        f"8 шагов глубже: семья, дело, здоровье, смысл — в одной системе.\n\n"
-        f"⏳ Специальная цена *3 500 ₽/мес* — только 48 часов\n"
-        f"После — цена вернётся к 5 000 ₽\n\n"
-        f"_Те кто прошёл Старт идут в Сезон 1 с готовым ритмом. "
-        f"Это лучший момент для следующего шага._ 🌿"
+        "📗 *Путь IQ Barakah · Сезон 1*\n\n"
+        "Следующие восемь шагов посвящены намерению, окружению, вниманию и заботе о себе. "
+        "Шаг 7 откроется после оплаты.\n\n"
+        "Первые 48 часов после завершения «Старта» действует цена *3 500 ₽/мес*. "
+        "Затем — 5 000 ₽/мес."
     )
-
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(
             text="📗 Войти в путь — 3 500 ₽/мес",

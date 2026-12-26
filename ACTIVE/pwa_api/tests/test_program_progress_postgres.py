@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
+import time
 from unittest.mock import patch
 import uuid
 
@@ -35,6 +36,7 @@ CREATE TABLE tracker_records(id SERIAL,user_id BIGINT,date DATE,habits JSONB DEF
 CREATE TABLE muhasaba_logs(id SERIAL,user_id BIGINT,created_at TIMESTAMPTZ);
 CREATE TABLE wheel_records(id SERIAL,user_id BIGINT,scores JSONB,created_at TIMESTAMPTZ);
 CREATE TABLE diag_results(id SERIAL,user_id BIGINT);
+CREATE TABLE bot_settings(key TEXT PRIMARY KEY,value TEXT);
 CREATE TABLE bot_payments(id SERIAL,user_id BIGINT,status TEXT,amount INT,tariff_id TEXT,yoo_payment_id TEXT);
 '''
 
@@ -240,6 +242,24 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   current=(await self.client.get('/mobile/participant')).json()
   self.assertEqual(current['level'],'А');self.assertEqual(current['week'],6);self.assertFalse(current['is_active'])
   self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM week_acks'),1)
+ async def test_offer_only_after_final_start_credit(self):
+  await self.participant('А',6)
+  key=f's1_offer_at:{self.uid}'
+  async def deadline():
+   return await self.pool.fetchval('SELECT value FROM bot_settings WHERE key=$1',key)
+  await self.client.get('/mobile/content/А/6')
+  wrong=[(q['correct']+1)%4 for q in api._load_quiz('А',6)['III']]
+  response=await self.client.post('/mobile/week-ack',json={'level':'А','week':6,'answers':wrong})
+  self.assertEqual(response.status_code,403)
+  self.assertIsNone(await deadline())
+  results=await asyncio.gather(*[self.ack('А',6) for _ in range(4)])
+  self.assertTrue(all(r.status_code==200 for r in results))
+  self.assertAlmostEqual(int(await deadline()),time.time()+48*3600,delta=10)
+  await self.pool.execute("UPDATE bot_settings SET value='1234' WHERE key=$1",key)
+  await self.ack('А',6)
+  self.assertEqual(await deadline(),'1234')
+  self.assertEqual(await self.pool.fetchval('SELECT COUNT(*) FROM tracker_records'),0)
+
  async def test_update_failure_rolls_back_ack(self):
   await self.participant()
   await self.pool.execute("CREATE FUNCTION fail_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RAISE EXCEPTION 'test write failure'; END$$; CREATE TRIGGER fail_update BEFORE UPDATE ON participants FOR EACH ROW EXECUTE FUNCTION fail_update()")

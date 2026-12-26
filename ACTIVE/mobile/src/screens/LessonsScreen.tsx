@@ -139,7 +139,7 @@ export default function LessonsScreen({ navigation, route }: Props) {
 
         <View style={styles.pathNote}>
           <Text style={styles.pathNoteIcon}>◇</Text>
-          <Text style={styles.pathNoteText}>Следующий шаг открывается после завершения текущего. Ваш прогресс сохраняется в общей системе IQ Barakah.</Text>
+          <Text style={styles.pathNoteText}>Внутри сезона для перехода нужны два верных ответа из трёх. После «Старта» шаг 7 доступен с оплатой «Пути».</Text>
         </View>
       </View>
     </ScrollView>
