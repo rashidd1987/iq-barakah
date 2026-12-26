@@ -46,7 +46,27 @@ for (const base of ['/pwa', '/pwav']) {
     const registrationJS = await fs.readFile(path.join(dist,'registerSW.js'),'utf8')
     const version = registration.match(/\?v=([^"]+)/)[1]
     assert.ok(registrationJS.includes(base+'/sw-native-v2.js?v='+version))
-    assert.ok((await fs.readFile(path.join(dist,'sw-native-v2.js'),'utf8')).includes(version))
+    const worker = await fs.readFile(path.join(dist,'sw-native-v2.js'),'utf8')
+    assert.match(version,/^[a-f0-9]{20}$/)
+    assert.ok(worker.includes(version) && worker.includes(main))
+    assert.ok(html.includes('name="iq-release" content="'+version+'"'))
+    assert.equal(await fs.readFile(path.join(dist,'sw.js'),'utf8'),worker)
+    assert.doesNotMatch(worker+html+registrationJS, /__IQB_(MAIN|RELEASE)__/)
+    async function rebuild(code, extra='') {
+      await fs.writeFile(path.join(dist,entry), code)
+      await fs.writeFile(path.join(dist,'index.html'),
+        '<head></head><div id="root"></div><script src="'+base+entry+'" defer></script>')
+      for (const name of ['manifest.webmanifest','registerSW.js','sw-native-v2.js']) {
+        await fs.copyFile(path.join(root,'public',name), path.join(dist,name))
+      }
+      await fs.appendFile(path.join(dist,'sw-native-v2.js'), extra)
+      execFileSync(process.execPath, [path.join(root,'scripts/prepare-pwa.mjs')],
+        {env:{...process.env,PWA_BASE_PATH:base}})
+      return (await fs.readFile(path.join(dist,'index.html'),'utf8')).match(/name="iq-release" content="([^"]+)"/)[1]
+    }
+    assert.equal(await rebuild(original),version)
+    assert.notEqual(await rebuild(original+'\n//new entry'),version)
+    assert.notEqual(await rebuild(original,'\n//new worker'),version)
   })
 }
 test('unexpected export format fails the build', async ()=>{
