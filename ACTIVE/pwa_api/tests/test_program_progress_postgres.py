@@ -23,7 +23,7 @@ api = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(api)
 
 SCHEMA = '''
-CREATE TABLE users(id BIGINT PRIMARY KEY, name TEXT, username TEXT, email TEXT, phone TEXT,
+CREATE TABLE users(id BIGINT PRIMARY KEY, forum_start BOOLEAN, name TEXT, username TEXT, email TEXT, phone TEXT,
  referral_code TEXT, barakah_balance INT DEFAULT 0, referred_by BIGINT, created_at TIMESTAMPTZ DEFAULT NOW());
 CREATE TABLE pwa_users(id SERIAL PRIMARY KEY, tg_id BIGINT, email TEXT);
 CREATE TABLE participants(id SERIAL PRIMARY KEY, user_id BIGINT REFERENCES users(id), level TEXT, week INT,
@@ -123,6 +123,77 @@ class ProgramProgressTest(unittest.IsolatedAsyncioTestCase):
   self.assertEqual(p['tasks_completed'],2)
   self.assertEqual(p['legacy_tasks_completed'],2)
   self.assertEqual(p['weeks_completed'],0)
+
+ async def test_forum_six_quizzes_then_paid_path(self):
+  await self.pool.execute('UPDATE users SET forum_start=true WHERE id=$1', self.uid)
+  row=await self.participant('А',1)
+  for step in range(1,7):
+   self.assertEqual((await self.client.get(f'/mobile/content/А/{step}')).status_code,200)
+   self.assertEqual((await self.client.get('/mobile/content/Б/1')).status_code,403)
+   if step<6:
+    self.assertEqual((await self.client.get(f'/mobile/content/А/{step+1}')).status_code,403)
+   self.assertEqual((await self.ack('А',step)).json()['graduated'],step==6)
+  for tariff,status in [('forum_27_06','paid'),('vakt','paid'),('s1_month','pending'),('s3_full','refunded')]:
+   await self.pool.execute('INSERT INTO bot_payments(user_id,tariff_id,status,amount) VALUES($1,$2,$3,100)',self.uid,tariff,status)
+  self.assertEqual((await self.client.get('/mobile/quiz/Б/1')).status_code,403)
+  self.assertFalse((await self.client.get('/mobile/participant')).json()['is_active'])
+  self.assertEqual((await self.client.get('/mobile/profile?lessons=true')).json()['lessons'],{})
+  await self.pool.execute("UPDATE bot_payments SET status='paid' WHERE tariff_id='s1_month'")
+  await self.pool.execute("UPDATE participants SET level='Б',week=1,is_active=true,graduated_at=NULL WHERE id=$1",row)
+  self.assertEqual((await self.client.get('/mobile/content/Б/1')).status_code,200)
+  self.assertEqual((await self.client.get('/mobile/content/Б/2')).status_code,403)
+  bundle=(await self.client.get('/mobile/profile?lessons=true')).json()['lessons']
+  self.assertEqual({level:len(lessons) for level,lessons in bundle.items()},{'Б':1})
+  self.assertEqual(bundle['Б'][0]['text'],api._load_lesson_content('Б',1)['text'])
+  self.assertEqual(bundle['Б'][0]['quiz'],api._load_quiz('Б',1))
+
+ async def test_old_forum_position_is_read_only_and_concurrent_start_credits_are_real(self):
+  await self.participant('Б',4)
+  await self.pool.execute("INSERT INTO bot_payments(user_id,tariff_id,status,amount) VALUES($1,'forum_27_06','paid',1500)",self.uid)
+  await self.pool.execute("INSERT INTO week_acks(user_id,level,week,acked_at) VALUES($1,'Б',2,now()),($1,'А',2,now())",self.uid)
+  await self.pool.execute("INSERT INTO tracker_records(user_id,date,habits) VALUES($1,CURRENT_DATE,$2)",self.uid,{'tasks':{'a':True,'b':False}})
+  async def snapshot():
+   return [await self.pool.fetch('SELECT * FROM '+table) for table in ('participants','tracker_records','week_acks')]
+  before=await snapshot()
+  p=(await self.client.get('/mobile/profile?lessons=true')).json()
+  self.assertEqual((p['program']['level'],p['program']['week'],p['program']['weeks_completed'],p['lessons']),('А',1,2,{}))
+  self.assertEqual((await self.client.get('/mobile/participant')).json()['level'],'А')
+  for level in ('Б','В','Г'):
+   for route in ('quiz','content'):
+    self.assertEqual((await self.client.get(f'/mobile/{route}/{level}/1')).status_code,403)
+  self.assertEqual((await self.ack('Б',2)).status_code,403)
+  self.assertEqual((await self.client.post('/mobile/week-ack',json={'level':'А','week':1,'answers':[]})).status_code,403)
+  self.assertEqual(before,await snapshot())
+  responses=await asyncio.gather(*(self.ack('А',1) for _ in range(4)))
+  self.assertTrue(all(r.status_code==200 for r in responses))
+  self.assertEqual((await self.client.get('/mobile/participant')).json()['week'],3)
+  for step in range(3,7):
+   self.assertEqual((await self.ack('А',step)).json()['graduated'],step==6)
+  self.assertFalse((await self.client.get('/mobile/participant')).json()['is_active'])
+  self.assertEqual((await self.client.get('/mobile/content/Б/1')).status_code,403)
+  after=await snapshot()
+  self.assertEqual(before[:2],after[:2])
+  self.assertEqual(len(after[2]),7)
+  self.assertTrue(all(row in after[2] for row in before[2]))
+  for tariff in ('s1_month','s1_full','s3_full'):
+   await self.pool.execute("INSERT INTO bot_payments(user_id,tariff_id,status,amount) VALUES($1,$2,'paid',5000)",self.uid,tariff)
+   self.assertEqual((await self.client.get('/mobile/participant')).json()['week'],4)
+   self.assertEqual((await self.client.get('/mobile/content/Б/4')).status_code,200)
+   await self.pool.execute("UPDATE bot_payments SET status='refunded' WHERE tariff_id=$1",tariff)
+   self.assertEqual((await self.client.get('/mobile/content/Б/1')).status_code,403)
+  self.assertEqual(after,await snapshot())
+
+ async def test_paid_bundle_matches_every_open_step_without_future_lessons(self):
+  for level,offset in api.LEVEL_OFFSET.items():
+   for week in range(1,api.LEVEL_WEEKS[level]+1):
+    bundle=api._season_materials({'level':level,'week':week})
+    self.assertEqual(sum(map(len,bundle.values())),max(0,offset+week-6))
+    for key,rows in bundle.items():
+     for i,row in enumerate(rows,1):
+      source=api._load_lesson_content(key,i)
+      self.assertEqual(row['text'],source['text'])
+      self.assertEqual(row['tasks'],source['tasks'])
+      self.assertEqual(row['quiz'],api._load_quiz(key,i))
 
  async def test_profile_and_participant_choose_same_active_then_latest(self):
   await self.participant('А',6,False);chosen=await self.participant();await self.participant('В',1,False)

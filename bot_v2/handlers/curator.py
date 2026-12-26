@@ -379,6 +379,14 @@ async def cb_curator_activate(call: CallbackQuery, session: AsyncSession, config
     _, user_id_str, tariff_id = call.data.split(":")
     user_id = int(user_id_str)
 
+    if tariff_id == "forum_27_06":
+        # A ticket delivers forum materials only. Start follows the diagnostic.
+        from bot_v2.services.forum_materials import send_forum_materials
+        await session.execute(User.__table__.update().where(User.id == user_id).values(forum_start=True))
+        await call.answer("Билет подтверждён. Старт откроется после диагностики.")
+        await send_forum_materials(call.bot, user_id, session)
+        return
+
     # Определяем уровень по тарифу
     tariff_to_level = {"vakt": "А", "s1_full": "Б", "s3_full": "Б"}
     level = tariff_to_level.get(tariff_id, "Б")
@@ -391,11 +399,7 @@ async def cb_curator_activate(call: CallbackQuery, session: AsyncSession, config
         call.message.text + f"\n\n✅ Активирован на уровень {level}"
     )
 
-    if tariff_id == "forum_27_06":
-        from bot_v2.services.forum_materials import send_forum_materials
-        await send_forum_materials(call.bot, user_id, session)
-    else:
-        await _notify_activation(call.bot, user_id, participant, session, config)
+    await _notify_activation(call.bot, user_id, participant, session, config)
 
 
 @router.message(Command("send_now"))
@@ -839,7 +843,8 @@ async def cmd_user_info(message: Message, session: AsyncSession, config: Config)
         await message.answer(f"❌ Пользователь `{uid}` не найден в базе.", parse_mode="Markdown")
         return
 
-    participant = await ParticipantRepo(session).get(uid)
+    from bot_v2.services.forum_access import student_view
+    participant = await student_view(session, await ParticipantRepo(session).get(uid))
 
     # Все платежи
     payments_result = await session.execute(
@@ -865,7 +870,7 @@ async def cmd_user_info(message: Message, session: AsyncSession, config: Config)
         level_name = LEVEL_NAMES.get(participant.level, participant.level)
         max_week = LEVEL_WEEKS.get(participant.level, 8)
         lines += [
-            f"📊 *Прогресс:*",
+            "📊 *Доступно по форуму (до оплаты):*" if getattr(participant, "forum_projection", False) else "📊 *Прогресс:*",
             f"├ Уровень: {level_name}",
             f"├ Шаг: {participant.week}/{max_week}",
             f"└ Активирован: {participant.activated_at.strftime('%d.%m.%Y') if participant.activated_at else '—'}",

@@ -59,8 +59,16 @@ test('only saved steps get a confirmation, including season ends and a sparse fi
   assert.equal(message({ kind: 'wrong', step: 8, answer: 'test' }).answer, 'test')
 })
 
-function lessonSheet(skill) {
-  // Run the shipped sheet and its embedded data with no storage, network or bot.
+function seasonResponse() {
+  return Object.fromEntries(['Б','В','Г'].map(level => {
+    const lessons = JSON.parse(read('../pwa_api/content/' + level + '.json'))
+    const quizzes = JSON.parse(read('../pwa_api/content/quiz_' + level + '.json'))
+    return [level, lessons.map(({ text, hadith, tasks }, i) => ({ text, hadith, tasks, quiz: quizzes[i] }))]
+  }))
+}
+
+function lessonSheet(skill, fullAccess = true) {
+  // Load Start from the shipped HTML, then use the real server response installer.
   function node(tag) {
     return {
       tag, children: [], addEventListener() {}, setAttribute() {},
@@ -76,7 +84,7 @@ function lessonSheet(skill) {
   }
   const ctx = {
     document: { getElementById: get, createElement: node },
-    U: Object.freeze({ skill, serverHydrated: true, isActive: true }),
+    U: Object.freeze({ skill, level: fullAccess ? 'Г' : 'А', currentWeek: fullAccess ? 30 : 6, serverHydrated: true, isActive: true }),
     haptic() {}, openSheet() {},
     renderLessonHelp: (host, state) => { host.state = state },
   }
@@ -87,11 +95,16 @@ function lessonSheet(skill) {
     section('function t(key)', 'function tf(key'),
     section('const WEEKS =', 'const PHASE_LABELS'),
     section('const PROGRAM_TASKS =', '// --- utils/crm_adapter.js'),
+    section('const STEP_TESTS =', 'function getStepTest('),
+    section('function installSeasonMaterials(', 'async function syncRealProgress('),
     section('function getWeekTasks(', '// ── Render lessons list'),
     section('function weekToLevelIndex(', '// ── All done celebration'),
     'function open(step, done, current, locked) { openLessonSheet(WEEKS[step - 1], done, current, locked, step) }',
   ].join('\n'), ctx)
-  return { get, open: ctx.open }
+  const data = vm.runInNewContext('({quiz: STEP_TESTS, tasks: PROGRAM_TASKS, lessons: PROGRAM_CONTENT})', ctx)
+  for (const values of Object.values(data)) assert.deepEqual(Object.keys(values), ['А'])
+  if (fullAccess) ctx.installSeasonMaterials(seasonResponse(), {level: 'Г', week: 8})
+  return { get, open: ctx.open, data, install: ctx.installSeasonMaterials }
 }
 
 test('Telegram renders full PWA lessons and tasks, in order, for 30 steps at every skill', () => {
@@ -134,8 +147,7 @@ test('Telegram lesson sheets clear the guide, lesson and jump target on locked s
 })
 
 test('Telegram matches all server quiz questions and correct options for the three skills', () => {
-  const start = html.indexOf('const STEP_TESTS =')
-  const quizzes = vm.runInNewContext(html.slice(start, html.indexOf('function getStepTest(', start)) + '\nSTEP_TESTS')
+  const quizzes = lessonSheet('I').data.quiz
   for (const level of ['А','Б','В','Г']) {
     const canonical = JSON.parse(read('../pwa_api/content/quiz_' + level + '.json'))
     canonical.forEach((lesson, index) => {
@@ -144,4 +156,18 @@ test('Telegram matches all server quiz questions and correct options for the thr
       }
     })
   }
+})
+
+test('Start never loads seasons, even with stale links or a previous paid session', () => {
+  const { get, open, install, data } = lessonSheet('II', false)
+  const start = { level: 'А', week: 6 }
+  assert.throws(() => install(seasonResponse(), start))
+  install({}, start)
+  open(7, false, true, false)
+  assert.deepEqual(get('sl-rows').children, [])
+  assert.match(get('sl-rows').markup, /оплата/)
+  install({Б: seasonResponse().Б.slice(0, 1)}, {level: 'Б', week: 1})
+  assert.equal(data.lessons.Б.length, 1)
+  install({}, start)
+  for (const values of Object.values(data)) assert.equal(Object.keys(values.Б).length, 0)
 })

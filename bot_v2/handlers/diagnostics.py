@@ -136,7 +136,12 @@ async def _finish_diag(call: CallbackQuery, state: FSMContext, session: AsyncSes
     await call.message.answer(text, parse_mode="Markdown")
     await state.clear()
 
-    # Авто-активация для gift_pending (форумщики и gift-ссылки)
+    from bot_v2.services.forum_access import finish_forum_diagnostic
+    skill = {"А": "I", "Б": "II", "В": "III"}.get(result["level_key"], "I")
+    if await finish_forum_diagnostic(call, session, skill, config):
+        return
+
+    # Остальные подарочные ссылки
     from bot_v2.db.repositories import SettingsRepo as _SR, ParticipantRepo as _PR
     _settings = _SR(session)
     gift_flag = await _settings.get(f"gift_pending:{call.from_user.id}")

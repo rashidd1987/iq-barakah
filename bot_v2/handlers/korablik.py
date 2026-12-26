@@ -181,10 +181,7 @@ def _get_level(total: int) -> str:
         return "баракат"
 
 
-# Стартовый уровень программы (А/Б/В/Г) по результату диагностики Кораблика —
-# используется при бесплатной автоактивации (форум/подарок), чтобы результат
-# диагностики реально влиял на то, откуда человек начинает, а не был только
-# текстом в сообщении.
+# Separate non-forum promotions retain their existing rules.
 _LEVEL_TO_PROGRAM_LEVEL = {
     "пробуждение": "А",
     "практика": "Б",
@@ -269,15 +266,17 @@ async def cb_start_diag_korablik(call: CallbackQuery, state: FSMContext):
 @router.callback_query(KorablikStates.question, F.data.startswith("kq_"))
 async def cb_korablik_answer(call: CallbackQuery, state: FSMContext, session: AsyncSession, config: Config):
     await call.answer()
-    _, q_idx_str, score_str = call.data.split("_")
-    q_idx, score = int(q_idx_str), int(score_str)
-
+    try:
+        _, q_idx_str, score_str = call.data.split("_")
+        q_idx, score = int(q_idx_str), int(score_str)
+    except (TypeError, ValueError):
+        return
     data = await state.get_data()
-    scores = data.get("k_scores", [])
-    if len(scores) <= q_idx:
-        scores.append(score)
-    else:
-        scores[q_idx] = score
+    scores = list(data.get("k_scores", []))
+    if (q_idx != len(scores) or q_idx != data.get("k_current")
+            or not 0 <= q_idx < len(QUESTIONS) or not 0 <= score <= 3):
+        return
+    scores.append(score)
 
     next_q = q_idx + 1
     if next_q < len(QUESTIONS):
@@ -286,43 +285,17 @@ async def cb_korablik_answer(call: CallbackQuery, state: FSMContext, session: As
     else:
         await state.clear()
         text, markup, level, total = _build_result(scores)
-        await call.message.answer(text, parse_mode="Markdown", reply_markup=markup)
-
-        user = await UserRepo(session).get(call.from_user.id)
-        name = user.name if user else call.from_user.full_name
+        from bot_v2.services.forum_access import finish_forum_diagnostic, forum_status
         uid = call.from_user.id
-
-        # Если участник форума — активируем сразу без кнопки
-        from sqlalchemy import select as _sa_select
-        from bot_v2.db.models import Payment
-        forum_pay = await session.scalar(
-            _sa_select(Payment).where(
-                Payment.user_id == uid,
-                Payment.tariff_id == "forum_27_06",
-                Payment.status == "paid",
-            )
-        )
-        if forum_pay:
-            from bot_v2.db.repositories import ParticipantRepo as _PR
-            from bot_v2.handlers.program import send_weekly_lesson
-            p_repo = _PR(session)
-            participant = await p_repo.get(uid)
-            if not participant or not participant.is_active:
-                start_level = _LEVEL_TO_PROGRAM_LEVEL.get(level, "А")
-                participant = await p_repo.activate(uid, level=start_level, week=1)
-                await session.flush()
-            await asyncio.sleep(1.5)
-            await call.bot.send_message(
-                uid,
-                "🌱 *Диагностика завершена! Открываю первый урок IQ Barakah Старт.*\n\n"
-                "Шаг 1 — Ният (намерение). Читай, делай, возвращайся. 🌿",
-                parse_mode="Markdown",
-            )
-            try:
-                await send_weekly_lesson(call.bot, uid, participant, session, config)
-            except Exception as e:
-                logger.warning("forum korablik lesson: %s", e)
+        if (await forum_status(session, uid))["forum"]:
+            await call.message.answer(_build_breakdown(scores), parse_mode="Markdown")
+            skill = {"пробуждение": "I", "практика": "II", "баракат": "III"}[level]
+            await finish_forum_diagnostic(call, session, skill, config)
             return
+
+        await call.message.answer(text, parse_mode="Markdown", reply_markup=markup)
+        user = await UserRepo(session).get(uid)
+        name = user.name if user else call.from_user.full_name
 
         # Бесплатный gift доступ — активируем сразу после диагностики
         from bot_v2.db.repositories import SettingsRepo as _SR2
@@ -421,6 +394,10 @@ async def cb_free_lesson(call: CallbackQuery, session: AsyncSession, config: Con
     from bot_v2.db.repositories import ParticipantRepo
     from bot_v2.handlers.program import send_weekly_lesson
     uid = call.from_user.id
+    from bot_v2.services.forum_access import forum_status
+    if (await forum_status(session, uid))["forum"]:
+        await call.message.answer("Откройте «Мой путь» или пройдите диагностику форума.")
+        return
     p_repo = ParticipantRepo(session)
     participant = await p_repo.get(uid)
     if not participant or not participant.is_active:

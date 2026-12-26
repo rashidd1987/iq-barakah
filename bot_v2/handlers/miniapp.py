@@ -180,16 +180,24 @@ async def _send_full_lesson(session: AsyncSession, user_id: int, payload: dict, 
         logger.warning("open_lesson: missing level/week from %s", user_id)
         return
 
+    from bot_v2.services.forum_access import student_view
+    from bot_v2.services.program import LEVEL_WEEKS
+    participant = await student_view(session, await session.scalar(
+        select(Participant).where(Participant.user_id == user_id)
+        .order_by(Participant.is_active.desc(), Participant.id.desc()).limit(1)))
+    levels = list(LEVEL_WEEKS)
+    if (not participant or level not in levels or participant.level not in levels
+            or not str(week).isdigit() or len(str(week)) > 2
+            or (levels.index(level), int(week)) > (levels.index(participant.level), participant.week)):
+        await message.answer("Этот шаг пока закрыт. Проверьте доступ в личном кабинете.")
+        return
     lessons = PROGRAM.get(level, [])
     week_idx = int(week) - 1
     if week_idx < 0 or week_idx >= len(lessons):
         logger.warning("open_lesson: week %s out of range for level %s", week, level)
         return
 
-    # Get skill level from participant record
-    result = await session.execute(select(Participant).where(Participant.user_id == user_id))
-    participant = result.scalar_one_or_none()
-    skill_level = (participant.vakt_level or "I") if participant else "I"
+    skill_level = participant.vakt_level or "I"
 
     lesson = lessons[week_idx]
     title = lesson.get("title", f"Шаг {week}")

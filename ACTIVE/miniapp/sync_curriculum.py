@@ -1,4 +1,4 @@
-"""Keep the standalone Mini App's embedded fallback curriculum in sync with API.
+"""Keep the standalone Mini App's free Start curriculum in sync with API.
 Run with --check in CI; omit it to regenerate embedded content and canonical client map titles.
 """
 import argparse
@@ -12,11 +12,16 @@ parser.add_argument('--check', action='store_true')
 args = parser.parse_args()
 path = root / 'ACTIVE/miniapp.html'
 source = path.read_text()
-for name in ('PROGRAM_TASKS', 'PROGRAM_CONTENT'):
-    data = {}
-    for level in ('А', 'Б', 'В', 'Г'):
-        weeks = json.loads((root / f'ACTIVE/pwa_api/content/{level}.json').read_text())
-        data[level] = [w['tasks'] if name == 'PROGRAM_TASKS' else {'hadith': w['hadith'], 'text': w['text']} for w in weeks]
+for name in ('PROGRAM_TASKS', 'PROGRAM_CONTENT', 'STEP_TESTS'):
+    # Only Start is public. The server filters all season lessons and quizzes.
+    weeks = json.loads((root / 'ACTIVE/pwa_api/content/А.json').read_text())
+    if name == 'STEP_TESTS':
+        quizzes = json.loads((root / 'ACTIVE/pwa_api/content/quiz_А.json').read_text())
+        data = {'А': {str(i): quiz for i, quiz in enumerate(quizzes, 1)}}
+    elif name == 'PROGRAM_TASKS':
+        data = {'А': [w['tasks'] for w in weeks]}
+    else:
+        data = {'А': [{'hadith': w['hadith'], 'text': w['text']} for w in weeks]}
     start = source.index('const ' + name + ' = ') + len('const ' + name + ' = ')
     existing, length = json.JSONDecoder().raw_decode(source[start:])
     if args.check:

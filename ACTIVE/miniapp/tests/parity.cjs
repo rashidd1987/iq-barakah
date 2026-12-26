@@ -31,9 +31,10 @@ const tick=()=>new Promise(setImmediate);
  const notices=[],requests=[],saved=[];let fail=false;
  const notes=[];
  const c={renderLessonHelp:(_el,state)=>notes.push(state.kind),_stAns:[1,1,1],URLSearchParams,window:{location:{search:''}},U:{level:'Б',currentWeek:8,skill:'I'},tg:{initData:'synthetic'},document,showToast:x=>notices.push(x),haptic(){},closeSheet(){},renderLessons(){},initHome(){},renderTracker(){},rerenderCurrentScreen(){},setCurrentWeek:x=>c.currentWeek=x,_syncDebug(){},lsSet:(...x)=>saved.push(x),_rvSave:(...x)=>saved.push(x),
- trackerRequest:async(path,data)=>{requests.push({path,data});if(fail)throw Error('network');if(path==='/mobile/profile')return{user:{name:'QA'},program:{level:'Б',week:2,vakt_level:'III',is_active:false,weeks_completed:3,tasks_completed:7,acknowledged_steps:[{level:'А',week:1}],muhasaba_count:4}};if(path==='/mobile/wheel')return{scores:{Намаз:8}};return{ok:true}}};
+ trackerRequest:async(path,data)=>{requests.push({path,data});if(fail)throw Error('network');if(path==='/mobile/profile?lessons=true')return{lessons:{Б:[{},{}]},user:{name:'QA'},program:{level:'Б',week:2,vakt_level:'III',is_active:false,weeks_completed:3,tasks_completed:7,acknowledged_steps:[{level:'А',week:1}],muhasaba_count:4}};if(path==='/mobile/wheel')return{scores:{Намаз:8}};return{ok:true}}};
  Object.assign(c,{wheelView:{pending:false,dirty:false,saving:false},AbortController,setTimeout,clearTimeout});
- add(c,['renderWheel','confirmedCompletedSteps','stepIsAcknowledged','canonicalTaskId','readUrlParams','weekToLevelIndex','syncRealProgress','_unlockNextStep','_showStepResult','saveWheel','syncWheel','saveMuhasaba']);
+ Object.assign(c,{PROGRAM_CONTENT:{},PROGRAM_TASKS:{},STEP_TESTS:{}});
+ add(c,['installSeasonMaterials','renderWheel','confirmedCompletedSteps','stepIsAcknowledged','canonicalTaskId','readUrlParams','weekToLevelIndex','syncRealProgress','_unlockNextStep','_showStepResult','saveWheel','syncWheel','saveMuhasaba']);
  c.initHome=()=>c.readUrlParams();
  await c.syncRealProgress();assert.equal(c.U.completedTaskMarks,7);assert.equal(c.U.skill,'III');assert.equal(c.U.isActive,false);assert.equal(c.confirmedCompletedSteps(),3);assert.equal(c.stepIsAcknowledged(1),true);assert.equal(c.stepIsAcknowledged(2),false);assert.equal(c.canonicalTaskId('Б',2,0),'Б:2:III:0');
  fail=true;await assert.rejects(c._unlockNextStep(8));assert.equal(c.U.currentWeek,8);assert.equal(c.U.completedSteps,3);
@@ -46,7 +47,7 @@ const tick=()=>new Promise(setImmediate);
  c._stScore=3;c.trackerRequest=originalRequest;
  fail=false;await c._showStepResult(8);assert.equal(notes.at(-1),'saved');assert.match(nodes['st-res-sub'].textContent,/сохранён/);assert.equal(requests.filter(r=>r.path==='/mobile/week-ack').at(-1).data.week,2);
  assert.equal(nodes['st-next-btn'].style.display,'none'); // stale map cannot promise access
- c.trackerRequest=async path=>{if(path==='/mobile/profile')throw Error('network');return {ok:true}};
+ c.trackerRequest=async path=>{if(path==='/mobile/profile?lessons=true')throw Error('network');return {ok:true}};
  await c._showStepResult(8);assert.equal(notes.at(-1),'saved');assert.match(nodes['st-res-sub'].textContent,/Обновите/);
  c.trackerRequest=originalRequest;
  c.SECTORS=[{name:'Намаз',val:5}];c.drawWheel=()=>{};c.buildSliders=()=>{};await c.syncWheel();assert.equal(c.SECTORS[0].val,8);await c.saveWheel();assert.match(notices.at(-1),/сохранена/);

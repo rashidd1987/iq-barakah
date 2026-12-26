@@ -256,7 +256,11 @@ async def cb_check_payment(call: CallbackQuery, session: AsyncSession, config: C
         pay_repo = PaymentRepo(session)
         db_pay = await pay_repo.get_by_yoo_id_for_update(payment_id)
 
-        if db_pay and db_pay.status == "paid":
+        if (not db_pay or db_pay.user_id != call.from_user.id or db_pay.tariff_id != tariff_id
+                or db_pay.status not in ("pending", "paid")):
+            await call.answer("Платёж не найден для этого аккаунта и тарифа.", show_alert=True)
+            return
+        if db_pay.status == "paid":
             user = await UserRepo(session).get(call.from_user.id)
             name = user.name if user else str(call.from_user.id)
             username = user.username if user and user.username else call.from_user.username or ""
@@ -299,8 +303,8 @@ async def cb_check_payment(call: CallbackQuery, session: AsyncSession, config: C
                     pass
 
         if level:
-            p_repo = ParticipantRepo(session)
-            participant = await p_repo.activate(call.from_user.id, level=level, week=1)
+            from bot_v2.services.forum_access import apply_purchase
+            participant = await apply_purchase(session, call.from_user.id, level)
             await session.flush()
 
         if tariff_id == "forum_27_06":
