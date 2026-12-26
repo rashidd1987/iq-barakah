@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -45,22 +47,38 @@ jobs:
       - name: Set up Expo and EAS
         uses: expo/expo-github-action@v8
         with:
-          eas-version: latest
+          eas-version: 28.5.0
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Build Android preview APK
+      - name: Build or recheck Android preview APK
         run: |
-          eas build --platform android --profile preview --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
+          set -euo pipefail
+          result="$RUNNER_TEMP/eas-build.json"
+          # A change confined to this verification workflow can recheck the
+          # previous commit's APK. Any other change or a manual run builds anew.
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && git rev-parse --verify HEAD^ >/dev/null &&
+             git diff --quiet HEAD^ HEAD -- ':/' ':(top,exclude).github/workflows/auto-preview-android.yml'; then
+            parent=$(git rev-parse HEAD^)
+            eas build:list --platform android --status finished --build-profile preview \
+              --git-commit-hash "$parent" --limit 1 --non-interactive --json > "$result"
+            if jq -e 'length == 1' "$result" >/dev/null; then
+              echo "Rechecking unchanged app from $parent"
+              echo "APK_SHA=$parent" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          fi
+          eas build --platform android --profile preview --non-interactive --wait --json > "$result"
+          echo "APK_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
 
       - name: Verify this APK and resolve its installation page
         id: artifact
         run: |
           set -euo pipefail
           result="$RUNNER_TEMP/eas-build.json"
-          jq -e --arg sha "$GITHUB_SHA" --arg project "$(jq -r .expo.extra.eas.projectId app.json)" '
+          jq -e --arg sha "$APK_SHA" --arg project "$(jq -r .expo.extra.eas.projectId app.json)" '
             length == 1 and (.[0] |
               .platform == "ANDROID" and .status == "FINISHED" and .buildProfile == "preview"
-              and .project.id == $project and .gitCommitHash == $sha
+              and (.app // .project).id == $project and .gitCommitHash == $sha
               and (.id | test("^[a-f0-9-]{36}$")))
           ' "$result" > /dev/null
           apk="$RUNNER_TEMP/preview.apk"
@@ -70,8 +88,10 @@ jobs:
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries.txt"
           grep -Fxq AndroidManifest.xml "$RUNNER_TEMP/apk-entries.txt"
           grep -Fxq classes.dex "$RUNNER_TEMP/apk-entries.txt"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" verify --verbose "$apk"
           sha256sum "$apk"
-          page="$(jq -r '.[0] | "https://expo.dev/accounts/\(.project.ownerAccount.name)/projects/\(.project.slug)/builds/\(.id)"' "$result")"
+          page="$(jq -r '.[0] | (.app // .project) as $app | "https://expo.dev/accounts/\($app.ownerAccount.name)/projects/\($app.slug)/builds/\(.id)"' "$result")"
           echo "build_url=$page" >> "$GITHUB_OUTPUT"
           echo "[Android preview APK]($page)" >> "$GITHUB_STEP_SUMMARY"
           echo "$page"
@@ -92,7 +112,7 @@ jobs:
           MESSAGE="✅ Новый APK IQ Barakah готов.
 
           Установить: $BUILD_URL
-          Commit: ${GITHUB_SHA::7}"
+          Commit: ${APK_SHA::7}"
 
           curl --fail --silent --retry 3 --output /dev/null \
             --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
