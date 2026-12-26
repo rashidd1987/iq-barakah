@@ -27,7 +27,7 @@ BTN_HELP = "🙋 Нужна помощь"
 
 def _miniapp_url_with_params(base_url: str, lang: str, participant=None) -> str:
     """Build miniapp URL with level/week/skill params if participant is active."""
-    params: dict = {"lang": normalize_lang(lang), "release": "20261204a"}
+    params: dict = {"lang": normalize_lang(lang), "release": "20261226a"}
     if participant and participant.is_active and participant.level:
         from bot_v2.services.program import LEVEL_WEEKS
         level = participant.level
@@ -57,6 +57,7 @@ def kb_main_menu(miniapp_url: str, ship_url: str, lang: str = "ru", participant=
 
 def kb_bottom_menu(miniapp_url: str, lang: str = "ru", participant=None) -> ReplyKeyboardMarkup:
     lang = normalize_lang(lang)
+    # A WebApp on the reply keyboard opens without initData. Send text to msg_cabinet.
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text=t(lang, "bottom.miniapp")), KeyboardButton(text="❓ " + t(lang, "bottom.howto"))],
