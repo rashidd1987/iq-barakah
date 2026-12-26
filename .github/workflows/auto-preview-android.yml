@@ -32,7 +32,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: ACTIVE/mobile/package-lock.json
 
@@ -49,27 +49,32 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Build Android preview APK
-        run: eas build --platform android --profile preview --non-interactive
-
-      - name: Resolve installation page
-        id: artifact
-        if: success()
         run: |
-          eas build:list \
-            --platform android \
-            --status finished \
-            --build-profile preview \
-            --git-commit-hash "$GITHUB_SHA" \
-            --limit 1 \
-            --json \
-            --non-interactive > "$RUNNER_TEMP/eas-build.json"
+          eas build --platform android --profile preview --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
 
-          BUILD_URL="$(jq -r '.[0].buildDetailsPageUrl // empty' "$RUNNER_TEMP/eas-build.json")"
-          if [ -z "$BUILD_URL" ]; then
-            echo "EAS did not return the installation page for commit $GITHUB_SHA."
-            exit 1
-          fi
-          echo "build_url=$BUILD_URL" >> "$GITHUB_OUTPUT"
+      - name: Verify this APK and resolve its installation page
+        id: artifact
+        run: |
+          set -euo pipefail
+          result="$RUNNER_TEMP/eas-build.json"
+          jq -e --arg sha "$GITHUB_SHA" --arg project "$(jq -r .expo.extra.eas.projectId app.json)" '
+            length == 1 and (.[0] |
+              .platform == "ANDROID" and .status == "FINISHED" and .buildProfile == "preview"
+              and .project.id == $project and .gitCommitHash == $sha
+              and (.id | test("^[a-f0-9-]{36}$")))
+          ' "$result" > /dev/null
+          apk="$RUNNER_TEMP/preview.apk"
+          url="$(jq -er '.[0].artifacts | .applicationArchiveUrl // .buildUrl' "$result")"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 "$url" -o "$apk"
+          unzip -tq "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries.txt"
+          grep -Fxq AndroidManifest.xml "$RUNNER_TEMP/apk-entries.txt"
+          grep -Fxq classes.dex "$RUNNER_TEMP/apk-entries.txt"
+          sha256sum "$apk"
+          page="$(jq -r '.[0] | "https://expo.dev/accounts/\(.project.ownerAccount.name)/projects/\(.project.slug)/builds/\(.id)"' "$result")"
+          echo "build_url=$page" >> "$GITHUB_OUTPUT"
+          echo "[Android preview APK]($page)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$page"
 
       - name: Notify Telegram about successful build
         if: success()

@@ -39,7 +39,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: ACTIVE/mobile/package-lock.json
 
@@ -174,12 +174,39 @@ jobs:
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
         run: |
-          rsync -az --delete \
-            -e "ssh -i ~/.ssh/deploy_key -p ${DEPLOY_PORT:-22}" \
-            dist-pwa/ "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/"
+          set -euo pipefail
+          dest="${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH%/}"
+          transport="ssh -i ~/.ssh/deploy_key -p ${DEPLOY_PORT:-22}"
+          # Leave any existing host configuration intact. If .htaccess is
+          # unsupported, roll back only the file created by this run.
+          change=$(rsync -azi --ignore-existing -e "$transport" ACTIVE/mobile/scripts/pwa-headers.conf "$dest/.htaccess")
+          if [[ -n "$change" ]]; then
+            if ! curl -fsS --retry 2 "${HEALTHCHECK_URL}?check=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/before.html"; then
+              ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
+                "mv '${DEPLOY_PATH%/}/.htaccess' '${DEPLOY_PATH%/}/.htaccess.disabled-$GITHUB_RUN_ID'"
+              exit 1
+            fi
+          fi
+          # Upload dependencies first. Never remove the running bundle while
+          # index.html still points to it. Keep the previous hashed entry for
+          # older browsers during the transition.
+          rsync -az --exclude=/index.html -e "$transport" dist-pwa/ "$dest/"
+          rsync -azc -e "$transport" dist-pwa/index.html "$dest/index.html"
 
-      - name: Verify public URL
+      - name: Verify public release and cache policy
         env:
           HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 "$HEALTHCHECK_URL"
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 5 --retry-delay 5 -D "$RUNNER_TEMP/headers" "$HEALTHCHECK_URL" -o "$RUNNER_TEMP/live.html"
+          cmp dist-pwa/index.html "$RUNNER_TEMP/live.html"
+          if ! grep -Eiq '^cache-control:.*(no-store|no-cache|max-age=0)' "$RUNNER_TEMP/headers"; then
+            echo "::warning::Host overrides HTML cache policy. Check the origin."
+          fi
+          version=$(grep -oE 'name="iq-release" content="[a-f0-9]+"' dist-pwa/index.html | cut -d'"' -f4)
+          for asset in registerSW.js sw-native-v2.js; do
+            curl -fsS --retry 3 "${HEALTHCHECK_URL%/}/$asset?v=$version" -o "$RUNNER_TEMP/$asset"
+            cmp "dist-pwa/$asset" "$RUNNER_TEMP/$asset"
+          done
